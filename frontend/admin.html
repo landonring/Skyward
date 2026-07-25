@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Skyward — Admin</title>
+  <link href="/css/style.css" rel="stylesheet" />
+  <link href="/css/admin.css" rel="stylesheet" />
+</head>
+<body>
+  <div id="adminApp">
+
+    <!-- LOGIN -->
+    <div id="loginScreen" class="login-screen">
+      <div class="login-box">
+        <div class="lbrand"><span class="tri">▲</span> SKYWARD <span class="admin-tag">ADMIN</span></div>
+        <div id="loginDisabled" class="login-note hidden">
+          Admin login isn't configured yet. Set <code>ADMIN_PASSWORD</code> in <code>.env</code> and restart.
+        </div>
+        <form id="loginForm" class="login-form">
+          <input id="loginPassword" type="password" placeholder="Admin password" autocomplete="current-password" />
+          <button type="submit">Log in</button>
+        </form>
+        <div id="loginError" class="login-error hidden"></div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashScreen" class="admin-dash hidden">
+      <header class="admin-nav">
+        <div class="lbrand"><span class="tri">▲</span> SKYWARD <span class="admin-tag">ADMIN</span></div>
+        <nav class="admin-tabs">
+          <button class="admin-tab active" data-tab="stats">Live Usage</button>
+          <button class="admin-tab" data-tab="ads">Ads</button>
+        </nav>
+        <a href="/radar" class="lbtn ghost sm">← Back to app</a>
+        <button id="logoutBtn" class="lbtn ghost sm">Log out</button>
+      </header>
+
+      <main class="admin-main">
+        <section id="tab-stats" class="admin-panel">
+          <h1 class="admin-title">LIVE USAGE</h1>
+          <p class="admin-sub">Approximate, in-memory, resets on server restart — no accounts or tracking SDKs.</p>
+          <div class="stat-grid" id="statGrid"></div>
+        </section>
+
+        <section id="tab-ads" class="admin-panel hidden">
+          <h1 class="admin-title">AD SLOTS</h1>
+          <p class="admin-sub">Toggle a slot on and fill it in — it goes live on the site immediately.</p>
+          <div id="slotList" class="slot-list"></div>
+
+          <h2 class="admin-title" style="margin-top:36px">MARQUEE</h2>
+          <p class="admin-sub">Scrolling ticker on the homepage. Add as many items as you like.</p>
+          <div id="marqueeList" class="marquee-list"></div>
+          <button id="marqueeAdd" class="lbtn ghost sm" style="margin-top:10px">+ Add item</button>
+          <div style="margin-top:16px"><button id="marqueeSave" class="key-save">Save marquee</button>
+            <span id="marqueeStatus" class="key-save-status"></span></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/admin.js"></script>
+</body>
+</html>

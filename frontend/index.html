@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <base href="/" />
+  <title>Skyward — live ATC radar</title>
+  <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet" />
+  <link href="/css/style.css" rel="stylesheet" />
+</head>
+<body>
+  <div id="app">
+    <!-- ===================== TOP NAV ===================== -->
+    <header id="nav">
+      <div class="brand"><span class="tri">▲</span> SKYWARD</div>
+      <nav class="tabs">
+        <a href="/radar" data-route class="tab">RADAR</a>
+        <a href="/dashboard" data-route class="tab">DASHBOARD</a>
+        <a href="/airport" data-route class="tab">AIRPORTS</a>
+        <a href="/settings" data-route class="tab">SETTINGS</a>
+      </nav>
+      <div class="nav-search">
+        <input id="globalSearch" type="text" autocomplete="off" spellcheck="false"
+               placeholder="⌕ SEARCH AIRPORT — ICAO / IATA / NAME" />
+        <div id="globalSearchResults" class="search-results hidden"></div>
+      </div>
+      <div id="navStatus" class="nav-status">◌ connecting</div>
+    </header>
+
+    <!-- ===================== VIEWS ===================== -->
+    <main id="views">
+
+      <!-- RADAR -->
+      <section id="view-radar" class="view">
+        <div class="radar-stage">
+          <canvas id="radarCanvas"></canvas>
+          <div id="radarMap" class="hidden"></div>
+          <div class="radar-hud tl">
+            <div class="hud-line"><span id="hudCenter">—</span></div>
+            <div class="hud-line dim">RANGE <span id="hudRange">100</span> NM</div>
+            <div class="hud-line dim">CONTACTS <span id="hudContacts">0</span></div>
+            <div class="hud-line dim">SOURCE <span id="hudSource">—</span></div>
+          </div>
+          <div class="radar-controls">
+            <span class="rc-label">VIEW</span>
+            <button id="modeScope" class="mode active">SCOPE</button>
+            <button id="modeMap" class="mode">MAP</button>
+            <span id="rangeControls" class="range-group">
+              <span class="rc-sep"></span>
+              <span class="rc-label">RANGE</span>
+              <button data-range="50">50</button>
+              <button data-range="100" class="active">100</button>
+              <button data-range="200">200</button>
+              <button data-range="400">400</button>
+            </span>
+          </div>
+        </div>
+        <aside id="radarPanel" class="side-panel">
+          <div class="sp-empty" id="radarPanelEmpty">
+            <div class="sp-empty-icon">△</div>
+            <div>Select a contact on the scope</div>
+          </div>
+          <div id="radarPanelBody" class="hidden"></div>
+        </aside>
+      </section>
+
+      <!-- DASHBOARD -->
+      <section id="view-dashboard" class="view hidden">
+        <div class="dash-wrap">
+          <div id="dashBanner" class="banner">connecting…</div>
+          <div class="dash-grid">
+            <div class="metric"><div class="m-val" id="mNear">–</div><div class="m-lbl">NEAR YOU (<span id="mRadius">50</span> MI)</div></div>
+            <div class="metric"><div class="m-val" id="mView">–</div><div class="m-lbl">CONTACTS IN RANGE</div></div>
+            <div class="metric"><div class="m-val" id="mGlobal">–</div><div class="m-lbl">AIRBORNE — GLOBAL</div></div>
+            <div class="metric"><div class="m-val" id="mTfr">–</div><div class="m-lbl">ACTIVE TFRs</div></div>
+          </div>
+          <div class="dash-cols">
+            <div class="card">
+              <div class="card-head">
+                <h2>⚠ ACTIVE EMERGENCIES</h2>
+                <div class="scope-toggle">
+                  <button id="emScopeNear" class="active" data-scope="near">NEAR YOU</button>
+                  <button id="emScopeGlobal" data-scope="global">WORLDWIDE</button>
+                </div>
+              </div>
+              <div id="dashEmergencies" class="list"><div class="empty">None in range.</div></div>
+            </div>
+            <div class="card">
+              <h2>◈ SKY STATS</h2>
+              <div id="dashStats" class="list mini"></div>
+            </div>
+            <div class="card wide">
+              <h2>⌖ RESTRICTIONS &amp; TFRs</h2>
+              <div id="dashTfr" class="list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- AIRPORT -->
+      <section id="view-airport" class="view hidden">
+        <div class="apt-stage">
+          <canvas id="airportCanvas"></canvas>
+          <div id="airportEmpty" class="apt-empty">
+            <div class="apt-empty-inner">
+              <div class="apt-empty-icon">⌖</div>
+              <h2>SELECT AN AIRPORT</h2>
+              <p>Search any of 85,000+ airports above to load its ground chart.</p>
+              <div class="apt-quick" id="aptQuick"></div>
+            </div>
+          </div>
+          <div class="apt-hud tl hidden" id="aptHud">
+            <div class="hud-line" id="aptTitle">—</div>
+            <div class="hud-line dim" id="aptSubtitle"></div>
+          </div>
+          <div class="apt-scale hidden" id="aptScale"></div>
+          <div id="aptLoading" class="apt-loading hidden">
+            <div class="apt-loader">
+              <div class="apt-radar">
+                <span class="ring"></span><span class="ring"></span><span class="ring"></span>
+                <i class="sweep"></i>
+                <b class="pblip p1"></b><b class="pblip p2"></b><b class="pblip p3"></b>
+                <div class="orbit-plane"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M22 16.21v-1.9L13.5 9.5V4c0-.83-.67-1.5-1.5-1.5S10.5 3.17 10.5 4v5.5L2 14.31v1.9l8.5-2.66V19.5l-2 1.5v1.5l3.5-1 3.5 1V21l-2-1.5v-5.95z"/></svg></div>
+              </div>
+              <div class="apt-loading-icao" id="aptLoadingIcao">—</div>
+              <div class="apt-loading-sub"><span id="aptLoadingSub">fetching ground chart from OpenStreetMap</span><span class="ell"></span></div>
+              <div class="apt-loading-bar"><i></i></div>
+            </div>
+          </div>
+        </div>
+        <aside id="airportPanel" class="side-panel hidden"></aside>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="view-settings" class="view hidden">
+        <div class="settings-wrap" id="settingsWrap"></div>
+      </section>
+
+    </main>
+
+    <!-- ===================== MINI AUDIO PLAYER ===================== -->
+    <div id="miniAudio" class="mini-audio hidden">
+      <button id="audioStop" title="Stop">■</button>
+      <div class="ma-info"><span id="audioNow">—</span><span id="audioMeta" class="dim"></span></div>
+      <button id="audioTxToggle" class="ma-tx-toggle" title="Show/hide transcript">▤</button>
+      <audio id="audioEl" autoplay></audio>
+    </div>
+
+    <!-- ===================== ATC TRANSCRIPT DRAWER ===================== -->
+    <aside id="transcript" class="transcript hidden">
+      <header class="tx-head">
+        <div>
+          <div class="tx-title">🎙 ATC TRANSCRIPT</div>
+          <div class="tx-sub" id="txSub">—</div>
+        </div>
+        <button id="txClose" title="Minimize (reopen from the mini player)">✕</button>
+      </header>
+      <div class="tx-status" id="txStatus">idle</div>
+      <div class="tx-legend"><span class="leg ctrl">CONTROLLER</span><span class="leg pilot">PILOT</span><span class="leg dim">plain-English by Skyward Bot</span></div>
+      <div class="tx-lines" id="txLines"></div>
+    </aside>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/js/data.js"></script>
+  <script src="/js/settings.js"></script>
+  <script src="/js/transcript.js"></script>
+  <script src="/js/audio.js"></script>
+  <script src="/js/radar.js"></script>
+  <script src="/js/dashboard.js"></script>
+  <script src="/js/chat.js"></script>
+  <script src="/js/airportview.js"></script>
+  <script src="/js/search.js"></script>
+  <script src="/js/router.js"></script>
+  <script src="/js/adsync.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
