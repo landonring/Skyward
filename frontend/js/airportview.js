@@ -13,6 +13,7 @@ App.airportview = (function () {
   let dragging = false, lastX = 0, lastY = 0, moved = false;
   let runwayIndex = [];    // [{idents:["13R","31L"], ptsBase:[[x,y],...]}] for runway-mention flash
   const flashing = new Map();   // idents-key -> expiry ms
+  let acBlips = [];        // [{icao, x, y}] this frame's traffic, for click hit-testing
 
   const US = [
     { icao: "KATL", iata: "ATL", name: "Atlanta Hartsfield-Jackson", city: "Atlanta", flag: "🇺🇸" },
@@ -62,9 +63,48 @@ App.airportview = (function () {
       lastX = e.clientX; lastY = e.clientY; moved = true; clampView();
     });
     window.addEventListener("mouseup", () => { dragging = false; canvas.style.cursor = "grab"; });
+    canvas.addEventListener("click", onCanvasClick);
     canvas.style.cursor = "grab";
 
+    App.data.onUpdate(kind => { if (active && kind === "select") renderAcPanel(); });
+
     initRotateHint();
+  }
+
+  function onCanvasClick(e) {
+    if (moved || !layout) return;   // ignore the click that ends a drag
+    const rect = canvas.getBoundingClientRect();
+    const px = (e.clientX - rect.left) * dpr, py = (e.clientY - rect.top) * dpr;
+    let best = null, bestD = 20 * dpr;
+    for (const b of acBlips) {
+      const d = Math.hypot(b.x - px, b.y - py);
+      if (d < bestD) { bestD = d; best = b; }
+    }
+    if (best) App.data.select(best.icao); else App.data.clearSelection();
+  }
+
+  function renderAcPanel() {
+    const panelEl = document.getElementById("aptAcPanel");
+    const icao = App.data.selected;
+    const a = icao ? App.data.byIcao.get(icao) : null;
+    if (!a) { panelEl.classList.add("hidden"); panelEl.innerHTML = ""; return; }
+    const alt = a.geo_altitude != null ? a.geo_altitude : a.baro_altitude;
+    const spd = a.velocity != null ? Math.round(a.velocity * 1.94384) : null;
+    panelEl.classList.toggle("em", !!a.emergency);
+    panelEl.classList.remove("hidden");
+    panelEl.innerHTML = `
+      <div class="apt-ac-head">
+        <span class="apt-ac-cs">${(a.callsign || a.icao24).trim()}</span>
+        <button class="apt-ac-close" id="aptAcClose">×</button>
+      </div>
+      <table class="apt-ac-table">
+        <tr><td>STATUS</td><td>${a.on_ground ? "ON GROUND" : "AIRBORNE"}</td></tr>
+        <tr><td>ALT</td><td>${alt != null ? Math.round(alt * 3.28084).toLocaleString() + " ft" : "—"}</td></tr>
+        <tr><td>SPD</td><td>${spd != null ? spd + " kt" : "—"}</td></tr>
+        <tr><td>HDG</td><td>${a.true_track != null ? Math.round(a.true_track) + "°" : "—"}</td></tr>
+        <tr><td>SQUAWK</td><td>${a.squawk || "—"}</td></tr>
+      </table>`;
+    document.getElementById("aptAcClose").addEventListener("click", () => App.data.clearSelection());
   }
 
   /* ---- nudge phones in portrait to rotate for the ground chart ---- */
@@ -140,6 +180,7 @@ App.airportview = (function () {
 
   function activate(ident) {
     active = true;
+    App.data.clearSelection();
     if (ident) { load(ident); }
     else { showEmpty(); }
   }
@@ -370,15 +411,18 @@ App.airportview = (function () {
   }
 
   function drawTraffic() {
-    const list = App.data.aircraft;
+    const list = App.data.aircraft, sel = App.data.selected;
+    acBlips = [];
     ctx.font = `${9.5 * dpr}px monospace`;
     for (const a of list) {
       const [lon, lat] = reckon(a);
       const b = P(lon, lat);
       const [x, y] = T(b[0], b[1]);
       if (x < -40 || y < -40 || x > canvas.width + 40 || y > canvas.height + 40) continue;
+      acBlips.push({ icao: a.icao24, x, y });
       const ground = a.on_ground;
       const talking = App.data.isActiveCallsign(a.callsign);
+      const isSel = a.icao24 === sel;
       const col = a.emergency ? "#ff3b46" : talking ? "#2f9bff" : (ground ? "#ffd21e" : "#ffffff");
       // glow halo so contacts pop against the black taxiways/runways
       ctx.beginPath(); ctx.arc(x, y, (talking ? 11 : 8) * dpr, 0, 7);
@@ -387,6 +431,10 @@ App.airportview = (function () {
         const pr = (11 + 3 * Math.sin(Date.now() / 200)) * dpr;
         ctx.beginPath(); ctx.arc(x, y, pr, 0, 7);
         ctx.strokeStyle = "rgba(47,155,255,.95)"; ctx.lineWidth = 1.5 * dpr; ctx.stroke();
+      }
+      if (isSel) {
+        ctx.beginPath(); ctx.arc(x, y, 13 * dpr, 0, 7);
+        ctx.strokeStyle = "rgba(255,216,77,.9)"; ctx.lineWidth = 1.5 * dpr; ctx.stroke();
       }
       // triangle
       ctx.save(); ctx.translate(x, y); ctx.rotate((a.true_track || 0) * Math.PI / 180);

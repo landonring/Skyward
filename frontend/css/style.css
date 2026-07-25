@@ -252,6 +252,22 @@ button { font-family: var(--mono); cursor: pointer; }
   padding: 8px 16px; font-family: var(--mono); font-size: 11px; letter-spacing: .5px;
 }
 .rotate-hint button:hover { border-color: var(--cyan); color: var(--cyan); }
+
+/* floating aircraft card — tap a plane on the ground chart */
+.apt-ac-panel {
+  position: absolute; top: 14px; right: 16px; z-index: 10; width: 220px;
+  background: rgba(6,14,10,.92); border: 1px solid #1c3a2a; border-radius: 10px;
+  padding: 12px 14px; box-shadow: 0 14px 34px rgba(0,0,0,.5); font-family: var(--mono);
+}
+.apt-ac-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.apt-ac-cs { font-size: 15px; font-weight: 700; color: var(--amber); letter-spacing: .5px; }
+.apt-ac-panel.em .apt-ac-cs { color: var(--red); }
+.apt-ac-close { background: #16232f; color: #bfe6c8; border: 1px solid #294055; border-radius: 5px; padding: 2px 7px; font-size: 12px; cursor: pointer; }
+.apt-ac-close:hover { border-color: var(--red); color: var(--red); }
+.apt-ac-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.apt-ac-table td { padding: 3px 0; color: #eafff0; }
+.apt-ac-table td:first-child { color: #7fae8e; letter-spacing: 1px; width: 46%; }
+.apt-ac-table td:last-child { text-align: right; }
 .apt-empty-icon { font-size: 46px; color: #2a4256; }
 .apt-landing { max-width: 1120px; margin: 0 auto; padding: 46px 24px 64px; }
 .apt-lead { text-align: center; margin-bottom: 32px; color: var(--dim); }
