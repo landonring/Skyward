@@ -237,6 +237,21 @@ button { font-family: var(--mono); cursor: pointer; }
 .scale-bar i:nth-child(2) { background: #0a1f0a; }
 .apt-empty { position: absolute; inset: 0; overflow-y: auto; z-index: 2;
   background: radial-gradient(circle at 50% 0%, #0a1420, #04070c 70%); }
+
+/* rotate-device nudge — mobile portrait only, shown when an airport is open */
+.rotate-hint {
+  position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 30px;
+  background: rgba(4,7,12,.94); color: var(--text);
+}
+.rotate-icon { font-size: 44px; color: var(--amber); animation: rotate-hint-spin 1.8s ease-in-out infinite; }
+@keyframes rotate-hint-spin { 0%, 15% { transform: rotate(0deg); } 50%, 65% { transform: rotate(-90deg); } 100% { transform: rotate(-90deg); } }
+.rotate-text { font-size: 14px; line-height: 1.5; letter-spacing: .3px; }
+.rotate-hint button {
+  background: #16232f; color: var(--dim); border: 1px solid #294055; border-radius: 7px;
+  padding: 8px 16px; font-family: var(--mono); font-size: 11px; letter-spacing: .5px;
+}
+.rotate-hint button:hover { border-color: var(--cyan); color: var(--cyan); }
 .apt-empty-icon { font-size: 46px; color: #2a4256; }
 .apt-landing { max-width: 1120px; margin: 0 auto; padding: 46px 24px 64px; }
 .apt-lead { text-align: center; margin-bottom: 32px; color: var(--dim); }

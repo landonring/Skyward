@@ -63,6 +63,33 @@ App.airportview = (function () {
     });
     window.addEventListener("mouseup", () => { dragging = false; canvas.style.cursor = "grab"; });
     canvas.style.cursor = "grab";
+
+    initRotateHint();
+  }
+
+  /* ---- nudge phones in portrait to rotate for the ground chart ---- */
+  function isPortraitPhone() {
+    return window.matchMedia("(max-width: 640px) and (orientation: portrait)").matches;
+  }
+  function initRotateHint() {
+    const hint = document.getElementById("rotateHint");
+    if (!hint) return;
+    const dismiss = document.getElementById("rotateHintDismiss");
+    const hide = () => hint.classList.add("hidden");
+    dismiss.addEventListener("click", () => {
+      hide();
+      try { sessionStorage.setItem("skyward_rotate_dismissed", "1"); } catch (e) {}
+    });
+    const recheck = () => { if (!isPortraitPhone()) hide(); };
+    window.addEventListener("resize", recheck);
+    window.addEventListener("orientationchange", recheck);
+  }
+  function maybeShowRotateHint() {
+    const hint = document.getElementById("rotateHint");
+    if (!hint || !isPortraitPhone()) return;
+    let dismissed = false;
+    try { dismissed = sessionStorage.getItem("skyward_rotate_dismissed") === "1"; } catch (e) {}
+    if (!dismissed) hint.classList.remove("hidden");
   }
 
   function onWheel(e) {
@@ -138,6 +165,7 @@ App.airportview = (function () {
     currentIdent = ident;
     document.getElementById("airportEmpty").classList.add("hidden");
     document.getElementById("aptHud").classList.add("hidden");
+    maybeShowRotateHint();
     document.getElementById("aptLoadingIcao").textContent = ident;
     document.getElementById("aptLoadingSub").textContent = "fetching ground chart from OpenStreetMap…";
     document.getElementById("aptLoading").classList.remove("hidden");
