@@ -433,7 +433,9 @@ button { font-family: var(--mono); cursor: pointer; }
   .radar-hud .hud-line { font-size: 10px; }
   .apt-hud.tl { top: 8px; left: 8px; padding: 6px 9px; }
 
-  .transcript { width: 100%; top: auto; bottom: 0; height: 72vh; border-left: none; border-top: 1px solid #1c2c3e; box-shadow: 0 -14px 40px rgba(0,0,0,.5); }
+  /* bottom sheet that hugs its content instead of eating most of the screen */
+  .transcript { width: 100%; top: auto; bottom: 0; height: auto; max-height: 60vh; border-left: none; border-top: 1px solid #1c2c3e; box-shadow: 0 -14px 40px rgba(0,0,0,.5); }
+  .tx-lines { min-height: 0; max-height: 40vh; }
   .mini-audio { left: 8px; right: 8px; bottom: 8px; padding: 7px 10px; }
 
   .dash-wrap { padding: 14px; }
