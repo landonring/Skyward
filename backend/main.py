@@ -289,6 +289,17 @@ async def health():
     return JSONResponse({"ok": True})
 
 
+@app.get("/favicon.ico")
+@app.get("/favicon.svg")
+async def favicon():
+    return FileResponse(str(FRONTEND_DIR / "favicon.svg"), media_type="image/svg+xml")
+
+
+@app.get("/robots.txt")
+async def robots():
+    return FileResponse(str(FRONTEND_DIR / "robots.txt"), media_type="text/plain")
+
+
 # ---- marketing landing page (root) ----------------------------------------
 @app.get("/")
 async def landing():

@@ -129,6 +129,41 @@ import createGlobe from "https://cdn.jsdelivr.net/npm/cobe@0.6.3/+esm";
   requestAnimationFrame(frame);
 })();
 
+/* ============================ COUNT-UP STATS ============================ */
+(function initCounters() {
+  const els = document.querySelectorAll(".count");
+  if (!els.length) return;
+
+  const easeOutExpo = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
+  const fmt = (n, format) => format === "comma" ? Math.round(n).toLocaleString("en-US") : Math.round(n).toString();
+
+  const run = (el) => {
+    const to = parseFloat(el.dataset.to);
+    const from = parseFloat(el.dataset.from || "0");
+    const prefix = el.dataset.prefix || "";
+    const suffix = el.dataset.suffix || "";
+    const format = el.dataset.format || "";
+    const duration = 1400;
+    let start = null;
+
+    const frame = (ts) => {
+      if (start === null) start = ts;
+      const p = Math.min(1, (ts - start) / duration);
+      const val = from + (to - from) * easeOutExpo(p);
+      el.textContent = prefix + fmt(val, format) + suffix;
+      if (p < 1) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  };
+
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.isIntersecting) { run(e.target); io.unobserve(e.target); }
+    });
+  }, { threshold: 0.4 });
+  els.forEach((el) => io.observe(el));
+})();
+
 /* ============================ REVEAL ON SCROLL ============================ */
 (function initReveal() {
   const io = new IntersectionObserver(entries => {
@@ -179,6 +214,24 @@ import createGlobe from "https://cdn.jsdelivr.net/npm/cobe@0.6.3/+esm";
       btn.disabled = false;
       noteEl.textContent = "Vote didn't go through — try again.";
     });
+  });
+})();
+
+/* ============================ FOOTER WATERMARK SPOTLIGHT ============================ */
+(function initFooterSpotlight() {
+  const foot = document.querySelector(".big-foot");
+  const word = document.getElementById("footWatermark");
+  if (!foot || !word) return;
+
+  const move = (clientX, clientY) => {
+    const r = word.getBoundingClientRect();
+    word.style.setProperty("--sx", (clientX - r.left) + "px");
+    word.style.setProperty("--sy", (clientY - r.top) + "px");
+  };
+  foot.addEventListener("mousemove", (e) => move(e.clientX, e.clientY));
+  foot.addEventListener("mouseleave", () => {
+    word.style.setProperty("--sx", "50%");
+    word.style.setProperty("--sy", "50%");
   });
 })();
 

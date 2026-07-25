@@ -415,8 +415,13 @@ button { font-family: var(--mono); cursor: pointer; }
 
   #views { position: static; height: auto; overflow: visible; }
   .view { position: static; height: auto; min-height: calc(100vh - 96px); flex-direction: column; }
+  /* when the airport side panel is hidden (no airport picked yet), don't force
+     the empty-state stage into a cramped 50vh box — let it use the full view */
+  .view:has(#airportPanel.hidden) { min-height: 0; }
 
   .radar-stage, .apt-stage { height: 50vh; flex: none; }
+  .apt-stage:has(#airportEmpty:not(.hidden)) { height: auto; min-height: calc(100vh - 96px); flex: 1; }
+
   .side-panel, #airportPanel {
     width: 100%; min-width: 0; height: auto; max-height: none;
     border-left: none; border-top: 1px solid var(--line);

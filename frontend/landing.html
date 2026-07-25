@@ -5,17 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Skyward — live ATC radar</title>
   <meta name="description" content="Skyward is a live air-traffic scope: real-time radar, ATC audio, AI transcription, and airport ground charts for 85,000+ airports — free to use, right in your browser." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link href="/css/landing.css" rel="stylesheet" />
 </head>
 <body>
   <header class="lnav">
     <a href="/" class="lbrand"><span class="tri">▲</span> SKYWARD</a>
-    <nav class="llinks">
-      <a href="#showcase">Product</a>
-      <a href="#plans">Plans</a>
-      <a href="#vote">Vote for the app</a>
-      <a href="#faq">FAQ</a>
-    </nav>
     <a href="/radar" class="lbtn sm">Launch app →</a>
   </header>
 
@@ -60,207 +55,17 @@
         </div>
       </div>
     </div>
-    <a href="#stats" class="scroll-cue" aria-label="Scroll"><span>SCROLL</span><span class="chev">⌄</span></a>
   </section>
 
-  <!-- TRUST BAR -->
+  <!-- STATS -->
   <section id="stats" class="stripe">
-    <div class="stat reveal"><b>85,000+</b><span>airports charted</span></div>
+    <div class="stat reveal"><b class="count" data-to="85000" data-suffix="+" data-format="comma">0</b><span>airports charted</span></div>
     <div class="stat-div"></div>
-    <div class="stat reveal"><b>5</b><span>flight-data networks</span></div>
+    <div class="stat reveal"><b class="count" data-to="5">0</b><span>flight-data networks</span></div>
     <div class="stat-div"></div>
-    <div class="stat reveal"><b>&lt;1s</b><span>to a live scope</span></div>
+    <div class="stat reveal"><b class="count" data-from="9" data-to="1" data-prefix="&lt;" data-suffix="s">&lt;9s</b><span>to a live scope</span></div>
     <div class="stat-div"></div>
-    <div class="stat reveal"><b>$0</b><span>to use, forever</span></div>
-  </section>
-
-  <!-- SHOWCASE — alternating rows -->
-  <section id="showcase" class="section">
-    <div class="eyebrow reveal">PRODUCT TOUR</div>
-    <h2 class="sec-title reveal">One screen. <span class="grad">The whole sky.</span></h2>
-    <p class="sec-sub reveal">Three tools, one live picture — radar, radio, and the ground, all in sync.</p>
-
-    <div class="row reveal">
-      <div class="row-copy">
-        <div class="kicker">01 — RADAR &amp; MAP</div>
-        <h3>A real scope — or every plane on a map.</h3>
-        <p>Flip between a phosphor PPI radar with range rings and a rotating sweep, and a dark
-           world map rendering <em>every</em> aircraft in view. Click any contact for a full data
-           block: altitude, speed, heading, squawk, route and track history.</p>
-        <a href="/radar" class="link">Open the radar <span aria-hidden="true">→</span></a>
-      </div>
-      <div class="row-visual">
-        <span class="row-tag">LIVE PREVIEW</span>
-        <div class="scope">
-          <i class="sweep"></i>
-          <b class="blip" style="top:34%;left:44%"></b><b class="blip" style="top:52%;left:62%"></b>
-          <b class="blip amber" style="top:60%;left:38%"></b><b class="blip" style="top:28%;left:66%"></b>
-          <b class="blip blue" style="top:46%;left:52%"></b><b class="blip" style="top:70%;left:56%"></b>
-        </div>
-      </div>
-    </div>
-
-    <div class="row reverse reveal">
-      <div class="row-copy">
-        <div class="kicker">02 — ATC AUDIO + AI</div>
-        <h3>Hear it. Read it. Understand it.</h3>
-        <p>Listen to live tower &amp; ground frequencies. Speech-to-text transcribes it, <b>Skyward Bot</b>
-           splits <b class="pilot">pilot</b> from <b class="ctrl">controller</b>, explains each call in plain
-           English, and lights up the exact aircraft ATC is talking to in <b class="blue">blue</b>.</p>
-        <a href="/radar" class="link">Try the transcript <span aria-hidden="true">→</span></a>
-      </div>
-      <div class="row-visual">
-        <span class="row-tag">LIVE PREVIEW</span>
-        <div class="chatmock">
-          <div class="cm ctrl"><span class="who">CONTROLLER <i>DAL482</i></span>Delta 482, turn left heading 310, descend and maintain 5,000.</div>
-          <div class="cm ex">💬 Tower told Delta 482 to turn left to a 310° heading and come down to 5,000 ft.</div>
-          <div class="cm pilot"><span class="who">PILOT <i>DAL482</i></span>Left 310, down to five thousand, Delta 482.</div>
-          <div class="cm ex">💬 The pilot read the instruction back to confirm.</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="row reveal">
-      <div class="row-copy">
-        <div class="kicker">03 — AIRPORT GROUND CHARTS</div>
-        <h3>Every runway, taxiway and gate.</h3>
-        <p>Green ATC-style ground diagrams for 85,000+ airports, drawn from OpenStreetMap — with
-           live traffic taxiing, holding and rolling on the runways. Zoom, pan, and listen to that
-           field's tower.</p>
-        <a href="/airport" class="link">Explore airports <span aria-hidden="true">→</span></a>
-      </div>
-      <div class="row-visual">
-        <span class="row-tag">LIVE PREVIEW</span>
-        <div class="aptmock">
-          <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice">
-            <rect width="320" height="200" fill="#2f8f43"/>
-            <g stroke="#0b230b" stroke-width="7" fill="none" stroke-linecap="round">
-              <path d="M10 150 H310"/><path d="M40 40 L280 175"/><path d="M60 20 V185"/>
-            </g>
-            <g stroke="#0a1a0a" stroke-width="12">
-              <path d="M20 120 H300"/><path d="M90 30 L250 180"/>
-            </g>
-            <g stroke="#eafff0" stroke-width="1.2" stroke-dasharray="6 7">
-              <path d="M20 120 H300"/><path d="M90 30 L250 180"/>
-            </g>
-            <g fill="#ffd21e"><circle cx="150" cy="120" r="3"/><circle cx="176" cy="86" r="3"/><circle cx="120" cy="150" r="3"/></g>
-            <g fill="#fff"><circle cx="210" cy="70" r="2.5"/></g>
-          </svg>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- RELIABILITY -->
-  <section class="section darkband">
-    <div class="db-inner reveal">
-      <div class="eyebrow center">RELIABILITY</div>
-      <h2 class="sec-title">Five data sources. <span class="grad">Automatic failover.</span></h2>
-      <p class="db-sub">If one network rate-limits or drops, Skyward silently falls through to the next —
-         so the scope keeps sweeping. No keys needed for the backups.</p>
-      <div class="pills">
-        <span class="pill on"><i class="pill-dot"></i>OpenSky</span><span class="arrow">→</span>
-        <span class="pill">adsb.lol</span><span class="arrow">→</span>
-        <span class="pill">airplanes.live</span><span class="arrow">→</span>
-        <span class="pill">adsb.fi</span><span class="arrow">→</span>
-        <span class="pill">ADSBExchange</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- PLANS -->
-  <section id="plans" class="section">
-    <div class="eyebrow reveal">PLANS</div>
-    <h2 class="sec-title reveal">One scope. <span class="grad">Two ways to use it.</span></h2>
-    <p class="sec-sub reveal">Skyward stays free forever for anyone who just wants to watch the sky. A second plan, built for flight &amp; ATC schools, is coming next.</p>
-
-    <div class="plans-grid">
-      <div class="plan-card reveal">
-        <div class="plan-h">
-          <h3>Skyward Free</h3>
-          <div class="plan-price">$0<span>/forever</span></div>
-        </div>
-        <p class="plan-sub">Everything on this page — live radar, ATC audio &amp; AI transcript, and 85,000+ airport charts.</p>
-        <ul class="plan-list">
-          <li>Live radar scope &amp; world map</li>
-          <li>Live ATC audio + AI transcript</li>
-          <li>Airport ground charts, worldwide</li>
-          <li>Emergency squawk &amp; airspace alerts</li>
-          <li>No account, no install</li>
-        </ul>
-        <a href="/radar" class="lbtn ghost plan-cta">Open the radar →</a>
-      </div>
-
-      <div class="plan-card featured reveal">
-        <div class="plan-badge">COMING SOON</div>
-        <div class="plan-h">
-          <h3>Skyward School</h3>
-          <div class="plan-price">TBD<span>/school</span></div>
-        </div>
-        <p class="plan-sub">A training platform for flight &amp; ATC schools — courses of real-world scenarios, with an AI that plays the other seat.</p>
-        <ul class="plan-list">
-          <li>Multiple courses, each a different scenario</li>
-          <li>Lesson-by-lesson build-up per course</li>
-          <li>Final exam: talk it live, solo, with the AI</li>
-          <li><b class="ctrl">ATC track</b> — AI plays the pilot</li>
-          <li><b class="pilot">Pilot track</b> — AI plays the controller</li>
-        </ul>
-        <a href="#vote" class="lbtn primary plan-cta">Get notified — vote below ↓</a>
-      </div>
-    </div>
-  </section>
-
-  <!-- FEATURE GRID (bento) -->
-  <section class="section">
-    <div class="eyebrow reveal">CAPABILITIES</div>
-    <h2 class="sec-title reveal">And everything else.</h2>
-    <p class="sec-sub reveal">The details that make it feel like a real ops room, not a toy.</p>
-    <div class="grid bento">
-      <div class="card reveal big">
-        <div class="ico amber">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M12 9v4M12 16.5h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </div>
-        <h3>Emergency squawks, caught instantly</h3>
-        <p>7500 / 7600 / 7700 are auto-flagged the moment they appear and surfaced on the dashboard —
-           worldwide, not just near you.</p>
-      </div>
-      <div class="card reveal big">
-        <div class="ico cyan">
-          <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 3a9 9 0 0 1 0 18M3 12h18" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.4" stroke="currentColor" stroke-width="1.7"/></svg>
-        </div>
-        <h3>Restricted airspace, with the reason</h3>
-        <p>TFRs and special-use airspace overlaid right on the map. Click any zone to see exactly
-           why it's restricted.</p>
-      </div>
-      <div class="card reveal">
-        <div class="ico">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M9.5 2a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Z" stroke="currentColor" stroke-width="1.7"/><path d="M14 14l6.5 6.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M9.5 6v3.5H13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </div>
-        <h3>Ask the AI</h3>
-        <p>"What's happening at O'Hare right now?" Skyward Bot answers from live traffic and the transcript.</p>
-      </div>
-      <div class="card reveal">
-        <div class="ico">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.7"/></svg>
-        </div>
-        <h3>Track history</h3>
-        <p>Per-aircraft altitude &amp; position trail, plus best-effort registration, type and route.</p>
-      </div>
-      <div class="card reveal">
-        <div class="ico">
-          <svg viewBox="0 0 24 24" fill="none"><rect x="4.5" y="10" width="15" height="10" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M8 10V7a4 4 0 1 1 8 0v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-        </div>
-        <h3>Your key, your control</h3>
-        <p>Your Skyward Bot key lives only in your browser — no accounts, no tracking, nothing else stored.</p>
-      </div>
-      <div class="card reveal">
-        <div class="ico">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-        </div>
-        <h3>No install</h3>
-        <p>Nothing to run, nothing to configure. Open the site and the scope is already sweeping.</p>
-      </div>
-    </div>
+    <div class="stat reveal"><b class="count" data-from="120" data-to="0" data-prefix="$">$120</b><span>to use, forever</span></div>
   </section>
 
   <!-- MARQUEE -->
@@ -269,67 +74,54 @@
     <div id="adMarquee" class="ad-marquee"></div>
   </section>
 
-  <!-- GETTING STARTED -->
-  <section id="how" class="section">
-    <div class="eyebrow reveal">GETTING STARTED</div>
-    <h2 class="sec-title reveal">Up and running in seconds.</h2>
-    <p class="sec-sub reveal">Nothing to install. The scope is already live — this is everything you can do from here.</p>
-
-    <div class="gs-grid">
-      <div class="gs-steps">
-        <div class="step reveal">
-          <span class="num">1</span>
-          <div><b>Open the radar</b>
-            <p>No sign-up, no key, nothing to configure — live flight data is already flowing the moment
-               you land on the page.</p>
-          </div>
-        </div>
-        <div class="step reveal">
-          <span class="num">2</span>
-          <div><b>Add your Skyward Bot key</b> <span class="opt">optional</span>
-            <p>Want the live ATC transcript, ACARS explanations, and the airport chat? Grab a free key
-               from ollama.com and paste it into <b>Settings</b>. It's saved only in your browser — never
-               sent to or stored by Skyward's server.</p>
-          </div>
-        </div>
-        <div class="step reveal">
-          <span class="num">3</span>
-          <div><b>Explore</b>
-            <p>Switch between the radar scope, the map, the dashboard, or any of 85,000+ airport ground
-               charts — press play on a tower feed and watch it come alive.</p>
-          </div>
-        </div>
+  <!-- WHY SKYWARD -->
+  <section id="why" class="section why-section">
+    <div class="why-grid">
+      <div class="why-head">
+        <div class="eyebrow left reveal">WHY SKYWARD</div>
+        <h2 class="sec-title left reveal">Built to be open,<br /><span class="grad">not locked behind a paywall.</span></h2>
       </div>
+      <div class="why-body">
+        <p class="why-copy why-lead reveal">
+          Air traffic used to be something you needed a license, a login, or a subscription to watch.
+          Skyward starts from the opposite idea: the sky is public, so the tools to see it should be too.
+        </p>
+        <p class="why-copy reveal">
+          No account walls. No metered "free trial" that quietly expires. No feature locked behind a
+          pricing tier you have to think about. Just a scope that's already sweeping the moment you open
+          the page — because that's how this should have worked from the start.
+        </p>
+        <p class="why-copy reveal">
+          Free isn't a growth strategy here — it's the point. The flight data is public. The map data is
+          public. Charging for a window onto public information never sat right, so Skyward doesn't.
+          It stays free because the data underneath it already is, and because the whole project runs on
+          infrastructure cheap enough that ads and the odd sponsor comfortably cover it.
+        </p>
 
-      <div class="gs-term reveal">
-        <div class="term-bar"><span></span><span></span><span></span><i>Settings</i></div>
-        <div class="gs-mock">
-          <div class="gs-mock-row">
-            <span class="gs-mock-lbl">Skyward Bot key</span>
-            <span class="gs-mock-status off">○ not connected</span>
+        <div class="why-signature reveal">
+          <div class="why-avatar"><span class="tri">▲</span></div>
+          <div class="why-sig-text">
+            <div class="why-sig-name">Built and maintained by one developer.</div>
+            <div class="why-sig-role">No company, no investors, no board deciding to bolt on a paywall next
+              quarter — just one person keeping the sky free to watch, one bug fix and one flight at a time.</div>
           </div>
-          <div class="gs-mock-input">••••••••••••••••••••••••</div>
-          <div class="gs-mock-btn">Save &amp; connect</div>
-          <div class="gs-mock-note">→ takes effect instantly, no reload</div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- VOTE -->
-  <section id="vote" class="section vote-section">
-    <div class="eyebrow reveal">SKYWARD ON iOS</div>
-    <h2 class="sec-title reveal">Should we build<br /><span class="grad">an iPhone app?</span></h2>
-    <p class="sec-sub reveal">One vote per person. At 500 votes, we start building it for the App Store.</p>
-
-    <div class="vote-box reveal">
-      <div class="vote-top">
-        <span class="vote-count"><b id="voteCount">0</b> / <span id="voteGoal">500</span> votes</span>
-        <span class="vote-pct" id="votePct">0%</span>
-      </div>
-      <div class="vote-progress"><div class="vote-progress-bar" id="voteBar"></div></div>
-      <button id="voteBtn" class="lbtn primary vote-btn">👍 Yes, I want the app</button>
-      <div class="vote-note" id="voteNote">Loading current votes…</div>
+  <!-- RELIABILITY -->
+  <section id="reliability" class="section">
+    <div class="eyebrow reveal">RELIABILITY</div>
+    <h2 class="sec-title reveal">Five data sources. <span class="grad">Automatic failover.</span></h2>
+    <p class="sec-sub reveal">If one network rate-limits or drops, Skyward silently falls through to the next —
+       so the scope keeps sweeping. No keys needed for the backups.</p>
+    <div class="pills reveal">
+      <span class="pill on"><i class="pill-dot"></i>OpenSky</span><span class="arrow">→</span>
+      <span class="pill">adsb.lol</span><span class="arrow">→</span>
+      <span class="pill">airplanes.live</span><span class="arrow">→</span>
+      <span class="pill">adsb.fi</span><span class="arrow">→</span>
+      <span class="pill">ADSBExchange</span>
     </div>
   </section>
 
@@ -345,43 +137,35 @@
     </div>
   </section>
 
-  <!-- CTA -->
-  <section class="section cta">
-    <div class="cta-box reveal">
-      <div class="cta-glow"></div>
-      <div class="eyebrow center">READY WHEN YOU ARE</div>
-      <h2>A window on the sky,<br />open right now.</h2>
-      <p>Everything a controller sees — the scope, the audio, the AI — free, live, and already running.</p>
-      <div class="hero-cta"><a href="/radar" class="lbtn primary">Launch Skyward →</a><a href="/airport" class="lbtn ghost">Browse airports</a></div>
+  <!-- VOTE -->
+  <section id="vote" class="section vote-section">
+    <h2 class="sec-title reveal">Should we build<br /><span class="grad">an iPhone app?</span></h2>
+    <p class="sec-sub reveal">One vote per person. At 500 votes, we start building it for the App Store.</p>
+
+    <div class="vote-box reveal">
+      <div class="vote-top">
+        <span class="vote-count"><b id="voteCount">0</b> / <span id="voteGoal">500</span> votes</span>
+        <span class="vote-pct" id="votePct">0%</span>
+      </div>
+      <div class="vote-progress"><div class="vote-progress-bar" id="voteBar"></div></div>
+      <button id="voteBtn" class="lbtn primary vote-btn">👍 Yes, I want the app</button>
+      <div class="vote-note" id="voteNote">Loading current votes…</div>
     </div>
   </section>
 
-  <footer class="lfoot">
-    <div class="foot-grid">
-      <div class="foot-brand">
-        <div class="lbrand"><span class="tri">▲</span> SKYWARD</div>
-        <p>A live air-traffic scope in your browser — radar, ATC audio, and AI, free to use.</p>
-      </div>
-      <div class="foot-col">
-        <div class="foot-h">Product</div>
-        <a href="/radar">Radar</a><a href="/dashboard">Dashboard</a><a href="/airport">Airports</a><a href="/settings">Settings</a>
-      </div>
-      <div class="foot-col">
-        <div class="foot-h">Learn</div>
-        <a href="#showcase">Product tour</a><a href="#how">Getting started</a><a href="#faq">FAQ</a>
-      </div>
-      <div class="foot-col foot-ad">
-        <div class="foot-h">Sponsor</div>
-        <div class="ad-slot ad-slot-sm" data-ad-slot="landing_footer">
-          <span class="ad-tag">AD</span>
-          <div class="ad-copy">Want your ad here?</div>
-          <a href="mailto:ads@skyward.app?subject=Advertise%20on%20Skyward" class="ad-cta">Click to advertise →</a>
-        </div>
-      </div>
-    </div>
-    <div class="foot-bottom">
+  <!-- FOOTER -->
+  <footer class="lfoot big-foot">
+    <div class="foot-top">
+      <div class="lbrand"><span class="tri">▲</span> SKYWARD</div>
+      <nav class="foot-links-row">
+        <a href="/radar">Radar</a>
+        <a href="/airport">Airports</a>
+        <a href="#faq">FAQ</a>
+        <a href="#vote">Vote for the app</a>
+      </nav>
       <div class="foot-note">© Skyward · Free to use · for personal, non-commercial use.</div>
     </div>
+    <div class="foot-watermark" id="footWatermark" aria-hidden="true">SKYWARD</div>
   </footer>
 
   <script src="/js/adsync.js"></script>
