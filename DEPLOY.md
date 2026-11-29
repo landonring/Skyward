@@ -106,17 +106,18 @@ git commit -am "Release 1.1.1"
 git tag v1.1.1 && git push origin main --tags
 ```
 
-Pushing a `v*` tag runs `.github/workflows/release.yml`, which builds on macOS,
-re-checks the zip and checksums, and creates the release with all three assets.
-By hand it's:
+Build and publish by hand — there is no CI, the app is built on this Mac:
 
 ```bash
 gh release create v1.1.1 dist/Skyward-1.1.1.zip dist/SHA256SUMS dist/install.sh
 ```
 
-Two things that bite: the tag and `backend/version.py` must match (the workflow
-fails otherwise), and **no new tag means no update prompt**, no matter how many
-builds you upload.
+No `gh`? Use GitHub → **Releases → Draft a new release**, create the tag
+`v1.1.1`, and attach those three files from `dist/`.
+
+Two things that bite: the tag must be the version from `backend/version.py`
+(`v1.1.1`, not a name — the updater compares it numerically), and **no new tag
+means no update prompt**, no matter how many builds you upload.
 
 The website's own downloads (`scripts/package-tracker.sh` → `website/downloads/`)
 are a separate, optional distribution path; they don't drive the updater.
