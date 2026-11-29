@@ -1,0 +1,112 @@
+SKYWARD LICENSE 1.0
+Copyright (c) 2026 Landon Ring. All rights reserved.
+
+This is a source-available license, not an open-source license. You may
+download and run Skyward. You may not redistribute it.
+
+IN PLAIN ENGLISH
+  ✓ Download Skyward and run it on your own computer, for as long as you like.
+  ✓ Read the source and change it for your own private use.
+  ✓ Show Skyward to other people, write about it, and share screenshots or
+    video of it running.
+  ✗ Don't redistribute it. No copies, no reposts, no public forks, no
+    repackaged or modified versions, no app-store or download-site uploads,
+    no bundling it into another product, and no selling it.
+  ✗ Don't host it for other people or run it as a public or paid service.
+  ✗ Don't remove this license or the copyright notice.
+
+The numbered terms below are the actual license. If the plain English above
+and the numbered terms ever disagree, the numbered terms control.
+
+1. DEFINITIONS
+
+   "Skyward" means the software in this repository — its source code, assets,
+   documentation and configuration — together with any modified version of it,
+   in source or compiled form.
+
+   "You" means the individual person who downloaded Skyward.
+
+   "Redistribute" means to give, publish, upload, post, share, sublicense,
+   sell, rent, lend, mirror, host for others, or otherwise make Skyward
+   available to anyone other than yourself, by any means and in any form,
+   including as part of another product, service, repository, archive or
+   download.
+
+2. GRANT OF LICENSE
+
+   Subject to the terms of this license, you are granted a limited,
+   non-exclusive, non-transferable, revocable license to:
+
+   (a) download, install and run Skyward on devices you own or control, for
+       personal or internal business use; and
+
+   (b) read, study and modify the source code for that same private use.
+
+   No other rights are granted. All rights not expressly granted are reserved
+   by the copyright holder.
+
+3. RESTRICTIONS
+
+   You may not:
+
+   (a) redistribute Skyward, including any copy, fork, modification,
+       translation, repackaging, installer, container image or bundled build;
+
+   (b) make Skyward available over a network to anyone other than yourself, or
+       operate it as a public, shared or commercial service;
+
+   (c) sell, license, sublicense, rent, lease or otherwise commercialize
+       Skyward or any derivative of it;
+
+   (d) remove, obscure or alter this license, the copyright notice, or any
+       attribution shown in the app;
+
+   (e) use the Skyward name, logo or icon to endorse or promote anything, or
+       in a way that suggests you are distributing an official version; or
+
+   (f) use Skyward in violation of the terms of the third-party data sources
+       and services it depends on (see Section 4).
+
+   Sharing a screenshot, recording or review of Skyward running on your own
+   machine is not redistribution and is allowed.
+
+4. THIRD-PARTY DATA AND SERVICES
+
+   Skyward displays and relays data from third parties, including live ADS-B
+   feeds, aviation weather, FAA notices, airport and airport-geometry data, ATC
+   audio, aircraft and launch metadata, satellite elements and imagery. That
+   data is not part of Skyward and is not licensed to you under this license.
+   It remains subject to its own providers' terms of use, and you are
+   responsible for complying with them. Skyward is not affiliated with,
+   endorsed by or sponsored by any of those providers.
+
+5. NO WARRANTY
+
+   SKYWARD IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, ACCURACY AND NON-INFRINGEMENT. Skyward is
+   an informational and educational tool. It is not a source of operational,
+   navigational or safety-critical information, and it must never be used for
+   flight planning, navigation, air-traffic control or any other purpose where
+   incorrect or missing data could cause harm.
+
+6. LIMITATION OF LIABILITY
+
+   IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR
+   OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+   ARISING FROM, OUT OF OR IN CONNECTION WITH SKYWARD OR THE USE OR OTHER
+   DEALINGS IN SKYWARD.
+
+7. TERMINATION
+
+   This license terminates automatically if you breach any of its terms. On
+   termination you must stop using Skyward and delete all copies you hold.
+   Sections 3, 4, 5, 6 and 8 survive termination.
+
+8. ACCEPTANCE
+
+   By downloading, installing or using Skyward you accept this license. If you
+   do not accept it, do not use Skyward.
+
+For permission beyond the scope of this license — including any redistribution
+or commercial use — contact the copyright holder.

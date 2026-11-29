@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# Skyward — one command: install what's missing, start the app, open it.
+#
+#   ./skyward
+#
+# First run creates a private Python environment in .venv and installs the
+# dependencies (a few minutes). Every run after that starts in a second or two.
+# Press Ctrl-C to stop.
+#
+# Optional environment variables:
+#   PORT=9000            start on a different port (default 8000, auto-advances)
+#   SKYWARD_NO_OPEN=1    don't open a browser (useful on a headless machine)
+set -uo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
+
+HOST="127.0.0.1"
+PORT="${PORT:-8000}"
+[ "$PORT" = "0" ] && PORT=8000
+NO_OPEN="${SKYWARD_NO_OPEN:-0}"
+VENV=".venv"
+
+bold() { printf '\033[1m%s\033[0m\n' "$*"; }
+step() { printf '  %s\n' "$*"; }
+die()  { printf '\n  \033[31m%s\033[0m\n\n' "$*" >&2; exit 1; }
+
+printf '\n'
+bold '  SKYWARD'
+printf '  live air traffic, airports and space launches\n\n'
+
+# --------------------------------------------------------------- Python 3.9+
+find_python() {
+  local candidate
+  for candidate in python3 python "py -3"; do
+    command -v "${candidate%% *}" >/dev/null 2>&1 || continue
+    # shellcheck disable=SC2086
+    $candidate -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 9) else 1)' \
+      >/dev/null 2>&1 && { printf '%s' "$candidate"; return 0; }
+  done
+  return 1
+}
+
+PY="$(find_python)" || die "Python 3.9 or newer is required. Install it from https://www.python.org/downloads/ and run ./skyward again."
+
+# ---------------------------------------------------------------- environment
+if [ ! -x "$VENV/bin/python" ] || ! "$VENV/bin/python" -c 'import sys' >/dev/null 2>&1; then
+  step 'Setting up for the first time…'
+  rm -rf "$VENV"
+  $PY -m venv "$VENV" >/dev/null 2>&1 || die "Could not create the Python environment in $VENV. Re-run ./skyward to try again."
+fi
+
+PYBIN="$VENV/bin/python"
+[ -x "$PYBIN" ] || die "Python environment looks broken. Delete the .venv folder and run ./skyward again."
+
+if ! "$PYBIN" -c 'import fastapi, uvicorn, httpx, numpy, sgp4' >/dev/null 2>&1; then
+  step 'Installing dependencies — a few minutes on the first run…'
+  "$PYBIN" -m pip install --quiet --upgrade pip >/dev/null 2>&1
+  if ! "$PYBIN" -m pip install --quiet -r requirements.txt; then
+    step 'Full install failed — retrying without the optional speech-to-text engine…'
+    grep -vi '^faster-whisper' requirements.txt >"$VENV/requirements-core.txt"
+    "$PYBIN" -m pip install --quiet -r "$VENV/requirements-core.txt" \
+      || die "Installing dependencies failed. Check your internet connection and run ./skyward again."
+    step 'Note: live ATC transcripts are off until faster-whisper installs.'
+  fi
+fi
+
+if ! command -v ffmpeg >/dev/null 2>&1 && ! "$PYBIN" -c 'import imageio_ffmpeg' >/dev/null 2>&1; then
+  step 'Note: no ffmpeg found — the ATC transcript needs it (brew install ffmpeg).'
+fi
+
+# ------------------------------------------------------------------- browser
+open_url() {
+  [ "$NO_OPEN" = "1" ] && return 0
+  case "$(uname -s)" in
+    Darwin) open "$1" >/dev/null 2>&1 & ;;
+    Linux)  xdg-open "$1" >/dev/null 2>&1 & ;;
+    MINGW*|MSYS*|CYGWIN*) cmd.exe /c start "" "$1" >/dev/null 2>&1 & ;;
+  esac
+}
+
+is_running() {
+  curl -fsS -m 2 "http://$HOST:$1/api/status" >/dev/null 2>&1
+}
+
+if is_running "$PORT"; then
+  step "Skyward is already running — opening http://$HOST:$PORT/radar"
+  open_url "http://$HOST:$PORT/radar"
+  exit 0
+fi
+
+# --------------------------------------------------------------- free port
+port_free() {
+  "$PYBIN" - "$1" <<'PY' >/dev/null 2>&1
+import socket, sys
+s = socket.socket()
+try:
+    s.bind(("127.0.0.1", int(sys.argv[1])))
+except OSError:
+    raise SystemExit(1)
+finally:
+    s.close()
+PY
+}
+
+tries=0
+while ! port_free "$PORT" && [ "$tries" -lt 20 ]; do
+  PORT=$((PORT + 1))
+  tries=$((tries + 1))
+done
+port_free "$PORT" || die "No free port between 8000 and 8020. Set PORT=9000 ./skyward and try again."
+
+# --------------------------------------------------------------------- run
+"$PYBIN" -m uvicorn backend.main:app --host "$HOST" --port "$PORT" &
+SERVER_PID=$!
+trap 'kill "$SERVER_PID" 2>/dev/null' INT TERM EXIT
+
+step 'Starting…'
+ready=0
+for _ in $(seq 1 60); do
+  if is_running "$PORT"; then ready=1; break; fi
+  kill -0 "$SERVER_PID" 2>/dev/null || die "The server stopped while starting. Run it directly to see why:
+    $PYBIN -m uvicorn backend.main:app --host $HOST --port $PORT"
+  sleep 1
+done
+[ "$ready" = "1" ] || die "Skyward did not answer on port $PORT. See the messages above."
+
+printf '\n'
+bold "  Skyward is live → http://$HOST:$PORT/radar"
+printf '  Keep this window open. Press Ctrl-C to stop.\n\n'
+open_url "http://$HOST:$PORT/radar"
+
+wait "$SERVER_PID"

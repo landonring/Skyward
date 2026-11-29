@@ -1,0 +1,54 @@
+SKYWARD — Mac
+=============
+
+RUN IT
+  1. Double-click Skyward.app.
+  2. macOS will say "Skyward" Not Opened — Apple could not verify it. That is
+     because the app isn't signed with a paid Apple developer certificate; it
+     is not a virus warning about the app itself.
+
+     First launch only, fix it like this:
+       a. Click Done on that message (not Move to Trash).
+       b. Open  System Settings → Privacy & Security.
+       c. Scroll down to Security. You'll see "Skyward was blocked..." —
+          click **Open Anyway**, then confirm with Touch ID or your password.
+       d. Double-click Skyward.app again and choose **Open**.
+
+     On macOS 14 and earlier you can skip all of that: right-click the app →
+     Open → Open.
+
+  3. Your browser opens the radar at http://127.0.0.1:8000/radar
+  4. To stop it: right-click the Skyward icon in the Dock → Quit (or Cmd-Q).
+
+You only do the approval once. Every launch after that is a normal double-click.
+The "Open Anyway" button only appears after you've tried to open the app once,
+so if it isn't there yet, double-click Skyward again first.
+
+IF YOU SEE “The application Skyward can’t be opened. -47”
+  That is an older build: its bundle used a shell script as the executable,
+  which Finder can reject with the generic -47 error. Replace that copy with
+  the current dist/Skyward.app (or unzip dist/Skyward-mac.zip again).
+
+  If you must repair an existing copy instead, clear the download metadata on
+  that app only, then try again:
+    xattr -cr "/path/to/Skyward.app"
+
+WHAT IT NEEDS
+  Python 3.9 or newer. If it's missing, the app offers a button that opens
+  python.org's download page. Everything else installs itself on first launch
+  (a minute or two, needs internet).
+
+PREFER FILES TO AN APP?
+  Double-click Skyward.command instead. A Terminal window opens and the same
+  thing happens. (First launch may need the same right-click → Open.)
+
+WHERE THINGS LIVE
+  App + data:  ~/Library/Application Support/Skyward
+  Log:         ~/Library/Application Support/Skyward/Skyward.log
+  Delete that folder to reset the app completely (removes saved history too).
+
+NOTES
+  • Live tracking uses the free OpenSky network; a free account in Settings
+    makes it smoother. See README.md.
+  • Audio comes from LiveATC. Some feeds are offline at the source.
+  • Nothing is uploaded anywhere; it all runs on this Mac.

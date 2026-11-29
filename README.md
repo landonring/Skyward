@@ -1,126 +1,174 @@
 # Skyward
 
-A local, self-hosted **radar scope + ATC radio + airport charts**, styled like a
-real air-traffic display. Three views, one URL each:
+**A live air-traffic workstation that runs on your own computer.** Radar, a 3D
+globe, 85,000+ airports, tower audio, satellite passes and upcoming rocket
+launches — one local app, no account, no API keys needed.
 
-- **`/radar`** — a PPI radar scope centered on you. Aircraft appear as blips with
-  data tags (`CALLSIGN / FLxxx spd`), range rings, a rotating sweep, and leader
-  vectors. Click a contact for details + track history in the side panel.
-- **`/dashboard`** — a clean command center: planes near you, contacts in range,
-  total airborne worldwide, active TFRs, live emergencies, and sky stats.
-- **`/airport/<ICAO>`** — a green ATC-chart **ground diagram** of any of 85,000+
-  airports (runways, taxiways, aprons, terminals from OpenStreetMap), with live
-  on-ground traffic and the airport's ATC audio feeds.
+![Skyward](docs/img/hero.png)
 
-Everything runs on your Mac. No API keys required to start.
-
-![radar scope](docs/preview.png)
-
-## Features
-
-- **Radar scope** (HTML canvas PPI) with range rings, sweep, altitude-colored
-  blips, velocity leaders, and selectable range (50/100/200/400 nm).
-- **Live aircraft** from the OpenSky Network, **dead-reckoned between polls** so
-  motion stays smooth even on the anonymous (slow) tier.
-- **Every airport** — searchable global database (OurAirports, 85k) in the top nav.
-- **Green airport ground charts** rendered from OpenStreetMap aeroway geometry
-  via Overpass, cached per airport.
-- **Restricted airspace, with the "why"** — FAA Special Use Airspace + TFRs, each
-  with its reason (shown on the dashboard).
-- **Live ATC audio** — pick Tower/Ground/Apron on an airport, listen (LiveATC,
-  proxied through the local server to defeat CORS/Cloudflare).
-- **Live transcript + AI explanation (fully local)** — while you listen, the audio
-  is transcribed by **Whisper** and each transmission is labeled **PILOT vs
-  CONTROLLER**, gets a beginner-friendly plain-English explanation from a local
-  **Ollama** model, and the addressed aircraft is highlighted **blue** on the
-  scope/chart. No API keys, nothing leaves your machine.
-- **Live ground traffic** — aircraft taxiing/parked/on runways shown on the
-  airport chart (zoomable/pannable), color-coded ground vs airborne.
-- **Click any contact** for altitude, speed, heading, squawk, track history, and
-  best-effort **registration / type / route** (via hexdb.io).
-
-## Transcription setup (optional, local)
-
-The transcript uses **ffmpeg** + **faster-whisper** + **Ollama**, all local:
-
-```bash
-brew install ffmpeg ollama            # if not already
-python3 -m pip install --user faster-whisper
-ollama pull llama3.1:8b               # or set OLLAMA_MODEL in .env
+```
+macOS · Windows · Linux      Python 3.9+      nothing leaves your machine
 ```
 
-Then just play an airport's ATC feed — the transcript drawer opens automatically.
-Whisper downloads its model (`base.en`) on first use. For better accuracy on the
-noisy ATC audio, set `WHISPER_MODEL=small.en` in `.env` (slower, larger).
-
-## Quick start
+## Run it
 
 ```bash
-./start.sh
+git clone https://github.com/landonring/Skyward.git
+cd Skyward
+./skyward
 ```
 
-That installs dependencies on first run, starts the server, and opens
-`http://127.0.0.1:8000` in your browser. Allow the location prompt so
-"near you" and the initial camera work.
+That's the whole install. On first run it checks Python, creates a private
+environment in `.venv`, installs the dependencies (a few minutes), starts the
+server and opens **http://127.0.0.1:8000/radar** in your browser. Every run after
+that starts in a second or two. Press `Ctrl-C` in the terminal to stop.
 
-Manual alternative:
+**Windows:** double-click `Skyward.bat` (or run it from a command prompt). It does
+the same thing — first run installs, then it opens the app and keeps a console
+window open while Skyward is running.
 
-```bash
-python3 -m pip install -r requirements.txt
-python3 -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
-```
+If the app is already running, `./skyward` just opens the existing one. If port
+8000 is busy it moves to the next free port by itself, and prints the URL it
+used.
 
-## Anonymous vs. authenticated (important)
+> Requirements: Python 3.9 or newer and an internet connection. On macOS and
+> Windows the official python.org installer is fine. No Homebrew, no Node, no
+> database, no Docker.
 
-Out of the box it runs **anonymous** against OpenSky, which is limited to
-~400 credits/day (a coarse refresh). For smooth, frequent live tracking, make a
-free account and add API-client credentials:
+Optional extras: `ffmpeg` for live ATC transcripts (`brew install ffmpeg`);
+[Ollama](https://ollama.com) for the local plain-English explanations.
 
-1. Sign up at <https://opensky-network.org/> → Account → **API clients** → create one.
-2. `cp .env.example .env` and set `OPENSKY_CLIENT_ID` / `OPENSKY_CLIENT_SECRET`.
-3. Restart. The banner will switch to **LIVE / authenticated** and poll every 15s.
+## What you get
 
-All tunables (poll interval, home location, radius, ports) live in `.env`.
+**Traffic**
+- A real PPI radar scope drawn from live ADS-B: sweep, range rings, 50/100/200/400 NM
+  ranges, altitude-coloured blips, leader vectors and data tags.
+- A 3D globe with every aircraft one feed can see, worldwide — pan anywhere and
+  the traffic is already there.
+- Click any contact for altitude, speed, heading, vertical rate, squawk, live
+  track history, photo, registration, type and best-effort route.
+- Military and government traffic from the keyless military register, merged into
+  the same picture and flagged.
+- Emergencies, restricted airspace (FAA SUA), TFRs, weather radar and a traffic
+  dashboard with the numbers that matter.
+- Playback: scrub back through up to a week of recorded traffic.
+
+**Airports**
+- Search 85,000+ airports by ICAO, IATA or name.
+- An operations board per airport: arrivals, departures, aircraft on the ground,
+  gate occupancy inferred from OpenStreetMap, runways, METAR/TAF and FAA delays.
+- Ground charts with live aircraft placed on the apron and taxiways.
+
+**Radio and AI**
+- Listen to Tower / Ground / Apron audio, proxied through the local server.
+- Optional live transcript that labels pilot vs. controller and explains each
+  transmission in plain English, using a local Whisper model and Ollama.
+
+**Space**
+- Satellites and the ISS positioned from fresh TLEs, with visible-pass times for
+  your location.
+- The next rocket launches, soonest first, with a live countdown.
+- Launch pads drawn on the globe. Click a pad (or a launch in the side panel) for
+  the mission sheet: vehicle, pad, orbit, weather probability, launch window,
+  the mission timeline, and a link to the webcast when one is published.
+
+**Everywhere**
+- Installable as an app (PWA) from the browser's install button.
+- Works on the local network too: `HOST=0.0.0.0 ./skyward` if you want to open it
+  from a phone or tablet on the same Wi-Fi.
+
+## Configuration
+
+Everything works with no configuration. `.env` is optional and only unlocks
+nicer behaviour — copy `.env.example` to `.env`:
+
+| Variable | What it does |
+|---|---|
+| `OPENSKY_CLIENT_ID` / `OPENSKY_CLIENT_SECRET` | Free [OpenSky](https://opensky-network.org) account. Anonymous access is rate-limited to a coarse refresh; an account polls every ~15 s. |
+| `POLL_INTERVAL`, `GLOBAL_INTERVAL` | How often to poll, in seconds. |
+| `HOME_LAT`, `HOME_LON`, `NEAR_RADIUS_MI` | Default map centre instead of asking the browser for your location. |
+| `HOST`, `PORT` | Where the server listens (default `127.0.0.1:8000`). |
+| `MAPBOX_TOKEN` | Optional public `pk.*` token for Mapbox basemaps. Without it the map uses the free OpenFreeMap styles. |
+
+`.env` is git-ignored. Nothing in it is sent to anyone but the data provider it
+belongs to.
 
 ## How it works
 
 ```
-backend/  FastAPI server (+ SPA fallback for /radar, /dashboard, /airport/*)
-  opensky.py   OpenSky client: OAuth token, rate-limited + cached state polling
-  airports.py  OurAirports global DB (85k) — search + lookup, cached to disk
-  layout.py    Overpass (OSM) airport ground geometry, cached per airport
-  airspace.py  FAA SUA (ArcGIS GeoJSON) + TFR (tfrapi JSON + geometry XML)
-  feeds.py     LiveATC catalog + audio streaming proxy
-  enrich.py    hexdb.io aircraft/route lookup
-  main.py      API routes + serves the frontend
-frontend/  vanilla-JS SPA
-  js/data.js        shared store: geolocation, region-of-interest polling
-  js/radar.js       PPI radar scope (canvas)
-  js/dashboard.js   metrics / emergencies / TFRs
-  js/airportview.js green ground-chart renderer (canvas)
-  js/router.js      path-based routing
-  data/feeds.json   curated LiveATC airport/feed catalog
+backend/      FastAPI server — API routes, caching, upstream providers
+  opensky.py      live aircraft: worldwide sweeps, military register, aging
+  providers.py    keyless ADS-B fallbacks, callsign / tail / hex search
+  airports.py     85k airport database (OurAirports), cached to disk
+  layout.py       OSM ground geometry per airport (Overpass), cached
+  weather.py      METAR / TAF
+  airspace.py     FAA SUA + TFRs
+  feeds.py        LiveATC catalogue and audio proxy
+  transcribe.py   Whisper transcript + plain-English explanations
+  satellites.py   TLE catalogue and pass prediction
+  launches.py     Launch Library 2 client (countdowns, webcasts, timelines)
+  history.py      rolling playback recorder
+  main.py         API routes + serves the frontend
+frontend/     the app itself — vanilla JS, no build step
+  js/radar.js     side panel, mission sheet, contact details
+  js/mapgl.js     MapLibre globe: aircraft, airports, launch pads, satellites
+  js/launches.js  launch board + countdowns
+  js/data.js      shared live store
+website/      the separate marketing site (deployed to Cloudflare)
 ```
 
-A single **server-side cache** backs all browser refreshes, so many UI updates
-map to few upstream OpenSky calls — that's what keeps you inside the credit budget.
-The global airport DB (~16 MB) and each airport's OSM layout are cached to
-`backend/cache/` on first use.
+One server-side cache backs every browser, so a dozen open tabs still cost a
+single upstream request. The airport database and each airport's ground geometry
+are cached in `backend/cache/` on first use; that folder is safe to delete.
 
-## Notes & limitations
+## Data sources
 
-- **Restricted airspace is US (FAA).** OpenSky aircraft coverage is global.
-- **ATC feeds** are a curated list of major airports. To add more, find the
-  stream id on <https://liveatc.net> (e.g. `kbos_twr`) and add it to
-  `frontend/data/feeds.json`. A feed that's offline right now returns a 502.
-- **Enrichment** (registration/type/route) is best-effort; small GA aircraft
-  are often absent from the free database.
-- Aircraft that report no position, and GA aircraft OpenSky filters, won't appear.
-- For personal, non-commercial use. Respect OpenSky, FAA, LiveATC, and hexdb terms.
+Skyward is a viewer, not a data provider. Thanks to the services that make it
+possible:
 
-## Roadmap (planned next)
+- **Live aircraft** — [OpenSky Network](https://opensky-network.org),
+  [adsb.lol](https://adsb.lol), [airplanes.live](https://airplanes.live),
+  [adsb.fi](https://adsb.fi)
+- **Airports** — [OurAirports](https://ourairports.com) ·
+  **Ground geometry** — [OpenStreetMap](https://www.openstreetmap.org) via Overpass
+- **Weather** — [AviationWeather.gov](https://aviationweather.gov),
+  [RainViewer](https://www.rainviewer.com) radar tiles
+- **Airspace and status** — FAA SUA/TFR feeds, FAA NAS status
+- **Audio** — [LiveATC.net](https://www.liveatc.net) streams
+- **Aircraft data and photos** — hexdb.io, adsbdb.com, Planespotters,
+  Wikimedia Commons
+- **Space** — [Launch Library 2](https://thespacedevs.com/llapi) (The Space Devs),
+  [CelesTrak](https://celestrak.org) TLEs
+- **Basemaps** — Mapbox (optional token) or OpenFreeMap; Esri/Maxar satellite imagery
 
-- Live ATC **speech-to-text** transcription (local Whisper).
-- Optional SQLite **history** (flight tracks, past emergencies).
-- Aircraft-**entering-restricted-airspace** alerting.
-- Your own **RTL-SDR** feed for truly-offline local ADS-B + airband.
+Each provider keeps its own terms of use; Skyward is not affiliated with or
+endorsed by any of them.
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `python3: command not found` | Install Python 3.9+ from python.org and reopen the terminal. |
+| Install failed halfway | Delete `.venv` and run `./skyward` again. |
+| Port already in use | It moves on automatically; or pick one: `PORT=9000 ./skyward`. |
+| Map is empty | Wait for the first worldwide sweep (up to a minute on the anonymous tier). Adding OpenSky credentials in `.env` makes it much faster. |
+| A contact never appears | Not every aircraft broadcasts ADS-B. Military and MLAT-only traffic can be visible to other networks but missing here. |
+| ATC audio won't play | Some feeds are offline at LiveATC; the player says so. Try another airport or feed. |
+| No transcript | Needs `ffmpeg` and the optional speech-to-text package; the drawer tells you what is missing. |
+| Stale UI after an update | Hard-reload the tab (the service worker caches the app shell). |
+
+## License
+
+Skyward is **source-available, not open source**. You can download it, run it,
+and change it for yourself. You **cannot** redistribute it — no reposts, public
+forks, repackaged builds, app-store uploads, bundled copies or selling it, and
+you can't host it as a service for other people.
+
+Read [LICENSE](LICENSE) for the exact terms.
+
+## Disclaimer
+
+Skyward is informational and educational. It is **not** an operational tool: do
+not use it for navigation, flight planning or air-traffic control. Feeds can be
+delayed, incomplete or wrong, and coverage depends entirely on which aircraft
+are broadcasting.
