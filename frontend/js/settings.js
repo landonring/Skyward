@@ -214,6 +214,17 @@ App.settings = (function () {
       </div>
 
       <div class="set-card">
+        <h2>UPDATES</h2>
+        <div class="set-kv"><span>This version</span><b id="updCurrent">${App.esc(st.version || "—")}</b></div>
+        <div class="set-kv"><span>Latest release</span><b id="updLatest">—</b></div>
+        <div class="key-actions">
+          <button id="updCheck" class="key-save" type="button">Check for updates</button>
+          <span id="updStatus" class="key-save-status"></span>
+        </div>
+        <div class="set-note">Updates install in place when Skyward is running as the Mac app. Otherwise this opens the release page.</div>
+      </div>
+
+      <div class="set-card">
         <h2>REPORT A BUG</h2>
         <p class="set-note top">Found something broken? Describe it below and it goes straight to the
           developer — no account or email required.</p>
@@ -242,6 +253,13 @@ App.settings = (function () {
         if (note) note.textContent = "ATC audio and the live transcript are available in live mode.";
       }
     }
+  }
+
+  function setStatusUpd(text, kind) {
+    const el = document.getElementById("updStatus");
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = "key-save-status" + (kind ? " " + kind : "");
   }
 
   function syncPlaneSwatches(value) {
@@ -334,6 +352,17 @@ App.settings = (function () {
       syncPlaneSwatches("");
     });
     q("setAudio").addEventListener("change", e => set("audioEnabled", e.target.checked));
+
+    if (q("updCheck") && App.update) {
+      q("updCheck").addEventListener("click", async () => {
+        const btn = q("updCheck");
+        btn.disabled = true; btn.textContent = "Checking…";
+        setStatusUpd("");
+        await App.update.check(true);
+        btn.disabled = false; btn.textContent = "Check for updates";
+      });
+      App.update.syncSettings();
+    }
 
     q("bugSubmit").addEventListener("click", async () => {
       const btn = q("bugSubmit"), statusEl = q("bugStatus");

@@ -11,6 +11,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Version and build number come from the release driver (build.sh), defaulting
+# to backend/version.py and a timestamp so a bare run still stamps the bundle.
+VERSION="${SKYWARD_VERSION:-$(python3 - <<'PY'
+import re
+src = open("backend/version.py", encoding="utf-8").read()
+print(re.search(r'__version__\s*=\s*"([^"]+)"', src).group(1))
+PY
+)}"
+BUILD="${SKYWARD_BUILD:-$(date +%Y%m%d%H%M)}"
+
 APP="dist/Skyward.app"
 RES="$APP/Contents/Resources/Skyward"
 TMP="$(mktemp -d)"
@@ -85,8 +95,8 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
   <key>CFBundleName</key>            <string>Skyward</string>
   <key>CFBundleDisplayName</key>     <string>Skyward</string>
   <key>CFBundleIdentifier</key>      <string>com.skyward.radar</string>
-  <key>CFBundleVersion</key>         <string>1.0.2</string>
-  <key>CFBundleShortVersionString</key><string>1.0.2</string>
+  <key>CFBundleVersion</key>         <string>__BUILD__</string>
+  <key>CFBundleShortVersionString</key><string>__VERSION__</string>
   <key>CFBundlePackageType</key>     <string>APPL</string>
   <key>CFBundleExecutable</key>      <string>Skyward</string>
   <key>CFBundleIconFile</key>        <string>Skyward</string>
@@ -96,6 +106,8 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 </dict>
 </plist>
 EOF
+plutil -replace CFBundleShortVersionString -string "$VERSION" "$APP/Contents/Info.plist"
+plutil -replace CFBundleVersion -string "$BUILD" "$APP/Contents/Info.plist"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 
 echo "==> Icon"
@@ -127,8 +139,15 @@ fi
 # a generic Launch Services error even though the app itself is valid.
 xattr -cr "$APP" 2>/dev/null || true
 
-# Ad-hoc signature: keeps Apple Silicon happier and makes the bundle consistent.
-codesign --force --sign - "$APP" >/dev/null 2>&1 || true
+# Sign with a real Developer ID when one is configured (build.sh passes
+# SKYWARD_SIGN_IDENTITY); otherwise ad-hoc, which is what a free Apple ID gives
+# and what the curl installer expects — no quarantine flag, no Gatekeeper prompt.
+if [ -n "${SKYWARD_SIGN_IDENTITY:-}" ]; then
+  codesign --force --options runtime --timestamp --sign "$SKYWARD_SIGN_IDENTITY" "$APP" \
+    || { echo "ERROR: signing with $SKYWARD_SIGN_IDENTITY failed." >&2; exit 1; }
+else
+  codesign --force --sign - "$APP" >/dev/null 2>&1 || true
+fi
 
 echo "==> Done: $APP"
 if [ "${1:-}" = "--zip" ]; then

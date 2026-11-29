@@ -1,5 +1,5 @@
 """FastAPI application: JSON API + static frontend (SPA) for the ATC scope."""
-from fastapi import FastAPI, Query, HTTPException, Body
+from fastapi import FastAPI, Query, HTTPException, Body, Request
 from fastapi.responses import StreamingResponse, JSONResponse, FileResponse, Response, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.gzip import GZipMiddleware
@@ -8,6 +8,7 @@ import asyncio
 import json
 import re
 import time
+from urllib.parse import urlsplit
 
 from . import config
 from .opensky import client as opensky
@@ -15,7 +16,7 @@ from .version import __version__
 from . import (
     enrich, airspace, feeds, airports, layout, transcribe, chat, acars, photos,
     history, news, ai, airportops, weather, weather_radar, flight, cameras,
-    providers, satellites, events, launches,
+    providers, satellites, events, launches, updates,
 )
 
 app = FastAPI(title="Skyward")
@@ -622,6 +623,24 @@ async def chat_ask(payload: dict = Body(...)):
 # sent per-request; votes/ads/bug-reports/admin live on the deployed website
 # (Cloudflare Worker, see cf/src/admin.ts) — not on the local tracker.
 # Settings' "report a bug" posts cross-origin straight to that site.
+
+
+# ---- updates --------------------------------------------------------------
+@app.get("/api/update")
+async def update_check(force: int = Query(0)):
+    """Is a newer Skyward release available? Cached for 10 minutes."""
+    return await updates.check(bool(force))
+
+
+@app.post("/api/update/install")
+async def update_install(request: Request):
+    """Download, verify and swap in the newest release (macOS app only)."""
+    # A page on another site must not be able to trigger a bundle swap on the
+    # user's machine just because the local server is running.
+    origin = request.headers.get("origin")
+    if origin and urlsplit(origin).netloc != request.headers.get("host", ""):
+        raise HTTPException(status_code=403, detail="cross-origin update blocked")
+    return await updates.install()
 
 
 @app.get("/api/health")

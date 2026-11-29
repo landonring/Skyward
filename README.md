@@ -12,6 +12,25 @@ macOS · Windows · Linux      Python 3.9+      nothing leaves your machine
 
 ## Run it
 
+### macOS app
+
+```bash
+curl -fsSL https://github.com/landonring/Skyward/releases/latest/download/install.sh | bash
+```
+
+Installs `Skyward.app` into `/Applications` (or `~/Applications` when that isn't
+writable), checks the download against the release's `SHA256SUMS`, and opens it.
+Because `curl` doesn't quarantine the file, there's no Gatekeeper prompt.
+
+```bash
+# updating later is the same one-liner, or Settings → Check for updates
+curl -fsSL https://github.com/landonring/Skyward/releases/latest/download/install.sh | bash -s -- --uninstall         # remove the app, keep data
+curl -fsSL https://github.com/landonring/Skyward/releases/latest/download/install.sh | bash -s -- --uninstall --purge # remove app + data
+curl -fsSL https://github.com/landonring/Skyward/releases/latest/download/install.sh | bash -s -- --prefix ~/Apps     # install elsewhere
+```
+
+### Any platform, from source
+
 ```bash
 git clone https://github.com/landonring/Skyward.git
 cd Skyward
@@ -77,6 +96,19 @@ Optional extras: `ffmpeg` for live ATC transcripts (`brew install ffmpeg`);
 - Works on the local network too: `HOST=0.0.0.0 ./skyward` if you want to open it
   from a phone or tablet on the same Wi-Fi.
 
+## Updates
+
+The app checks GitHub for a newer release 10 seconds after launch and every six
+hours after that, and **Settings → Check for updates** asks on demand. When one
+is available, a banner offers **Install**: it downloads the release, verifies the
+zip's SHA-256 against the release's `SHA256SUMS`, checks the bundle's signature,
+then swaps the app in place and reopens it. Your data lives outside the bundle,
+so settings and recorded history survive.
+
+In a folder checkout there's no bundle to replace, so the banner links to the
+release page instead. Only a new tag (`v1.2.3`) counts as a release — rebuilding
+the same version never triggers a prompt.
+
 ## Configuration
 
 Everything works with no configuration. `.env` is optional and only unlocks
@@ -107,6 +139,7 @@ backend/      FastAPI server — API routes, caching, upstream providers
   transcribe.py   Whisper transcript + plain-English explanations
   satellites.py   TLE catalogue and pass prediction
   launches.py     Launch Library 2 client (countdowns, webcasts, timelines)
+  updates.py      GitHub release check + verified in-place app updates
   history.py      rolling playback recorder
   main.py         API routes + serves the frontend
 frontend/     the app itself — vanilla JS, no build step

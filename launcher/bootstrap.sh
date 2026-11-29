@@ -13,6 +13,14 @@
 set -uo pipefail
 
 SOURCE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# When we were launched from Skyward.app, remember which bundle that was so the
+# in-app updater can replace it. Empty for a plain folder checkout.
+SKYWARD_BUNDLE=""
+case "$SOURCE_DIR" in
+  */Contents/Resources/Skyward) SKYWARD_BUNDLE="${SOURCE_DIR%/Contents/Resources/Skyward}" ;;
+esac
+export SKYWARD_BUNDLE
 GUI="${SKYWARD_APP:-0}"
 HOME_DIR="${SKYWARD_HOME:-$HOME/Library/Application Support/Skyward}"
 LOG="${SKYWARD_LOG:-$HOME_DIR/Skyward.log}"

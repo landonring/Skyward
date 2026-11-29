@@ -150,7 +150,7 @@ App.immersive = (function () {
     await App.data.loadStatus();
     updateNav();
     App.data.onUpdate(updateNav);
-    App.update.check();   // not awaited — cross-origin check must never block boot
+    App.update.start();   // 10 s after boot, then every 6 h — never blocks boot
 
     // Apply saved settings (radius + manual home), then prime a data region so
     // every view has traffic immediately.

@@ -82,20 +82,41 @@ docker run -p 8000:8000 -e PREFER_FREE_SOURCES=true atc-scope
 
 ---
 
-## Shipping a tracker fix (backend/ or frontend/ change)
+## Shipping a release
 
-The downloadable tracker (`website/downloads/Skyward-mac.zip` / `-windows.zip`)
-only updates for people who re-download it. The app checks
-`https://skyward.landonringeisen.workers.dev/version.json` on boot and shows a
-banner if a newer version is available — but that only helps if you actually bump
-the version and republish. Checklist for any fix that should reach existing users:
+Installed copies update from **GitHub releases**, not from the website. A release
+is a tag plus exactly three assets:
 
-1. Bump `__version__` in `backend/version.py`.
-2. Run `./scripts/package-tracker.sh` — rebuilds both zips **and** regenerates
-   `website/version.json` from that same version string.
-3. Commit the version bump + rebuilt zips/`version.json`.
-4. `cd cf && npx wrangler deploy` to publish `website/` (zips, version.json) and
-   the worker.
+| Asset | Purpose |
+|---|---|
+| `Skyward-X.Y.Z.zip` | The signed app; archive root is `Skyward.app`. |
+| `SHA256SUMS` | `shasum -a 256` output for that zip. The installer and the in-app updater both refuse to continue without a matching entry. |
+| `install.sh` | The installer. Re-upload it **every** release, even unchanged — it's served from the release it installs, so a stale copy ships old URLs. |
 
-Skipping step 2/4 means the fix ships in the zips but the version-check never
-fires, so nobody gets notified.
+```bash
+# 1. bump the version
+$EDITOR backend/version.py          # __version__ = "1.1.1"
+
+# 2. build + verify locally
+./build.sh
+dist/install.sh dist/Skyward-1.1.1.zip --prefix /tmp/skyward-test --no-launch
+
+# 3. commit, tag, publish
+git commit -am "Release 1.1.1"
+git tag v1.1.1 && git push origin main --tags
+```
+
+Pushing a `v*` tag runs `.github/workflows/release.yml`, which builds on macOS,
+re-checks the zip and checksums, and creates the release with all three assets.
+By hand it's:
+
+```bash
+gh release create v1.1.1 dist/Skyward-1.1.1.zip dist/SHA256SUMS dist/install.sh
+```
+
+Two things that bite: the tag and `backend/version.py` must match (the workflow
+fails otherwise), and **no new tag means no update prompt**, no matter how many
+builds you upload.
+
+The website's own downloads (`scripts/package-tracker.sh` → `website/downloads/`)
+are a separate, optional distribution path; they don't drive the updater.
