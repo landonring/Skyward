@@ -12,7 +12,7 @@ App.chat = (function () {
         <div class="chat-hint">Ask e.g. “what's happening right now?”, “any delays?”, “what's on the runways?”</div>
       </div>
       <div class="chat-input">
-        <input id="chatInput" autocomplete="off" placeholder="Ask about ${ap.ident}…" />
+        <input id="chatInput" autocomplete="off" placeholder="Ask about ${App.escAttr(ap.ident)}…" />
         <button id="chatSend" title="Send">➤</button>
       </div>`;
     msgsEl = container.querySelector("#chatMsgs");
@@ -53,8 +53,20 @@ App.chat = (function () {
         body: JSON.stringify({ question: q, context: buildContext(), ollama_api_key: App.settings.getBotKey() || undefined }),
       }).then(r => r.json());
       bubble.querySelector(".chat-text").textContent = r.answer || "(no answer)";
+      // Surface the real reason (bad key, quota, timeout, model offline) instead
+      // of leaving a bare "unavailable" with nothing to act on.
+      if (r.error) {
+        const note = document.createElement("span");
+        note.className = "chat-err";
+        note.textContent = r.error;
+        bubble.appendChild(note);
+      }
     } catch (e) {
-      bubble.querySelector(".chat-text").textContent = "Skyward Bot is unavailable right now.";
+      bubble.querySelector(".chat-text").textContent = "Couldn't reach the Skyward server.";
+      const note = document.createElement("span");
+      note.className = "chat-err";
+      note.textContent = String(e && e.message || e);
+      bubble.appendChild(note);
     }
     msgsEl.scrollTop = msgsEl.scrollHeight;
   }

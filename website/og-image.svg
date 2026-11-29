@@ -1,0 +1,61 @@
+<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="glowBlue" cx="82%" cy="-10%" r="75%">
+      <stop offset="0%" stop-color="#2f9bff" stop-opacity="0.30"/>
+      <stop offset="60%" stop-color="#2f9bff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowAmber" cx="4%" cy="8%" r="65%">
+      <stop offset="0%" stop-color="#ffb020" stop-opacity="0.14"/>
+      <stop offset="55%" stop-color="#ffb020" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sweepFade" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#4dffa0" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#4dffa0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="titleGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#6fb0ff"/>
+    </linearGradient>
+    <clipPath id="scopeClip">
+      <circle cx="900" cy="315" r="230"/>
+    </clipPath>
+  </defs>
+
+  <!-- background -->
+  <rect width="1200" height="630" fill="#04070c"/>
+  <rect width="1200" height="630" fill="url(#glowBlue)"/>
+  <rect width="1200" height="630" fill="url(#glowAmber)"/>
+
+  <!-- radar scope, right side -->
+  <g clip-path="url(#scopeClip)">
+    <circle cx="900" cy="315" r="230" fill="#070c14"/>
+    <circle cx="900" cy="315" r="172" fill="none" stroke="#172231" stroke-width="1.5"/>
+    <circle cx="900" cy="315" r="114" fill="none" stroke="#172231" stroke-width="1.5"/>
+    <circle cx="900" cy="315" r="56" fill="none" stroke="#172231" stroke-width="1.5"/>
+    <line x1="670" y1="315" x2="1130" y2="315" stroke="#172231" stroke-width="1.5"/>
+    <line x1="900" y1="85" x2="900" y2="545" stroke="#172231" stroke-width="1.5"/>
+    <path d="M900 315 L900 85 A230 230 0 0 1 1099 200 Z" fill="url(#sweepFade)"/>
+    <circle cx="980" cy="230" r="4" fill="#4dc9ff"/>
+    <circle cx="820" cy="260" r="4" fill="#4dc9ff"/>
+    <circle cx="1000" cy="380" r="4" fill="#4dc9ff"/>
+    <circle cx="850" cy="420" r="4" fill="#ffb020"/>
+    <circle cx="960" cy="410" r="4" fill="#4dc9ff"/>
+    <circle cx="900" cy="315" r="3" fill="#4dffa0"/>
+  </g>
+  <circle cx="900" cy="315" r="230" fill="none" stroke="#2a3a4d" stroke-width="1.5"/>
+
+  <!-- wordmark -->
+  <text x="90" y="230" font-family="SFMono-Regular, ui-monospace, Menlo, monospace" font-size="26" letter-spacing="6" fill="#ffb020">▲ SKYWARD</text>
+
+  <!-- headline -->
+  <text x="86" y="310" font-family="-apple-system, Helvetica, Arial, sans-serif" font-weight="800" font-size="64" fill="#ffffff" letter-spacing="-1.5">The control tower,</text>
+  <text x="86" y="382" font-family="-apple-system, Helvetica, Arial, sans-serif" font-weight="800" font-size="64" fill="url(#titleGrad)" letter-spacing="-1.5">in your browser.</text>
+
+  <!-- subhead -->
+  <text x="88" y="440" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="21" fill="#7789a0">Live radar &#183; ATC audio &#183; AI transcripts</text>
+  <text x="88" y="470" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="21" fill="#7789a0">85,000+ airport ground charts &#183; free, no account</text>
+
+  <!-- bottom rule + url -->
+  <rect x="88" y="524" width="1024" height="1" fill="#172231"/>
+  <text x="88" y="562" font-family="SFMono-Regular, ui-monospace, Menlo, monospace" font-size="17" letter-spacing="1" fill="#4dc9ff">skyward.landonringeisen.workers.dev</text>
+</svg>

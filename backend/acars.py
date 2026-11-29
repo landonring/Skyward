@@ -19,6 +19,8 @@ _BASE = "https://api.airframes.io/messages"
 _cache = {}          # icao24 (lower) -> (messages, fetched_at)
 _translate_cache = {}   # message id -> explanation text
 _TTL = 45            # seconds; avoid hammering on repeated panel opens
+_MAX_MSG_CACHE = 2000
+_MAX_TRANSLATE = 500
 
 # Common ACARS label codes -> what kind of message it is. Not exhaustive —
 # unknown labels just fall back to a generic description.
@@ -96,6 +98,9 @@ async def for_aircraft(icao24):
     msgs = [m for m in msgs if m["text"]]
     msgs.sort(key=lambda m: m.get("timestamp") or "", reverse=True)
     _cache[icao24] = (msgs, now)
+    if len(_cache) > _MAX_MSG_CACHE:
+        for k, _ in sorted(_cache.items(), key=lambda kv: kv[1][1])[:len(_cache) - _MAX_MSG_CACHE]:
+            del _cache[k]
     return msgs
 
 
@@ -129,5 +134,7 @@ async def translate(message_id, label, text, api_key=None):
             out = r.json().get("response", "").strip() or "No explanation available."
     except Exception as e:  # noqa: BLE001
         out = "Skyward Bot is unavailable right now."
+    if len(_translate_cache) >= _MAX_TRANSLATE:
+        _translate_cache.clear()
     _translate_cache[key] = out
     return out

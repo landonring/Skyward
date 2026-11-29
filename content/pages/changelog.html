@@ -1,0 +1,40 @@
+<p class="note">Skyward's public downloads update in place. The app checks <code>/version.json</code> and can tell you when a newer release is available.</p>
+
+<div class="release">
+  <p class="release-date">November 15, 2026 · 1.0.2</p>
+  <h2>Auto-ATC reliability and feed fallback</h2>
+  <ul>
+    <li>Flight following now probes the selected ATC feed before attaching the audio player, avoiding a failed media request when a LiveATC mount is offline.</li>
+    <li>If the preferred ground, tower or approach feed is unavailable, Skyward tries the other feeds at the same airport and switches automatically.</li>
+    <li>When every local feed is offline, the flight panel shows <b>ATC OFFLINE</b> and the player gives the actual reason instead of leaving a silent stream.</li>
+    <li>Feed checks are scoped to the tracked flight and discarded when the flight or selected airport changes.</li>
+  </ul>
+</div>
+
+<div class="release">
+  <p class="release-date">November 15, 2026 · 1.0.1</p>
+  <h2>Flight following, native Mac launcher and radar fixes</h2>
+  <ul>
+    <li>Added MY FLIGHT: look up a passenger flight number, follow the aircraft, see route and phase details, and automatically switch to the nearby airport's ATC feed.</li>
+    <li>Added pilot/controller transcript status while following a flight, including the current frequency and callsign context.</li>
+    <li>Replaced the Mac bundle's shell-script executable with a native universal Intel/Apple Silicon launcher, fixing Finder launch failures including error -47.</li>
+    <li>Cleared inherited quarantine metadata before signing and documented the first-launch approval steps.</li>
+    <li>Rebuilt the 404 page radar with a full-scope sweep, responsive sizing and reduced-motion support.</li>
+  </ul>
+</div>
+
+<div class="release">
+  <p class="release-date">November 14, 2026 · 1.0.0</p>
+  <h2>Initial public build</h2>
+  <ul>
+    <li>Live ADS-B radar scope with range rings, data tags, trails, follow mode and map/satellite views.</li>
+    <li>Global airport search, ground diagrams and runway information for 85,000+ airports.</li>
+    <li>LiveATC audio catalogue with local proxy and offline-aware player states.</li>
+    <li>On-device transcript pipeline with controller/pilot separation and optional AI explanations.</li>
+    <li>Flight details, aircraft photos, playback, dashboard, FAA ground programs, TFRs and special-use airspace.</li>
+    <li>macOS and Windows download packages with a local-first Python launcher.</li>
+  </ul>
+</div>
+
+<h2>Editorial changes</h2>
+<p>The Skyward blog launched with 24 guides covering ATC basics, flight tracking, airport operations and six major-airport field guides. See the <a href="/blog">blog index</a> for the current collection.</p>

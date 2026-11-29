@@ -1,0 +1,48 @@
+<p>Your boarding pass says AS123. The aircraft may appear on a radar scope as ASA123. A radio call might sound like “Alaska 123.” These are not three different flights. They are three ways of identifying the same operation, and the differences matter when you try to match a ticket to a live aircraft.</p>
+<p>Airline scheduling, ATC flight planning and radio telephony use related but distinct identifiers. Once you know which one belongs where, tracking and listening become far less confusing.</p>
+
+<h2>Three identities</h2>
+<p><b>The IATA flight number</b> is the customer-facing code: two letters or a letter and a number, followed by a flight number. AS123, BA178 and UA456 are examples. It is what appears on tickets, airport boards and most airline websites.</p>
+<p><b>The ICAO flight number</b> uses a three-letter airline code and the same or a related number. Alaska Airlines is ASA, British Airways is BAW, United is UAL and Delta is DAL. A flight plan might therefore show ASA123 or BAW178.</p>
+<p><b>The radio callsign</b> is what the crew says on frequency. It is often the airline's telephony name plus the flight number: “Alaska 123,” “Speedbird 178,” “United 456.” The spoken form is designed to be recognisable and short.</p>
+<p>The aircraft's ADS-B identity is usually the ICAO-style callsign, often limited to eight characters. That is why a tracker may show ASA123 while your ticket says AS123.</p>
+
+<h2>Why the airline uses two codes</h2>
+<p>IATA codes are convenient for passengers and commercial systems. ICAO codes are used in international flight planning, ATC and many operational systems. The two registries are maintained separately, and an airline can change one without changing the other.</p>
+<p>Codeshares add another layer. A single aircraft may be sold as several different flight numbers by partner airlines. The operating carrier's ICAO callsign is what ATC sees, while each marketing carrier may use its own IATA number on tickets.</p>
+<p>Ferry flights, maintenance moves and repositioning legs can use a different identifier entirely. A flight number that works on Monday may not match the aircraft operating the same route on Tuesday.</p>
+
+<h2>Examples of the pattern</h2>
+<table>
+  <tr><th>Airline</th><th>IATA</th><th>ICAO</th><th>Radio telephony</th></tr>
+  <tr><td>Alaska Airlines</td><td>AS</td><td>ASA</td><td>Alaska</td></tr>
+  <tr><td>British Airways</td><td>BA</td><td>BAW</td><td>Speedbird</td></tr>
+  <tr><td>Delta Air Lines</td><td>DL</td><td>DAL</td><td>Delta</td></tr>
+  <tr><td>United Airlines</td><td>UA</td><td>UAL</td><td>United</td></tr>
+</table>
+<p>The pattern is not universal. Some airlines use a telephony name that is not the brand name, and some flights use a registration or a special callsign. Cargo, military and general-aviation aircraft may not follow the airline pattern at all.</p>
+
+<h2>How to match them</h2>
+<p>Start with the operating carrier. If your ticket is a codeshare, look for “operated by” on the itinerary. Then convert the airline to its ICAO code and try both the ticket number and the ICAO callsign in a tracker. A good lookup service does this automatically, but it can still return the wrong rotation if the schedule is ambiguous.</p>
+<p>Check the route and aircraft type as well as the number. A result that shows a different origin, destination or aircraft type may belong to another leg. If the flight is airborne, compare the live position with the expected route. If it is on the ground, compare the airport and terminal area.</p>
+<p>On the radio, listen for the spoken telephony name plus the number. “Alaska 123” may be transmitted as “Alaska one twenty-three” or with grouped digits, depending on local phraseology. Do not expect the controller to say the ICAO code letter by letter.</p>
+
+<h2>Why the mismatch matters</h2>
+<p>If you search only the ticket number, the aircraft may be invisible because its ADS-B callsign is the ICAO form. If you search only the callsign, you may miss the airline's public status page. The best trackers try several candidates and then validate the route.</p>
+<p>ATC audio adds another check. The controller will use the callsign, not your ticket number. If you are listening for a flight at a busy airport, write down the callsign from the tracker and listen for that. The airport feed may also include the airline name in the controller's phrase, but the number is the reliable part.</p>
+
+<h2>When there is no callsign</h2>
+<p>Some aircraft broadcast only a registration, especially general aviation. Some military flights use a mission callsign that is not in a public directory. Some ADS-B messages have no callsign at all. In those cases, the registration, hex address, aircraft type and position become the identifying clues.</p>
+<p>A missing callsign does not mean the target is anonymous on radar. It means the public data is incomplete. The <a href="/blog/identify-aircraft-registration-type">aircraft identification guide</a> covers the other fields to check.</p>
+
+<h2>Keep it simple</h2>
+<p>For passenger tracking, start with the ticket number and let the tracker resolve the callsign. For ATC listening, use the callsign. For a photo or historical record, use the registration and ICAO hex address. Each identifier answers a different question.</p>
+<p>Read <a href="/blog/track-flight-by-flight-number">how to track a flight by number</a> for the practical lookup, and keep the <a href="/blog/atc-phraseology-terms">phraseology guide</a> nearby when you switch to the radio.</p>
+
+<h2>Quick questions</h2>
+<h3>Is a callsign always the airline name plus a number?</h3>
+<p>No. It can be a registration, a military mission name or another operator-specific identifier. Airline callsigns are just the most familiar pattern.</p>
+<h3>Why does my tracker show three letters instead of two?</h3>
+<p>It is probably showing the ICAO airline code or the ADS-B callsign rather than the IATA code on your ticket.</p>
+<h3>Can two flights have the same number?</h3>
+<p>Not on the same day within one airline, but different airlines and different dates can reuse numbers. Always check the route and date.</p>

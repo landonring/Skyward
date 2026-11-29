@@ -7,7 +7,7 @@
 window.App = window.App || {};
 
 App.transcript = (function () {
-  let el, linesEl, statusEl, subEl, es = null, capChecked = false, capable = false;
+  let el, linesEl, statusEl, subEl, streamCtrl = null, capChecked = false, capable = false;
   let currentFeed = null;
   const recent = [];   // last transcript lines (objects), for AI chat context
   const LOG_KEY = "skyward.tx.log";
@@ -23,18 +23,23 @@ App.transcript = (function () {
     document.getElementById("txClose").addEventListener("click", () => setVisible(false));
   }
 
-  function botKeyParam() {
-    const k = App.settings ? App.settings.getBotKey() : "";
-    return k ? "?key=" + encodeURIComponent(k) : "";
+  function botKey() {
+    return App.settings ? App.settings.getBotKey() : "";
   }
 
   async function checkCap() {
     // Re-check (don't cache) once a visitor has set their own key — the
     // cached "not available" answer from before they added it would stick otherwise.
-    if (capChecked && !App.settings.getBotKey()) return capable;
+    if (capChecked && !botKey()) return capable;
     try {
-      const c = await fetch("/api/transcribe/capability" + botKeyParam()).then(r => r.json());
-      capable = c.whisper && c.ollama;
+      const c = await fetch("/api/transcribe/capability", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key: botKey() || undefined }),
+      }).then(r => r.json());
+      // AI is optional: Whisper runs locally, so the transcript works with
+      // zero keys. The AI (any provider) only adds speaker labels + plain English.
+      capable = c.whisper && c.ffmpeg !== false;
       window.__txcap = c;
     } catch (e) { capable = false; }
     capChecked = true;
@@ -56,11 +61,29 @@ App.transcript = (function () {
     } catch (e) { return []; }
   }
 
+  // Keeps the map/chart's own floating controls (satellite toggle, scale
+  // bar, zoom) clear of this drawer instead of letting it silently cover
+  // them — see setOpen() below.
+  function setOpen(v) {
+    if (!el) return;
+    el.classList.toggle("hidden", !v);
+    document.body.classList.toggle("transcript-open", v);
+    setTimeout(() => window.dispatchEvent(new Event("resize")), 210);
+  }
+
   async function start(feedId, label) {
+    if (window.SKYWARD_BUILTIN) {
+      currentFeed = feedId;
+      setOpen(true);
+      subEl.textContent = label || feedId;
+      linesEl.innerHTML = "";
+      status("built-in mode — live transcript needs the live Skyward server", true);
+      return;
+    }
     const resuming = feedId === currentFeed;
     stopStream();
     currentFeed = feedId;
-    el.classList.remove("hidden");
+    setOpen(true);
     subEl.textContent = label || feedId;
 
     // Restore prior lines for this same feed (same airport/channel) instead of
@@ -74,24 +97,68 @@ App.transcript = (function () {
     }
 
     const ok = await checkCap();
+    if (currentFeed !== feedId) return;   // user started another feed while we checked
     if (!ok) {
       const c = window.__txcap || {};
-      status(`unavailable — ${!c.whisper ? "speech-to-text not installed" : "add your Skyward Bot key in Settings"}`, true);
+      const why = !c.whisper ? "speech-to-text not installed"
+        : "ffmpeg not installed";
+      status(`unavailable — ${why}`, true);
       return;
     }
     status("starting…");
-    es = new EventSource("/api/transcribe/" + encodeURIComponent(feedId) + botKeyParam());
-    es.onmessage = ev => {
-      let d; try { d = JSON.parse(ev.data); } catch (e) { return; }
-      if (d.type === "status") status(d.message);
-      else if (d.type === "error") status("error: " + d.message, true);
-      else if (d.type === "line") addLine(d);
-    };
-    es.onerror = () => { status("stream interrupted (is the feed live?)", true); };
+    startStream(feedId);
+  }
+
+  function handleEvent(d) {
+    if (!d) return;
+    if (d.type === "status") status(d.message);
+    else if (d.type === "error") status("error: " + d.message, true);
+    else if (d.type === "line") addLine(d);
+  }
+
+  // Stream the SSE response over fetch() instead of EventSource so the
+  // visitor's key can go in the POST body/headers rather than the URL.
+  async function startStream(feedId) {
+    const ctrl = new AbortController();
+    streamCtrl = ctrl;
+    try {
+      const res = await fetch("/api/transcribe/" + encodeURIComponent(feedId), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key: botKey() || undefined }),
+        signal: ctrl.signal,
+      });
+      if (streamCtrl !== ctrl || ctrl.signal.aborted) return;
+      if (!res.ok || !res.body) throw new Error("stream failed");
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        // Don't let a superseded feed append lines to the new feed's drawer.
+        if (currentFeed !== feedId || ctrl.signal.aborted) break;
+        buf += decoder.decode(value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf("\n\n")) >= 0) {
+          const frame = buf.slice(0, idx);
+          buf = buf.slice(idx + 2);
+          const dataLine = frame.split("\n").find(l => l.startsWith("data: "));
+          if (!dataLine) continue;
+          let d; try { d = JSON.parse(dataLine.slice(6)); } catch (e) { continue; }
+          handleEvent(d);
+        }
+      }
+      if (!ctrl.signal.aborted) status("stream ended (is the feed live?)", true);
+    } catch (e) {
+      if (!ctrl.signal.aborted) status("stream interrupted (is the feed live?)", true);
+    } finally {
+      if (streamCtrl === ctrl) streamCtrl = null;
+    }
   }
 
   function stopStream() {
-    if (es) { es.close(); es = null; }
+    if (streamCtrl) { streamCtrl.abort(); streamCtrl = null; }
   }
 
   function stop() {
@@ -99,13 +166,13 @@ App.transcript = (function () {
     currentFeed = null;
     recent.length = 0;
     try { sessionStorage.removeItem(LOG_KEY); } catch (e) { /* ignore */ }
-    if (el) el.classList.add("hidden");
+    setOpen(false);
   }
 
   // Show/hide the drawer without touching the underlying SSE stream — audio
   // keeps playing and the transcript keeps building either way.
-  function setVisible(v) { if (el) el.classList.toggle("hidden", !v); }
-  function toggleVisible() { if (el) setVisible(el.classList.contains("hidden")); }
+  function setVisible(v) { setOpen(v); }
+  function toggleVisible() { if (el) setOpen(el.classList.contains("hidden")); }
   function isActive() { return !!currentFeed; }
 
   function status(msg, err) {
@@ -120,9 +187,9 @@ App.transcript = (function () {
     const who = d.speaker_label || (pilot ? "PILOT" : ctrl ? "CONTROLLER" : "···");
     const row = document.createElement("div");
     row.className = "tx-line " + (pilot ? "pilot" : ctrl ? "ctrl" : "unk");
-    const cs = d.callsign ? `<span class="tx-cs">${d.callsign}</span>` : "";
+    const cs = d.callsign ? `<span class="tx-cs">${escapeHtml(d.callsign)}</span>` : "";
     row.innerHTML = `
-      <div class="tx-who">${who} ${cs}</div>
+      <div class="tx-who">${escapeHtml(who)} ${cs}</div>
       <div class="tx-raw">${escapeHtml(d.raw || "")}</div>
       ${d.explain ? `<div class="tx-explain">💬 ${escapeHtml(d.explain)}</div>` : ""}`;
     linesEl.appendChild(row);
@@ -135,27 +202,9 @@ App.transcript = (function () {
     if (persist !== false) saveLog();
     // highlight the plane ATC is addressing
     if (d.callsign) App.data.setActiveCallsign(d.callsign);
-    // highlight any runway mentioned (airport ground chart listens for this)
-    const rw = extractRunway(d.raw);
-    if (rw && App.airportview && App.airportview.flashRunway) App.airportview.flashRunway(rw);
-  }
-
-  // Best-effort runway ident extraction from a raw ATC line, e.g.
-  // "cleared to land runway two two left" / "hold short of 4R" -> "22L" / "04R"
-  function extractRunway(text) {
-    if (!text) return null;
-    const t = text.toLowerCase();
-    if (!/runway|rwy|hold short|cleared.*land|cleared.*takeoff|line up/.test(t)) return null;
-    const WORDS = { zero: "0", one: "1", two: "2", three: "3", four: "4", five: "5",
-      six: "6", seven: "7", eight: "8", nine: "9", niner: "9" };
-    let norm = t.replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|niner)\b/g, w => WORDS[w]);
-    norm = norm.replace(/\bleft\b/g, "L").replace(/\bright\b/g, "R").replace(/\bcenter\b/g, "C");
-    const m = norm.match(/\b(runway|rwy)\s*(\d{1,2})\s*([lrc])?\b/i) || norm.match(/\b(\d{1,2})\s*([lrc])\b/i);
-    if (!m) return null;
-    const num = (m[2] && /^\d+$/.test(m[2])) ? m[2] : m[1];
-    const suf = (m[3] || m[2] || "").toUpperCase().replace(/[^LRC]/g, "");
-    if (!/^\d{1,2}$/.test(num)) return null;
-    return num.padStart(2, "0") + suf;
+    // The flight tracker listens for its own callsign and shows whether the
+    // pilot or the controller is talking right now.
+    window.dispatchEvent(new CustomEvent("skyward:transcript", { detail: d }));
   }
 
   function recentText() {

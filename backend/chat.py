@@ -2,12 +2,13 @@
 
 Stateless: the frontend passes a snapshot of the current airport state (traffic
 counts, aircraft on the ground, recent ATC transcript) as `context`, and the
-model answers the user's question grounded in it. Backed by Ollama — either a
-local install, or Ollama's hosted cloud API when OLLAMA_API_KEY is configured.
-"""
-import httpx
+model answers the user's question grounded in it.
 
-from . import config
+Backed by `backend.ai`, so any provider works: OpenAI, Anthropic, Google,
+Groq, OpenRouter, Mistral, DeepSeek, xAI, Together, LM Studio or Ollama. A key
+pasted by the visitor is used for that request only and never stored.
+"""
+from . import ai
 
 _SYSTEM = (
     "You are a friendly aviation assistant helping a beginner understand what is "
@@ -17,28 +18,30 @@ _SYSTEM = (
 )
 
 
-def _endpoint(api_key):
-    """A visitor-supplied key (from their browser, never stored server-side)
-    always means the hosted cloud API; otherwise use the server's own config
-    (a local Ollama install, or the owner's own hosted key)."""
-    if api_key:
-        return "https://ollama.com", "gpt-oss:20b", {"Authorization": "Bearer %s" % api_key}
-    return config.OLLAMA_HOST, config.OLLAMA_MODEL, config.OLLAMA_HEADERS
+async def ask(question, context, api_key=None, provider=None, model=None):
+    """Return {'answer': str, 'error': str|None}.
 
-
-async def ask(question, context, api_key=None):
-    host, model, headers = _endpoint(api_key)
+    Errors are reported instead of swallowed: "unavailable" with no reason is
+    impossible to act on when the service is a third-party API with quotas,
+    bad keys and model-specific cold starts.
+    """
     prompt = (
-        _SYSTEM + "\n\n=== LIVE AIRPORT DATA ===\n" + (context or "(no data)") +
-        "\n\n=== QUESTION ===\n" + question + "\n\n=== ANSWER ===\n"
+        "=== LIVE AIRPORT DATA ===\n" + (context or "(no data)") +
+        "\n\n=== QUESTION ===\n" + question
     )
     try:
-        async with httpx.AsyncClient(timeout=45.0, headers=headers) as c:
-            r = await c.post(host + "/api/generate", json={
-                "model": model, "prompt": prompt, "stream": False,
-                "options": {"temperature": 0.3},
-            })
-            r.raise_for_status()
-            return r.json().get("response", "").strip() or "(no answer)"
+        text = await ai.complete(prompt, system=_SYSTEM, api_key=api_key,
+                                 provider=provider, model=model)
+    except ai.AIError as e:
+        return {
+            "answer": "Skyward Bot is unavailable right now.",
+            "error": str(e),
+        }
     except Exception as e:  # noqa: BLE001
-        return "Skyward Bot is unavailable right now: %s" % e
+        return {
+            "answer": "Skyward Bot is unavailable right now.",
+            "error": "%s: %s" % (type(e).__name__, e),
+        }
+    if not text:
+        return {"answer": "(no answer)", "error": "the model returned an empty response"}
+    return {"answer": text, "error": None}

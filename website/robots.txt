@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /api/
+Sitemap: https://skyward.landonringeisen.workers.dev/sitemap.xml

@@ -1,0 +1,24 @@
+<p class="note"><b>Skyward is an independent, local-first project.</b> It is not affiliated with an airline, airport, ATC facility, LiveATC or any aviation authority.</p>
+
+<h2>Why Skyward exists</h2>
+<p>Most flight trackers ask you to make an account, hand over location data and accept a subscription before you can see the traffic picture. Skyward takes the opposite approach: the tracker runs on your computer, keeps its cache and playback history locally, and asks for nothing more than the data it needs to draw the scope.</p>
+<p>The goal is not to replace a certified operational display. It is to make the everyday sky legible: which aircraft is overhead, what airport it is approaching, which frequency is active, why a departure is holding, and what the controller meant by that transmission.</p>
+
+<h2>What the app does</h2>
+<p>Skyward combines a live ADS-B radar scope, ground diagrams for a large airport database, ATC audio, on-device transcription, flight details, playback and a dashboard for FAA traffic programs and restrictions. The desktop app launches a local Python service and opens the interface in your browser. There is no Skyward cloud account and no telemetry pipeline.</p>
+<p>Live traffic comes from several keyless sources with failover. Airport geometry comes from OpenStreetMap, airport records from OurAirports, weather from AviationWeather.gov, and US restrictions from FAA feeds. ATC audio is relayed from LiveATC through the local server so the browser does not have to defeat CORS or mixed-content rules on its own.</p>
+
+<h2>Data honesty</h2>
+<p>Live data is never perfect. ADS-B coverage depends on receivers, aircraft equipment and network capacity. A contact can disappear, lag or arrive with an incomplete route. A feed can go offline. Gate assignments can be inferred from aircraft positions and should not be treated as official. Weather and airspace products can be delayed.</p>
+<p>We label uncertainty where we can: “inferred” gate occupancy, “unavailable” feeds, missing aircraft details and cached or stale data. If a number looks suspicious, check an official source before acting on it. Nothing in Skyward is for operational use.</p>
+
+<h2 id="editorial">Editorial standards</h2>
+<p>Skyward Editorial writes for passengers, plane spotters and people learning to listen to ATC. Articles aim to explain the system without pretending that a short guide makes anyone a controller, dispatcher or pilot. We use primary references where possible: FAA and ICAO publications, airport and operator documentation, and the public documentation for the data sources the app uses.</p>
+<p>We avoid invented frequencies, made-up statistics and claims about an airport's current procedures that cannot be checked. Airport guides focus on stable facts—runway layout, terminal geography, the roles of different ATC positions and sensible spotting advice—rather than operational instructions. When a subject is changing or local, we say so and link to the authority that owns it.</p>
+
+<h2>Corrections</h2>
+<p>Aviation details age. If you find an error, an outdated airport fact or a broken source link, report it through the app's issue form or the project's public issue tracker. Include the article URL and a source for the correction. Verified corrections are reflected in the article and its modified date; substantive changes are noted in the changelog where appropriate.</p>
+
+<h2>Independence and limits</h2>
+<p>Skyward is free for personal, non-commercial use. It is not a flight-planning, dispatch or navigation tool, and it must not be used to make operational decisions. The project does not sell location data, run advertising profiles or require an account. Optional AI features are exactly that: optional, and configured with your own provider key or a local model.</p>
+<p>Read the <a href="/data-sources">data sources</a>, <a href="/privacy">privacy notes</a> and <a href="/terms">terms</a> for the full picture, or start with the <a href="/blog">blog</a> to learn how the traffic picture fits together.</p>

@@ -1,0 +1,49 @@
+name = "skyward"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Serves website/ (the marketing site) as static files — same origin as
+# /api/votes, so no CORS to manage. The tracker app (frontend/) is separate
+# and runs locally instead (see Skyward.command / Skyward.bat at repo root).
+[assets]
+directory = "../website"
+binding = "ASSETS"
+# website/ is a handful of real static pages (index.html), not a
+# client-routed SPA — serve website/404.html (with a real 404 status) for
+# anything unmatched instead of silently falling back to the homepage.
+not_found_handling = "404-page"
+# Always run the Worker first (not just for static-file matches) — /api/*
+# and /version.json (which needs a CORS header added) both depend on this;
+# the Worker itself falls through to env.ASSETS.fetch() for everything else.
+run_worker_first = true
+
+# Workers AI — used for live ATC audio transcription (replaces local Whisper).
+[ai]
+binding = "AI"
+
+# --- Storage bindings — IDs filled in after `wrangler login` + resource creation ---
+# KV: OpenSky token/region cache, enrich.py caches, airspace cache, admin sessions, ads.
+[[kv_namespaces]]
+binding = "CACHE_KV"
+id = "d6c27e4a059049d4a1a02faa530f07c7"
+
+# D1: airport/runway search data, vote counter, usage counters.
+[[d1_databases]]
+binding = "DB"
+database_name = "skyward"
+database_id = "7f71ba96-766b-40f8-afbe-3957e230d240"
+
+# R2: per-airport ground-chart layout JSON cache (write-once, read-through).
+# Not wired in yet — R2 needs a one-time manual enable in the Cloudflare
+# dashboard (Storage & Databases > R2 > Enable) before `wrangler r2 bucket
+# create` will work. Not needed until Phase 2.
+# [[r2_buckets]]
+# binding = "LAYOUTS"
+# bucket_name = "skyward-layouts"
+
+[vars]
+# Non-secret config (mirrors backend/config.py defaults). Secrets (ADMIN_PASSWORD,
+# OPENSKY_CLIENT_SECRET, ADSBEXCHANGE_RAPIDAPI_KEY) are set via `wrangler secret put`,
+# never here.
+PREFER_FREE_SOURCES = "true"

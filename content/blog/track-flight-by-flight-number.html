@@ -1,0 +1,45 @@
+<p>Tracking a flight sounds simple: type the number from your boarding pass and watch the aircraft move. In practice, a flight number is not always the same as the callsign the aircraft broadcasts, and not every flight has a live ADS-B contact at every moment. Knowing how the lookup works makes the result much easier to interpret.</p>
+<p>This guide walks through the practical process, the data behind it and the cases where a tracker can legitimately show “not found” while the flight is still operating.</p>
+
+<h2>Start with the right identifier</h2>
+<p>An airline flight number combines an airline code and a number, such as AS123, UA456 or BA178. The airline may use an IATA code on tickets and a different ICAO code in flight plans. The aircraft often broadcasts an ATC callsign that looks like a shortened airline name plus the number: Alaska 123 might appear as ASA123.</p>
+<p>If you enter the ticket number, a good tracker resolves the airline and tries the likely callsigns. If you enter a callsign, it may find the aircraft directly. The <a href="/blog/callsign-vs-flight-number">callsign guide</a> explains why the two forms exist.</p>
+<p>Be careful with codeshares. The same physical flight can be sold under several airline numbers. The operating carrier's callsign is the one on the radio, even if your ticket shows a partner's number.</p>
+
+<h2>What a tracker needs</h2>
+<p>A live position requires an aircraft that is transmitting ADS-B or another surveillance signal and a receiver network that can hear it. The tracker also needs enough identity data to match the broadcast to your flight. Route directories and airline schedules help, but they are not the same as a live position.</p>
+<p>ADS-B coverage is strongest near land and populated areas. An aircraft over an ocean, a remote desert or a region with few receivers may disappear for a while. It can still be flying normally. A gap in the track is not proof of a problem.</p>
+<p>Some aircraft do not transmit ADS-B at all. Some operators block or limit public tracking. A flight may be visible on one network and missing from another. Skyward tries several keyless sources, but no source is universal.</p>
+
+<h2>The practical lookup</h2>
+<ol>
+  <li><b>Enter the flight number or callsign</b> in MY FLIGHT. Remove spaces and punctuation if the field rejects the format.</li>
+  <li><b>Check the route and aircraft details.</b> A result that shows the wrong origin or destination may be a different rotation or a codeshare mismatch.</li>
+  <li><b>Follow the live contact.</b> Once a position appears, the map can lock onto the aircraft and show altitude, speed, heading and route progress.</li>
+  <li><b>Open the nearby airport feed.</b> Skyward selects a curated ATC feed based on the aircraft's position and phase. Ground is prioritised when the aircraft is taxiing; approach or tower is preferred in the air.</li>
+  <li><b>Cross-check the status.</b> A live position tells you where the aircraft is, not whether the airline considers the flight on time or whether the gate is available.</li>
+</ol>
+
+<h2>What can go wrong</h2>
+<p><b>No live contact.</b> The aircraft may not be transmitting ADS-B, may be outside receiver coverage, or may not have started the flight yet. The route can still be known even when the position is not.</p>
+<p><b>Wrong rotation.</b> Flight numbers repeat. A route directory may return the most recent or scheduled route, which may not be the leg currently operating. Treat an implausible route as a hint, not a fact.</p>
+<p><b>Stale position.</b> A contact can remain on the map after its last update. Check the timestamp and the source. A stationary aircraft at cruise is suspicious.</p>
+<p><b>Callsign mismatch.</b> A ferry flight, a repositioning leg or a codeshare may use a different identifier than the one on your ticket.</p>
+<p><b>Airport feed offline.</b> The flight can be tracked while the local ATC feed is unavailable. Skyward shows the feed state rather than pretending the silence is live audio.</p>
+
+<h2>Why the airport matters</h2>
+<p>Following a flight is more useful when you connect it to the airport operation. The departure airport explains the taxi and takeoff sequence; the arrival airport explains the approach, runway and gate flow. Skyward uses the aircraft's position to choose a nearby curated feed and switches as the flight moves between terminal areas.</p>
+<p>At a large hub, the nearest airport may not be the one the flight is using. A flight on approach to one field can overfly another. Use the route, the phase and the airport diagram together rather than relying on distance alone.</p>
+
+<h2>What to use it for</h2>
+<p>Flight tracking is useful for learning, spotting and following a friend or family member's progress. It is not an official arrival board, a dispatch system or a substitute for the airline's operational messages. Weather, runway changes and gate assignments can change after the aircraft lands.</p>
+<p>If you are meeting someone, use the airline's official status and the airport's arrivals board for the gate. Use the live track to understand where the aircraft is and why it might be late, not to guarantee a pickup time.</p>
+<p>Start with the <a href="/blog/how-ads-b-works">ADS-B explainer</a>, then open Skyward and follow a flight from takeoff to the gate. The <a href="/blog/how-to-listen-to-live-atc">ATC listening guide</a> will help you connect the radio to the track.</p>
+
+<h2>Quick questions</h2>
+<h3>Why does my flight number not work?</h3>
+<p>Try the operating carrier's number or the ICAO callsign. Codeshares, ferry flights and recent schedule changes can make the ticket number different from the broadcast identity.</p>
+<h3>Can I track a flight without ADS-B?</h3>
+<p>Only if another data source provides a position. Some flights are not publicly visible, and a route directory alone cannot show live movement.</p>
+<h3>Does a live track show the arrival gate?</h3>
+<p>No. Gate assignments come from the airport or airline. Skyward can show airport context and inferred ground activity, not an official gate assignment.</p>

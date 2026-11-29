@@ -1,0 +1,31 @@
+<p class="note"><b>The short version:</b> Skyward has no account system, no advertising profile and no analytics pipeline. The desktop app is designed to run on your machine and keep its working data there.</p>
+
+<h2>The desktop app</h2>
+<p>The Mac and Windows launchers create a local Python environment and run the Skyward server on your computer. Settings, cached airport and traffic data, playback history and logs are stored in the app's local data folder. You can remove that folder to clear the app's local state.</p>
+<p>Your location is used to center the radar and find nearby traffic. It is requested by the browser and used locally; Skyward does not send it to a Skyward account service. You can deny the location prompt and search for an airport or move the map manually.</p>
+
+<h2>Network requests the app makes</h2>
+<p>To show live information, the local server contacts third-party data sources. These can include ADS-B networks, OurAirports, OpenStreetMap/Overpass, AviationWeather.gov, FAA public feeds, LiveATC and aircraft-enrichment or photo services. Those requests necessarily reveal your IP address to the service you contact, subject to that service's privacy policy.</p>
+<p>ATC audio is proxied through the local server. The browser connects to the local proxy; the proxy connects to LiveATC. Transcript processing is local when local Whisper is configured; optional AI explanations send only the text you choose to the provider whose key you configured.</p>
+
+<h2>Optional AI keys</h2>
+<p>AI features are optional. If you add a provider key, it is stored in your browser's local storage for this app and sent to the provider only when you invoke an AI feature. Do not use a shared or production key in a browser you do not control. A local Ollama model keeps the request on your machine.</p>
+
+<h2>The public website</h2>
+<p>The public marketing site is static HTML, CSS and downloadable files. It does not include a login, comments, newsletter signup or site analytics. Server logs at the hosting provider may record standard request information such as IP address, user agent and requested URL for security and operations.</p>
+<p>The site loads Google Fonts and may load a map style or image from a third-party CDN where a page includes a map or remote image. Those requests are governed by the relevant provider's policy. The blog itself does not set advertising or tracking cookies.</p>
+
+<h2>Downloads and updates</h2>
+<p>Downloading an app package is a normal HTTPS request to the Skyward site. The app checks a version file to tell you when a newer release exists; that request contains no account identity or location.</p>
+
+<h2>Children and sensitive data</h2>
+<p>Skyward is a general-audience aviation tool. Do not enter sensitive personal information into optional AI prompts, issue reports or public posts. Issue reports should contain enough technical detail to reproduce the problem, not personal data.</p>
+
+<h2>Your choices</h2>
+<ul>
+  <li>Run the app without optional AI features.</li>
+  <li>Deny browser location and search for airports manually.</li>
+  <li>Clear the app's local data folder or browser storage to remove local settings.</li>
+  <li>Use a local model or a provider you trust for optional AI features.</li>
+</ul>
+<p>Questions about this page can be raised through the project's issue channel. See <a href="/terms">Terms of Use</a> and <a href="/data-sources">Data Sources</a>.</p>

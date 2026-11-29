@@ -2,18 +2,35 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <base href="/" />
   <title>Skyward — live ATC radar</title>
+  <meta name="description" content="Skyward — a live air-traffic radar, airport operations dashboards and radio companion." />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#070a0f" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Skyward" />
+  <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet" />
+  <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="apple-touch-startup-image" href="/icons/splash-1170x2532.png"
+        media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)" />
   <link href="/css/style.css" rel="stylesheet" />
 </head>
 <body>
   <div id="app">
     <!-- ===================== TOP NAV ===================== -->
     <header id="nav">
-      <div class="brand"><span class="tri">▲</span> SKYWARD</div>
+      <a class="brand" href="/radar" data-route aria-label="Skyward home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 3.6 21 20.2l-9-3.4-9 3.4z"/></svg>
+        </span>
+        <span class="brand-word"><b>SKYWARD</b><i>LIVE ATC</i></span>
+      </a>
       <nav class="tabs">
         <a href="/radar" data-route class="tab">RADAR</a>
         <a href="/dashboard" data-route class="tab">DASHBOARD</a>
@@ -21,12 +38,20 @@
         <a href="/settings" data-route class="tab">SETTINGS</a>
       </nav>
       <div class="nav-search">
+        <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.6"/><path d="M15.8 15.8 20 20"/>
+        </svg>
         <input id="globalSearch" type="text" autocomplete="off" spellcheck="false"
-               placeholder="⌕ SEARCH AIRPORT — ICAO / IATA / NAME" />
+               placeholder="Search airports, flights, or callsigns" />
         <div id="globalSearchResults" class="search-results hidden"></div>
       </div>
-      <div id="navStatus" class="nav-status">◌ connecting</div>
+      <button id="immersiveBtn" class="nav-icon" type="button"
+              aria-label="Immersive fullscreen" title="Immersive fullscreen (F)">⛶</button>
+      <div id="navStatus" class="nav-status">CONNECTING</div>
     </header>
+
+    <div id="updateBanner" class="update-banner hidden"></div>
 
     <!-- ===================== VIEWS ===================== -->
     <main id="views">
@@ -35,13 +60,79 @@
       <section id="view-radar" class="view">
         <div class="radar-stage">
           <canvas id="radarCanvas"></canvas>
-          <div id="radarMap" class="hidden"></div>
-          <div class="radar-hud tl">
-            <div class="hud-line"><span id="hudCenter">—</span></div>
-            <div class="hud-line dim">RANGE <span id="hudRange">100</span> NM</div>
-            <div class="hud-line dim">CONTACTS <span id="hudContacts">0</span></div>
-            <div class="hud-line dim">SOURCE <span id="hudSource">—</span></div>
+          <div id="globeMap" class="globe-map hidden"></div>
+          <div id="mapChrome" class="map-chrome hidden">
+            <div id="mapBasemaps" class="map-basemaps">
+              <button class="bm-chip active" data-bm="dark" type="button" title="Dark map (default)">DARK</button>
+              <button class="bm-chip" data-bm="sat" type="button" title="Satellite imagery">SAT</button>
+              <button class="bm-chip" data-bm="street" type="button" title="Street map">STREET</button>
+            </div>
+            <div class="map-space">
+              <button id="mapWeatherToggle" class="bm-chip" type="button"
+                      aria-pressed="false" title="Show weather radar and SIGMET/AIRMET areas">WX</button>
+              <button id="mapSpaceToggle" class="bm-chip active" type="button"
+                      aria-pressed="true" title="Show satellites and space stations">SPACE</button>
+            </div>
+            <div id="mapControls" class="map-controls">
+              <button id="mapZoomIn" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+              <button id="mapZoomOut" type="button" title="Zoom out" aria-label="Zoom out">−</button>
+              <button id="mapHome" type="button" title="Jump to home field" aria-label="Jump to home field">⌂</button>
+            </div>
+            <div id="weatherLegend" class="weather-legend hidden">
+              RADAR · <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>
+            </div>
           </div>
+
+          <!-- Airport camera viewer: lives above the map so switching cameras
+               or refreshing the airport sheet never reloads the stream. -->
+          <aside id="cameraDock" class="camera-dock hidden" aria-live="polite" aria-label="Airport camera viewer">
+            <header class="cam-head" title="Drag to move · double-click to reset">
+              <div class="cam-heading">
+                <span id="camKicker" class="cam-kicker">AIRPORT · CAMERA</span>
+                <b id="camTitle">Airport camera</b>
+              </div>
+              <div class="cam-head-actions">
+                <button id="camFocus" class="cam-icon-btn" type="button" title="Show this camera on the map">⌖</button>
+                <a id="camSource" class="cam-icon-btn" href="#" target="_blank" rel="noopener" title="Open the original camera source">↗</a>
+                <button id="camClose" class="cam-icon-btn" type="button" title="Close camera" aria-label="Close camera">✕</button>
+              </div>
+            </header>
+            <div id="camMedia" class="cam-media"></div>
+            <div class="cam-bar">
+              <span id="camBadge" class="cam-badge">LIVE VIDEO</span>
+              <span id="camMeta" class="cam-meta">—</span>
+            </div>
+            <div id="camNote" class="cam-note"></div>
+          </aside>
+
+          <div class="stage-hud tl" id="radarHud">
+            <div class="hud-top"><i class="hud-dot" aria-hidden="true"></i><span id="hudCenter">—</span></div>
+            <div class="hud-metrics">
+              <div class="hud-metric" id="hudRangeLine"><b id="hudRange">100</b><span>NM</span></div>
+              <div class="hud-metric"><b id="hudContacts">0</b><span>CONTACTS</span></div>
+            </div>
+            <div class="hud-line dim hud-source">SOURCE <b id="hudSource">—</b></div>
+          </div>
+
+          <!-- PLAYBACK: rewind 1 h / 12 h / 24 h / 7 d of recorded traffic -->
+          <div id="pbBar" class="pb-bar hidden">
+            <div class="pb-ranges">
+              <button type="button" data-pb="3600" title="Last hour">1H</button>
+              <button type="button" data-pb="43200" title="Last 12 hours">12H</button>
+              <button type="button" data-pb="86400" class="active" title="Last 24 hours">24H</button>
+              <button type="button" data-pb="604800" title="Last 7 days">7D</button>
+            </div>
+            <button id="pbPlay" class="pb-play" type="button" title="Play / pause (Space)" aria-label="Play">▶</button>
+            <div class="pb-track">
+              <input id="pbSeek" type="range" min="0" max="1000" step="1" value="1000"
+                     aria-label="Playback position" />
+              <div class="pb-sub"><span id="pbFrom">—</span><span id="pbMsg"></span><span>now</span></div>
+            </div>
+            <div class="pb-clock"><b id="pbClock">--:--</b><span id="pbDate">—</span></div>
+            <button id="pbLive" class="pb-live" type="button" title="Back to live traffic">LIVE</button>
+            <button id="pbClose" class="pb-close" type="button" title="Close playback (Esc)" aria-label="Close playback">✕</button>
+          </div>
+
           <div class="radar-controls">
             <span class="rc-label">VIEW</span>
             <button id="modeScope" class="mode active">SCOPE</button>
@@ -54,88 +145,292 @@
               <button data-range="200">200</button>
               <button data-range="400">400</button>
             </span>
+            <span class="rc-sep"></span>
+            <button id="filtersBtn" class="mode">FILTERS</button>
+            <span class="rc-sep"></span>
+            <button id="playbackBtn" class="mode" title="Play back the last hour, day or week">PLAYBACK</button>
+            <span class="rc-sep"></span>
+            <button id="flightBtn" class="mode" title="Track a passenger flight and its ATC">MY FLIGHT</button>
           </div>
+
+          <div id="filtersPopup" class="filters-popup hidden">
+            <div class="filters-head">CONTACT FILTERS</div>
+            <label class="filters-row"><input type="checkbox" id="fltAirliner" checked /> Airliner</label>
+            <label class="filters-row"><input type="checkbox" id="fltPrivate" checked /> Private / GA</label>
+            <label class="filters-row"><input type="checkbox" id="fltMilitary" checked /> Military</label>
+            <label class="filters-row"><input type="checkbox" id="fltHeli" checked /> Helicopter</label>
+            <div class="filters-note">Airliner/military detection is heuristic (callsign + ICAO24 patterns). Helicopters use
+              the ADS-B rotorcraft category plus common ICAO types — not authoritative.</div>
+          </div>
+
         </div>
+
         <aside id="radarPanel" class="side-panel">
-          <div class="sp-empty" id="radarPanelEmpty">
-            <div class="sp-empty-icon">△</div>
-            <div>Select a contact on the scope</div>
+          <button id="radarPanelToggle" class="sp-toggle" title="Collapse panel">›</button>
+          <div class="sp-scroll">
+          <!-- FLIGHT MODE: flight number -> live aircraft -> local ATC -->
+          <section id="flightPanel" class="flight-panel hidden" aria-live="polite">
+            <header class="fp-head">
+              <div><span>MY FLIGHT</span><small>live aircraft · nearby ATC</small></div>
+              <button id="flightClose" type="button" title="Close" aria-label="Close flight tracker">✕</button>
+            </header>
+            <form id="flightForm" class="fp-form" autocomplete="off">
+              <input id="flightInput" type="text" inputmode="text" maxlength="9"
+                     spellcheck="false" placeholder="Flight number · AS123"
+                     aria-label="Flight number" />
+              <button id="flightTrackBtn" type="submit">TRACK</button>
+            </form>
+            <div id="flightError" class="fp-error hidden"></div>
+            <div id="flightInfo" class="hidden">
+              <div class="fp-title"><b id="fpFlight">—</b><span id="fpAirline">—</span></div>
+              <div id="fpRoute" class="fp-route">—</div>
+              <div class="fp-phase-row"><span id="fpPhase" class="fp-phase">—</span><span id="fpUpdated">—</span></div>
+              <div class="fp-progress"><span id="fpProgressFill"></span></div>
+              <div class="fp-grid">
+                <div><span>ALTITUDE</span><b id="fpAlt">—</b></div>
+                <div><span>GROUND SPEED</span><b id="fpSpeed">—</b></div>
+                <div><span>HEADING</span><b id="fpHeading">—</b></div>
+                <div><span>AIRCRAFT</span><b id="fpAircraft">—</b></div>
+                <div><span>REMAINING</span><b id="fpRemaining">—</b></div>
+                <div><span>ETA</span><b id="fpEta">—</b></div>
+              </div>
+              <div class="fp-atc">
+                <div class="fp-atc-head">
+                  <span>LOCAL ATC</span><b id="fpAtcIdent">—</b>
+                  <button id="fpAudioToggle" type="button" class="active" title="Toggle automatic airport audio">AUTO ON</button>
+                </div>
+                <div id="fpAtcName" class="fp-atc-name">—</div>
+                <div id="fpAtcStatus" class="fp-atc-status">Waiting for a local airport…</div>
+              </div>
+              <div class="fp-nearby"><span>NEARBY FIELDS</span><div id="fpNearby">—</div></div>
+              <div id="fpTalk" class="fp-talk"><i></i><b id="fpTalkLabel">WAITING FOR ATC</b><span id="fpTalkTime"></span></div>
+              <div id="fpLast" class="fp-last">Pilot and controller calls will appear here when the live transcript hears your flight.</div>
+              <div class="fp-actions">
+                <a id="fpAirportLink" class="fp-link" href="/airport" data-route>OPEN AIRPORT →</a>
+                <button id="flightStop" type="button">STOP TRACKING</button>
+              </div>
+            </div>
+          </section>
+            <div class="sp-empty" id="radarPanelEmpty">
+              <div class="sp-empty-icon">△</div>
+              <div>Select a contact on the scope<br />to see its details</div>
+              <div class="launch-board" id="launchBoard" aria-live="polite"></div>
+            </div>
+            <div id="radarPanelBody" class="hidden"></div>
           </div>
-          <div id="radarPanelBody" class="hidden"></div>
         </aside>
       </section>
 
       <!-- DASHBOARD -->
       <section id="view-dashboard" class="view hidden">
         <div class="dash-wrap">
+          <header class="page-head dash-head">
+            <div class="page-eyebrow">Live overview</div>
+            <h1>Dashboard</h1>
+            <p>What’s moving around you, right now.</p>
+          </header>
           <div id="dashBanner" class="banner">connecting…</div>
-          <div class="dash-grid">
-            <div class="metric"><div class="m-val" id="mNear">–</div><div class="m-lbl">NEAR YOU (<span id="mRadius">50</span> MI)</div></div>
-            <div class="metric"><div class="m-val" id="mView">–</div><div class="m-lbl">CONTACTS IN RANGE</div></div>
-            <div class="metric"><div class="m-val" id="mGlobal">–</div><div class="m-lbl">AIRBORNE — GLOBAL</div></div>
-            <div class="metric"><div class="m-val" id="mTfr">–</div><div class="m-lbl">ACTIVE TFRs</div></div>
+
+          <div class="dash-cta-row">
+            <a class="dash-cta" href="/airport" data-route>
+              <span class="dash-cta-ico" aria-hidden="true">⌖</span>
+              <span class="dash-cta-text"><b>Airport dashboards</b><small>Gates, live movements, weather, delays &amp; ATC audio</small></span>
+            </a>
           </div>
+
           <div class="dash-cols">
-            <div class="card">
-              <div class="card-head">
-                <h2>⚠ ACTIVE EMERGENCIES</h2>
-                <div class="scope-toggle">
-                  <button id="emScopeNear" class="active" data-scope="near">NEAR YOU</button>
-                  <button id="emScopeGlobal" data-scope="global">WORLDWIDE</button>
-                </div>
-              </div>
-              <div id="dashEmergencies" class="list"><div class="empty">None in range.</div></div>
+            <section class="panel-card">
+              <header class="pc-head">
+                <h2 class="pc-title">NOW</h2>
+                <span class="pc-sub">LIVE AROUND YOU</span>
+              </header>
+              <div class="now-grid" id="dashNow"></div>
+            </section>
+
+            <section class="panel-card">
+              <header class="pc-head">
+                <h2 class="pc-title">TODAY'S HIGHLIGHTS</h2>
+              </header>
+              <div class="hl-list" id="dashHighlights"></div>
+            </section>
+          </div>
+
+          <section class="panel-card faa-news" id="faaNews">
+            <header class="pc-head">
+              <h2 class="pc-title">FAA NEWS</h2>
+              <span class="pc-sub" id="faaSub">system status &amp; headlines</span>
+            </header>
+            <div id="faaBanner" class="faa-banner">Loading FAA status…</div>
+            <div class="faa-cols">
+              <div id="faaAlerts" class="list"></div>
+              <div id="faaHeadlines" class="faa-headlines"></div>
             </div>
-            <div class="card">
-              <h2>◈ SKY STATS</h2>
-              <div id="dashStats" class="list mini"></div>
+          </section>
+
+          <div class="dash-cols">
+            <div class="dash-stack">
+              <section class="panel-card">
+                <header class="pc-head">
+                  <h2 class="pc-title">EMERGENCIES</h2>
+                  <div class="scope-toggle">
+                    <button id="emScopeNear" class="active">NEAR YOU</button>
+                    <button id="emScopeGlobal">WORLDWIDE</button>
+                  </div>
+                </header>
+                <div id="dashEmergencies" class="list"><div class="empty">None in range.</div></div>
+              </section>
+
+              <section class="panel-card">
+                <header class="pc-head">
+                  <h2 class="pc-title">NEAREST TRAFFIC</h2>
+                  <span class="pc-sub" id="dashNearSub">closest contacts</span>
+                </header>
+                <div id="dashTraffic" class="list"><div class="empty">Waiting for traffic…</div></div>
+              </section>
+
+              <section class="panel-card">
+                <header class="pc-head">
+                  <h2 class="pc-title">ATC NEAR YOU</h2>
+                  <span class="pc-sub" id="dashAtcSub">
+                    live feeds
+                  </span>
+                </header>
+                <div id="dashAtc" class="list"><div class="empty">Loading airport catalogue…</div></div>
+              </section>
             </div>
-            <div class="card wide">
-              <h2>⌖ RESTRICTIONS &amp; TFRs</h2>
+
+            <section class="panel-card">
+              <header class="pc-head">
+                <h2 class="pc-title">RESTRICTIONS</h2>
+                <span class="pc-sub" id="mTfr">—</span>
+              </header>
               <div id="dashTfr" class="list"></div>
-            </div>
+            </section>
+          </div>
+
+          <div class="dash-foot">
+            <span class="foot-live">ADS-B Live</span>
+            <span class="foot-sep"></span>
+            <span id="dashUpdated">Updated —</span>
+            <span class="foot-sep"></span>
+            <span id="dashSource">—</span>
           </div>
         </div>
       </section>
 
       <!-- AIRPORT -->
       <section id="view-airport" class="view hidden">
-        <div class="apt-stage">
-          <canvas id="airportCanvas"></canvas>
-          <div id="airportEmpty" class="apt-empty">
-            <div class="apt-empty-inner">
+        <div id="airportDirectory" class="apt-directory">
+          <div class="apt-landing">
+            <div class="apt-lead">
               <div class="apt-empty-icon">⌖</div>
-              <h2>SELECT AN AIRPORT</h2>
-              <p>Search any of 85,000+ airports above to load its ground chart.</p>
-              <div class="apt-quick" id="aptQuick"></div>
+              <div class="page-eyebrow apt-eyebrow">Airport dashboards</div>
+              <h2>Explore any airport</h2>
+              <p>Open a field for live arrivals, departures, taxiing, gate occupancy,
+                 weather, FAA status and ATC audio. Search any airport above or start
+                 with a hub below.</p>
             </div>
-          </div>
-          <div class="apt-hud tl hidden" id="aptHud">
-            <div class="hud-line" id="aptTitle">—</div>
-            <div class="hud-line dim" id="aptSubtitle"></div>
-          </div>
-          <div class="apt-scale hidden" id="aptScale"></div>
-          <div class="apt-ac-panel hidden" id="aptAcPanel"></div>
-          <div id="aptLoading" class="apt-loading hidden">
-            <div class="apt-loader">
-              <div class="apt-radar">
-                <span class="ring"></span><span class="ring"></span><span class="ring"></span>
-                <i class="sweep"></i>
-                <b class="pblip p1"></b><b class="pblip p2"></b><b class="pblip p3"></b>
-                <div class="orbit-plane"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M22 16.21v-1.9L13.5 9.5V4c0-.83-.67-1.5-1.5-1.5S10.5 3.17 10.5 4v5.5L2 14.31v1.9l8.5-2.66V19.5l-2 1.5v1.5l3.5-1 3.5 1V21l-2-1.5v-5.95z"/></svg></div>
-              </div>
-              <div class="apt-loading-icao" id="aptLoadingIcao">—</div>
-              <div class="apt-loading-sub"><span id="aptLoadingSub">fetching ground chart from OpenStreetMap</span><span class="ell"></span></div>
-              <div class="apt-loading-bar"><i></i></div>
-            </div>
-          </div>
-          <div id="rotateHint" class="rotate-hint hidden">
-            <div class="rotate-icon">⟳</div>
-            <div class="rotate-text">Turn your phone sideways<br />for the full ground chart</div>
-            <button id="rotateHintDismiss" type="button">Continue anyway</button>
+            <div id="aptQuick"></div>
           </div>
         </div>
-        <aside id="airportPanel" class="side-panel hidden"></aside>
+
+        <div id="airportDash" class="apt-dash hidden">
+          <div class="apt-dash-inner">
+            <header class="apt-dash-head">
+              <div class="apt-head-main">
+                <a class="apt-back" href="/airport" data-route>← All airports</a>
+                <div class="apt-title-row">
+                  <div class="apt-code-wrap"><span id="aptIdent">—</span><span id="aptIata"></span></div>
+                  <div class="apt-name-wrap">
+                    <h1 id="aptName">Airport</h1>
+                    <div id="aptMeta" class="apt-meta">Loading airport data…</div>
+                  </div>
+                </div>
+              </div>
+              <div class="apt-head-right">
+                <div class="apt-live"><i aria-hidden="true"></i><span id="aptLiveText">LIVE</span></div>
+                <div id="aptUpdated" class="apt-updated">Waiting for traffic…</div>
+                <button id="aptRefresh" class="apt-refresh" type="button" title="Refresh live board">↻ REFRESH</button>
+              </div>
+            </header>
+
+            <div id="aptDashLoading" class="apt-dash-loading">
+              <div class="apt-loading-copy"><span class="apt-loading-code">—</span><span class="apt-loading-label">Loading airport operations…</span></div>
+              <div class="apt-skeleton"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+
+            <div id="aptDashError" class="apt-dash-error hidden">
+              <b>Airport unavailable</b>
+              <span id="aptDashErrorText"></span>
+              <button id="aptRetry" type="button">Try again</button>
+            </div>
+
+            <div id="aptDashContent" class="apt-dash-content hidden">
+              <div id="aptMetrics" class="apt-metrics"></div>
+
+              <div class="apt-dashboard-grid">
+                <div class="apt-main-col">
+                  <section class="apt-panel apt-traffic-panel">
+                    <header class="apt-panel-head">
+                      <div><h2>LIVE TRAFFIC</h2><span>ADS-B observations</span></div>
+                      <div id="aptTrafficSub" class="apt-panel-sub">Waiting for traffic…</div>
+                    </header>
+                    <div id="aptTraffic" class="apt-traffic"></div>
+                    <div class="apt-disclaimer">Approach and departure groups are inferred from altitude, vertical rate and distance to the field — not from filed schedules.</div>
+                  </section>
+
+                  <section class="apt-panel apt-gates-panel">
+                    <header class="apt-panel-head">
+                      <div><h2>GATE BOARD</h2><span>all mapped stands</span></div>
+                      <div id="aptGateSub" class="apt-panel-sub">gate layout</div>
+                    </header>
+                    <div class="apt-gate-tools">
+                      <input id="aptGateSearch" type="search" autocomplete="off" placeholder="Filter gates or callsigns" />
+                      <div id="aptGateFilters" class="apt-gate-filters"></div>
+                    </div>
+                    <div id="aptGates" class="apt-gates"></div>
+                    <div class="apt-disclaimer">Gate occupancy is inferred by matching slow ground contacts to nearby OpenStreetMap gate positions. It is not an official airline gate assignment.</div>
+                  </section>
+                </div>
+
+                <aside class="apt-rail">
+                  <section class="apt-panel apt-weather-panel">
+                    <header class="apt-panel-head">
+                      <div><h2>WEATHER</h2><span>METAR / TAF</span></div>
+                      <div id="aptWxSub" class="apt-panel-sub">—</div>
+                    </header>
+                    <div id="aptWeather" class="apt-weather"></div>
+                  </section>
+
+                  <section class="apt-panel apt-delays-panel">
+                    <header class="apt-panel-head">
+                      <div><h2>DELAYS / STATUS</h2><span>FAA NAS</span></div>
+                      <div id="aptDelaySub" class="apt-panel-sub">US only</div>
+                    </header>
+                    <div id="aptDelays" class="apt-delays"></div>
+                  </section>
+
+                  <section class="apt-panel apt-info-panel">
+                    <header class="apt-panel-head">
+                      <div><h2>AIRPORT INFO</h2><span>runways · ATC audio</span></div>
+                    </header>
+                    <div id="aptInfo" class="apt-info"></div>
+                    <div class="apt-section-label">ATC AUDIO</div>
+                    <div id="aptFeeds" class="apt-feeds"></div>
+                    <div class="apt-section-label">ASK THE AI</div>
+                    <div id="aptChat" class="chat"></div>
+                  </section>
+                </aside>
+              </div>
+
+              <footer class="apt-foot">
+                <span>ADS-B OBSERVATIONS · SKYWARD</span>
+                <span id="aptFooterUpdated">Waiting for live traffic</span>
+                <span id="aptSource">—</span>
+              </footer>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- SETTINGS -->
@@ -147,9 +442,18 @@
 
     <!-- ===================== MINI AUDIO PLAYER ===================== -->
     <div id="miniAudio" class="mini-audio hidden">
-      <button id="audioStop" title="Stop">■</button>
+      <button id="audioStop" class="ma-btn" title="Stop audio" aria-label="Stop audio">
+        <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
+          <rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" />
+        </svg>
+      </button>
       <div class="ma-info"><span id="audioNow">—</span><span id="audioMeta" class="dim"></span></div>
-      <button id="audioTxToggle" class="ma-tx-toggle" title="Show/hide transcript">▤</button>
+      <button id="audioTxToggle" class="ma-tx-toggle" title="Show/hide transcript" aria-label="Show or hide the ATC transcript">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 6h16M4 12h11M4 18h7" />
+        </svg>
+      </button>
       <audio id="audioEl" autoplay></audio>
     </div>
 
@@ -157,7 +461,7 @@
     <aside id="transcript" class="transcript hidden">
       <header class="tx-head">
         <div>
-          <div class="tx-title">🎙 ATC TRANSCRIPT</div>
+          <div class="tx-title">ATC TRANSCRIPT</div>
           <div class="tx-sub" id="txSub">—</div>
         </div>
         <button id="txClose" title="Minimize (reopen from the mini player)">✕</button>
@@ -168,18 +472,28 @@
     </aside>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <button id="immersiveExit" class="immersive-exit hidden" type="button">Exit immersive ✕</button>
+
+  <!-- runtime config from .env (optional), served by the backend -->
+  <script src="/config.js"></script>
   <script src="/js/data.js"></script>
   <script src="/js/settings.js"></script>
+  <script src="/js/space.js"></script>
+  <script src="/js/launches.js"></script>
+  <script src="/js/weather.js"></script>
   <script src="/js/transcript.js"></script>
   <script src="/js/audio.js"></script>
   <script src="/js/radar.js"></script>
+  <script src="/js/mapgl.js"></script>
+  <script src="/js/cameras.js"></script>
+  <script src="/js/playback.js"></script>
   <script src="/js/dashboard.js"></script>
   <script src="/js/chat.js"></script>
   <script src="/js/airportview.js"></script>
+  <script src="/js/flight.js"></script>
   <script src="/js/search.js"></script>
   <script src="/js/router.js"></script>
-  <script src="/js/adsync.js"></script>
+  <script src="/js/update.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>

@@ -1,0 +1,218 @@
+[
+  {
+    "slug": "how-to-listen-to-live-atc",
+    "title": "How to Listen to Live ATC: A Beginner's Guide",
+    "description": "Learn how live ATC audio works, which frequencies to try first, and how to listen to tower, ground and approach chatter without owning a radio.",
+    "category": "atc-basics",
+    "date": "2026-11-15",
+    "keywords": ["live ATC", "listen to ATC", "air traffic control audio", "tower frequency"],
+    "related": ["tower-ground-approach-frequencies", "atc-phraseology-terms", "listen-to-atc-without-scanner"]
+  },
+  {
+    "slug": "tower-ground-approach-frequencies",
+    "title": "Tower vs. Ground vs. Approach: Which Frequency Am I Hearing?",
+    "description": "Tower, ground and approach controllers handle different parts of a flight. Here is how to tell which ATC frequency you are hearing and why it matters.",
+    "category": "atc-basics",
+    "date": "2026-11-15",
+    "keywords": ["tower frequency", "ground control", "approach control", "ATC positions"],
+    "related": ["how-to-listen-to-live-atc", "atc-phraseology-terms", "what-does-an-air-traffic-controller-do"]
+  },
+  {
+    "slug": "how-to-read-atc-radar-scope",
+    "title": "How to Read an ATC Radar Scope",
+    "description": "A practical guide to reading an ATC radar scope in practice: range rings, data tags, altitude, speed, squawk codes, track history and traffic flow.",
+    "category": "atc-basics",
+    "date": "2026-11-15",
+    "keywords": ["ATC radar scope", "radar screen", "aircraft data tag", "flight radar"],
+    "related": ["how-ads-b-works", "callsign-vs-flight-number", "track-flight-by-flight-number"]
+  },
+  {
+    "slug": "atc-phraseology-terms",
+    "title": "ATC Phraseology: 30 Terms Every Listener Hears",
+    "description": "From “cleared for takeoff” to “line up and wait,” here are 30 ATC phrases every aviation listener should know, with plain-English explanations.",
+    "category": "atc-basics",
+    "date": "2026-11-15",
+    "keywords": ["ATC phraseology", "aviation phrases", "pilot controller communication", "ATC terms"],
+    "related": ["tower-ground-approach-frequencies", "what-does-an-air-traffic-controller-do", "how-to-listen-to-live-atc"]
+  },
+  {
+    "slug": "squawk-codes-explained",
+    "title": "Squawk Codes Explained: 1200, 7500, 7600, 7700",
+    "description": "What 1200, 7500, 7600 and 7700 mean, how four-digit transponder squawk codes work, and what to listen for when one appears on a public ATC feed.",
+    "category": "atc-basics",
+    "date": "2026-11-15",
+    "keywords": ["squawk code", "transponder code", "7700", "emergency squawk"],
+    "related": ["how-to-read-atc-radar-scope", "what-does-an-air-traffic-controller-do", "atc-phraseology-terms"]
+  },
+  {
+    "slug": "what-does-an-air-traffic-controller-do",
+    "title": "What Does an Air Traffic Controller Actually Do?",
+    "description": "Air traffic controllers sequence aircraft, protect separation and keep airports moving. Here is what the job actually involves, shift by shift.",
+    "category": "atc-basics",
+    "date": "2026-11-15",
+    "keywords": ["air traffic controller", "ATC job", "air traffic control", "controller duties"],
+    "related": ["tower-ground-approach-frequencies", "atc-phraseology-terms", "what-is-a-tfr"]
+  },
+  {
+    "slug": "track-flight-by-flight-number",
+    "title": "How to Track Any Flight by Flight Number",
+    "description": "Track any flight by its airline flight number, understand callsigns, and learn what live ADS-B data can—and cannot—tell you about an active trip.",
+    "category": "flight-tracking",
+    "date": "2026-11-15",
+    "keywords": ["track flight", "flight number", "live flight tracker", "flight status"],
+    "related": ["how-ads-b-works", "callsign-vs-flight-number", "identify-aircraft-registration-type"]
+  },
+  {
+    "slug": "how-ads-b-works",
+    "title": "ADS-B Explained: How Live Flight Tracking Works",
+    "description": "ADS-B is the technology behind most live flight trackers. Learn how aircraft broadcast their position, who receives it and why coverage varies.",
+    "category": "flight-tracking",
+    "date": "2026-11-15",
+    "keywords": ["ADS-B", "how flight tracking works", "aircraft transponder", "receiver coverage"],
+    "related": ["track-flight-by-flight-number", "how-to-read-atc-radar-scope", "callsign-vs-flight-number"]
+  },
+  {
+    "slug": "callsign-vs-flight-number",
+    "title": "Callsign vs. Flight Number: Why They Don't Match",
+    "description": "An airline flight number and an ATC callsign are not always the same. Here is why they differ and how to match the two when tracking a real flight.",
+    "category": "flight-tracking",
+    "date": "2026-11-15",
+    "keywords": ["callsign vs flight number", "ICAO callsign", "IATA flight number", "aircraft callsign"],
+    "related": ["track-flight-by-flight-number", "how-ads-b-works", "identify-aircraft-registration-type"]
+  },
+  {
+    "slug": "identify-aircraft-registration-type",
+    "title": "How to Identify an Aircraft: Registration, Type and Operator",
+    "description": "Use registration, aircraft type and operator clues to identify the aircraft you see—and know when the public data is uncertain or out of date.",
+    "category": "flight-tracking",
+    "date": "2026-11-15",
+    "keywords": ["aircraft registration", "aircraft type", "identify aircraft", "tail number"],
+    "related": ["callsign-vs-flight-number", "track-flight-by-flight-number", "how-ads-b-works"]
+  },
+  {
+    "slug": "why-flights-are-delayed",
+    "title": "Why Is My Flight Delayed? Ground Stops, Flow Control and Weather",
+    "description": "Ground stops, flow control, weather and crew timing all affect departures. Learn how to read the real reason behind an everyday flight delay.",
+    "category": "flight-tracking",
+    "date": "2026-11-15",
+    "keywords": ["flight delay", "ground stop", "flow control", "airport delays"],
+    "related": ["what-is-a-tfr", "metar-taf-for-passengers", "go-arounds-holds-diversions"]
+  },
+  {
+    "slug": "listen-to-atc-without-scanner",
+    "title": "How to Listen to ATC Without a Radio Scanner",
+    "description": "No radio scanner? You can still listen to live ATC using a browser, phone or desktop app. Here is how it works, plus the important practical limits.",
+    "category": "flight-tracking",
+    "date": "2026-11-15",
+    "keywords": ["listen to ATC online", "ATC without scanner", "live ATC stream", "airband radio"],
+    "related": ["how-to-listen-to-live-atc", "tower-ground-approach-frequencies", "how-ads-b-works"]
+  },
+  {
+    "slug": "airport-diagrams-explained",
+    "title": "Airport Diagrams Explained: Runways, Taxiways, Aprons and Gates",
+    "description": "Airport diagrams show runways, taxiways, aprons and gates. Learn how to read one and follow ground movements like a controller—even as a passenger.",
+    "category": "airport-operations",
+    "date": "2026-11-15",
+    "keywords": ["airport diagram", "taxiway", "airport layout", "runway diagram"],
+    "related": ["runway-numbers-taxiway-signs", "plane-spotting-guide", "kord-chicago-ohare-guide"]
+  },
+  {
+    "slug": "metar-taf-for-passengers",
+    "title": "METAR and TAF for Passengers: Decoding Airport Weather",
+    "description": "METAR and TAF reports are aviation weather in code. Learn to read wind, visibility, clouds and forecasts before your next flight—without a decoder ring.",
+    "category": "airport-operations",
+    "date": "2026-11-15",
+    "keywords": ["METAR", "TAF", "aviation weather", "airport forecast"],
+    "related": ["why-flights-are-delayed", "go-arounds-holds-diversions", "plane-spotting-guide"]
+  },
+  {
+    "slug": "what-is-a-tfr",
+    "title": "What Is a TFR? Temporary Flight Restrictions Explained",
+    "description": "Temporary flight restrictions protect events, disasters and sensitive airspace. Here is what a TFR means for pilots, passengers and listeners.",
+    "category": "airport-operations",
+    "date": "2026-11-15",
+    "keywords": ["TFR", "temporary flight restriction", "restricted airspace", "FAA TFR"],
+    "related": ["why-flights-are-delayed", "metar-taf-for-passengers", "what-does-an-air-traffic-controller-do"]
+  },
+  {
+    "slug": "go-arounds-holds-diversions",
+    "title": "Go-Arounds, Holds and Diversions: What Happens and Why",
+    "description": "Go-arounds, holds and diversions are normal safety tools. Learn why they happen, what crews do next and what passengers should expect on board.",
+    "category": "airport-operations",
+    "date": "2026-11-15",
+    "keywords": ["go-around", "holding pattern", "flight diversion", "missed approach"],
+    "related": ["metar-taf-for-passengers", "why-flights-are-delayed", "airport-diagrams-explained"]
+  },
+  {
+    "slug": "plane-spotting-guide",
+    "title": "How to Go Plane Spotting: Gear, Etiquette and Listening",
+    "description": "A practical plane-spotting guide: where to go, what to bring, how to listen to ATC and how to stay welcome at the airport—from first visit to best light.",
+    "category": "airport-operations",
+    "date": "2026-11-15",
+    "keywords": ["plane spotting", "aircraft spotting", "airport photography", "spotting locations"],
+    "related": ["airport-diagrams-explained", "runway-numbers-taxiway-signs", "kord-chicago-ohare-guide"]
+  },
+  {
+    "slug": "runway-numbers-taxiway-signs",
+    "title": "Runway Numbers and Taxiway Signs Explained",
+    "description": "Runway numbers, holding positions and taxiway signs tell a story. Learn the airport marking system most passengers never notice—and why it matters.",
+    "category": "airport-operations",
+    "date": "2026-11-15",
+    "keywords": ["runway numbers", "taxiway signs", "airport markings", "runway designator"],
+    "related": ["airport-diagrams-explained", "plane-spotting-guide", "kjfk-new-york-jfk-guide"]
+  },
+  {
+    "slug": "kord-chicago-ohare-guide",
+    "title": "Chicago O'Hare (KORD): ATC, Runways and Spotting",
+    "description": "O'Hare is defined by intersecting runways and a huge terminal complex. Learn how KORD operates, what to listen for and where to spot aircraft.",
+    "category": "airport-guides",
+    "date": "2026-11-15",
+    "keywords": ["KORD", "Chicago O'Hare airport", "O'Hare spotting", "O'Hare runways"],
+    "related": ["airport-diagrams-explained", "plane-spotting-guide", "tower-ground-approach-frequencies"]
+  },
+  {
+    "slug": "kjfk-new-york-jfk-guide",
+    "title": "New York JFK (KJFK): ATC, Terminals and Spotting",
+    "description": "JFK's bayfront layout, four runways and international terminals make it fascinating. Learn how to read its operations and spot aircraft from public areas.",
+    "category": "airport-guides",
+    "date": "2026-11-15",
+    "keywords": ["KJFK", "New York JFK airport", "JFK spotting", "JFK runways"],
+    "related": ["kord-chicago-ohare-guide", "plane-spotting-guide", "runway-numbers-taxiway-signs"]
+  },
+  {
+    "slug": "klax-los-angeles-lax-guide",
+    "title": "Los Angeles LAX (KLAX): ATC, Runways and Spotting",
+    "description": "LAX combines parallel runways, ocean approaches and busy terminals. A guide to spotting aircraft and understanding the airport's traffic flow.",
+    "category": "airport-guides",
+    "date": "2026-11-15",
+    "keywords": ["KLAX", "Los Angeles LAX airport", "LAX spotting", "LAX runways"],
+    "related": ["ksfo-san-francisco-guide", "plane-spotting-guide", "airport-diagrams-explained"]
+  },
+  {
+    "slug": "ksfo-san-francisco-guide",
+    "title": "San Francisco SFO (KSFO): Fog, Runways and ATC",
+    "description": "SFO's fog, close parallel runways and bay approaches create a distinctive operation. Learn what to watch and listen for at San Francisco International.",
+    "category": "airport-guides",
+    "date": "2026-11-15",
+    "keywords": ["KSFO", "San Francisco airport", "SFO spotting", "SFO runways"],
+    "related": ["metar-taf-for-passengers", "plane-spotting-guide", "klax-los-angeles-lax-guide"]
+  },
+  {
+    "slug": "ksea-seattle-tacoma-guide",
+    "title": "Seattle-Tacoma (KSEA): ATC, Runways and Spotting",
+    "description": "Sea-Tac's three runways and compact terminal sit between Puget Sound and the Cascades. Learn how SEA handles traffic and where to spot aircraft.",
+    "category": "airport-guides",
+    "date": "2026-11-15",
+    "keywords": ["KSEA", "Seattle Tacoma airport", "SEA spotting", "SEA runways"],
+    "related": ["plane-spotting-guide", "runway-numbers-taxiway-signs", "metar-taf-for-passengers"]
+  },
+  {
+    "slug": "katl-atlanta-guide",
+    "title": "Atlanta Hartsfield-Jackson (KATL): ATC and Spotting",
+    "description": "ATL moves more passengers than almost any airport. Learn its runway layout, terminal structure and what makes Atlanta's operation run so smoothly.",
+    "category": "airport-guides",
+    "date": "2026-11-15",
+    "keywords": ["KATL", "Atlanta airport", "ATL spotting", "ATL runways"],
+    "related": ["plane-spotting-guide", "airport-diagrams-explained", "why-flights-are-delayed"]
+  }
+]

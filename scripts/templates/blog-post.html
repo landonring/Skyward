@@ -1,0 +1,47 @@
+<article class="post">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href="/">Home</a><span aria-hidden="true">/</span>
+    <a href="/blog">Blog</a><span aria-hidden="true">/</span>
+    <a href="/blog/category/{{CATEGORY_SLUG}}">{{CATEGORY_NAME}}</a>
+  </nav>
+
+  <header class="post-head">
+    <p class="eyebrow">{{CATEGORY_NAME}}</p>
+    <h1>{{TITLE}}</h1>
+    <p class="post-dek">{{DESCRIPTION}}</p>
+    <div class="post-meta">
+      <span>By <a href="/about#editorial">Skyward Editorial</a></span>
+      <span aria-hidden="true">·</span>
+      <time datetime="{{DATE}}">{{DATE_DISPLAY}}</time>
+      <span aria-hidden="true">·</span>
+      <span>{{READING_TIME}} min read</span>
+    </div>
+  </header>
+
+  {{TOC}}
+
+  <div class="post-body">
+{{BODY}}
+  </div>
+
+  <footer class="post-footer">
+    <p class="post-disclaimer"><b>Informational only.</b> Skyward is not affiliated with an airline, airport, ATC facility or aviation authority. Nothing here is for operational use; always follow official instructions and current data.</p>
+
+    <aside class="post-cta">
+      <div>
+        <p class="eyebrow">See it live</p>
+        <h2>Follow the traffic you just read about.</h2>
+        <p>Skyward gives you a live radar scope, airport diagrams, ATC audio and flight details in one local app.</p>
+      </div>
+      <a class="btn btn-primary" href="/#download">Download Skyward free</a>
+    </aside>
+
+    <section class="related" aria-labelledby="related-heading">
+      <div class="section-line">
+        <h2 id="related-heading">Keep reading</h2>
+        <a href="/blog">All articles →</a>
+      </div>
+      <div class="related-grid">{{RELATED}}</div>
+    </section>
+  </footer>
+</article>

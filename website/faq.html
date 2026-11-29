@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Skyward FAQ</title>
+  <meta name="description" content="Answers to common Skyward questions: downloads, Python setup, live ATC availability, data accuracy, privacy, accounts and commercial use of the app." />
+  <meta name="robots" content="index,follow" />
+  <meta name="theme-color" content="#08090a" />
+  <link rel="canonical" href="https://skyward.landonringeisen.workers.dev/faq" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="/css/landing.css?v=37" rel="stylesheet" />
+  <link href="/css/blog.css?v=1" rel="stylesheet" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Skyward" />
+  <meta property="og:url" content="https://skyward.landonringeisen.workers.dev/faq" />
+  <meta property="og:title" content="Skyward FAQ" />
+  <meta property="og:description" content="Answers to common Skyward questions: downloads, Python setup, live ATC availability, data accuracy, privacy, accounts and commercial use of the app." />
+  <meta property="og:image" content="https://skyward.landonringeisen.workers.dev/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Skyward FAQ" />
+  <meta name="twitter:description" content="Answers to common Skyward questions: downloads, Python setup, live ATC availability, data accuracy, privacy, accounts and commercial use of the app." />
+  <meta name="twitter:image" content="https://skyward.landonringeisen.workers.dev/og-image.png" />
+  
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Skyward FAQ","url":"https://skyward.landonringeisen.workers.dev/faq","description":"Answers to common Skyward questions: downloads, Python setup, live ATC availability, data accuracy, privacy, accounts and commercial use of the app."},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://skyward.landonringeisen.workers.dev/"},{"@type":"ListItem","position":2,"name":"Skyward FAQ","item":"https://skyward.landonringeisen.workers.dev/faq"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is Skyward free?","acceptedAnswer":{"@type":"Answer","text":"Yes. The radar, airport diagrams, live ATC audio, local transcript, playback and flight details are free, with no account or subscription. Skyward is intended for personal, non-commercial use."}},{"@type":"Question","name":"Do I need an account or API key?","acceptedAnswer":{"@type":"Answer","text":"No account is required. The core app works without an API key. Optional AI features use your own provider key or a local Ollama model, and those keys stay in your browser."}},{"@type":"Question","name":"Does Skyward work outside the United States?","acceptedAnswer":{"@type":"Answer","text":"Aircraft and airport coverage are worldwide. ATC feed availability depends on LiveATC, and FAA ground programs, TFRs and special-use airspace are US-only because that is the data the FAA publishes."}},{"@type":"Question","name":"Why does live ATC sometimes fail?","acceptedAnswer":{"@type":"Answer","text":"LiveATC feeds are volunteer-operated and can go offline. Skyward now checks feeds before playing, tries other feeds at the same airport, and shows an offline message instead of a silent player."}},{"@type":"Question","name":"What data does Skyward store?","acceptedAnswer":{"@type":"Answer","text":"The desktop app stores settings, cached data and playback history locally. The public website is static and has no account system or analytics. Optional AI keys remain in browser storage."}},{"@type":"Question","name":"Do I need Python installed?","acceptedAnswer":{"@type":"Answer","text":"The Mac app and Windows launcher use Python 3.9 or newer. If Python is missing, the Mac launcher offers a shortcut to the official Python download page."}},{"@type":"Question","name":"Why does macOS warn on first launch?","acceptedAnswer":{"@type":"Answer","text":"The app is ad-hoc signed but not notarized with a paid Apple Developer certificate. On macOS 15, approve it once in System Settings → Privacy & Security → Open Anyway."}},{"@type":"Question","name":"Can I track a specific passenger flight?","acceptedAnswer":{"@type":"Answer","text":"Yes. Enter an airline flight number or callsign in MY FLIGHT. Skyward resolves the aircraft, follows it on the map, and switches the airport ATC feed as the flight moves."}},{"@type":"Question","name":"How current is the data?","acceptedAnswer":{"@type":"Answer","text":"ADS-B positions refresh every few seconds to a few minutes depending on the source and network conditions. Airport, weather and airspace data can be older; always check official sources for operational decisions."}},{"@type":"Question","name":"Can I use Skyward commercially?","acceptedAnswer":{"@type":"Answer","text":"Skyward is free for personal, non-commercial use. Contact the project before using it in a commercial product or operation, and respect the terms of the underlying data providers."}}]}]}</script>
+</head>
+<body class="content-page-wrap">
+<a class="skip-link" href="#main-content">Skip to content</a>
+
+<header class="nav">
+  <a class="brand" href="/"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5L21 16z"/></svg></span> Skyward</a>
+  <nav class="nav-links" aria-label="Main">
+    <a href="/#features">Features</a>
+    <a href="/blog">Blog</a>
+    <a href="/glossary">Glossary</a>
+    <a href="/#faq">FAQ</a>
+  </nav>
+  <a class="btn btn-sm" href="/#download">Get Skyward</a>
+</header>
+
+<main id="main-content">
+<article class="content-page">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href="/">Home</a><span aria-hidden="true">/</span>
+    <span aria-current="page">Skyward FAQ</span>
+  </nav>
+  <header class="content-head">
+    <p class="eyebrow">Answers</p>
+    <h1>Skyward FAQ</h1>
+    <p class="page-dek">Answers to common Skyward questions: downloads, Python setup, live ATC availability, data accuracy, privacy, accounts and commercial use of the app.</p>
+  </header>
+  <div class="post-body">
+<p class="note">Short answers first; the linked guides go deeper. Skyward is an informational and educational tool, not an operational aviation system.</p>
+
+<h2 id="is-skyward-free">Is Skyward free?</h2>
+<p>Yes. The radar, airport diagrams, live ATC audio, local transcript, playback and flight details are free, with no account or subscription. Skyward is intended for personal, non-commercial use.</p>
+
+<h2 id="do-i-need-an-account-or-api-key">Do I need an account or API key?</h2>
+<p>No account is required. The core app works without an API key. Optional AI features use your own provider key or a local Ollama model, and those keys stay in your browser. You can use the radar, audio and airport pages without configuring AI at all.</p>
+
+<h2 id="does-skyward-work-outside-the-united-states">Does Skyward work outside the United States?</h2>
+<p>Aircraft and airport coverage are worldwide. ATC feed availability depends on LiveATC's volunteer network. FAA ground programs, TFRs and special-use airspace are US-only because that is the data the FAA publishes; the app leaves those panels empty rather than inventing equivalents for other countries.</p>
+
+<h2 id="why-does-live-atc-sometimes-fail">Why does live ATC sometimes fail?</h2>
+<p>LiveATC feeds are volunteer-operated and can go offline. Skyward checks a feed before attaching the audio player, tries the other feeds at the same airport, and shows an offline message instead of leaving a silent player. If every feed at an airport is down, there is no audio to recover until LiveATC restores the mount.</p>
+
+<h2 id="what-data-does-skyward-store">What data does Skyward store?</h2>
+<p>The desktop app stores settings, cached airport and traffic data, and playback history locally. The public website is static and has no account system or analytics. Optional AI keys remain in browser storage. Read the <a href="/privacy">privacy page</a> for the third-party services involved.</p>
+
+<h2 id="do-i-need-python-installed">Do I need Python installed?</h2>
+<p>The Mac app and Windows launcher use Python 3.9 or newer. If Python is missing, the Mac launcher offers a shortcut to the official Python download page. The first launch creates an isolated environment and installs the app's dependencies, which can take a few minutes.</p>
+
+<h2 id="why-does-macos-warn-on-first-launch">Why does macOS warn on first launch?</h2>
+<p>The app is ad-hoc signed but not notarized with a paid Apple Developer certificate. On macOS 15 or newer, approve it once in System Settings → Privacy &amp; Security → Open Anyway. On older versions, right-click the app and choose Open. The approval is remembered.</p>
+
+<h2 id="can-i-track-a-specific-passenger-flight">Can I track a specific passenger flight?</h2>
+<p>Yes. Enter an airline flight number or callsign in <b>MY FLIGHT</b>. Skyward resolves the aircraft, follows it on the map, and switches the airport ATC feed as the flight moves. If no live ADS-B contact exists yet, the panel can still show the route while it waits for the aircraft to appear.</p>
+
+<h2 id="how-current-is-the-data">How current is the data?</h2>
+<p>ADS-B positions refresh every few seconds to a few minutes depending on the source and network conditions. Airport, weather and airspace data can be older. The app exposes its live/cached state where it matters. Always check official sources for operational decisions.</p>
+
+<h2 id="can-i-use-skyward-commercially">Can I use Skyward commercially?</h2>
+<p>Skyward is free for personal, non-commercial use. Contact the project before using it in a commercial product or operation, and respect the terms of the underlying data providers. The <a href="/terms">terms page</a> has the full disclaimer.</p>
+
+<h2 id="where-do-the-airport-diagrams-come-from">Where do the airport diagrams come from?</h2>
+<p>Ground geometry is built from OpenStreetMap data and cached per airport. It is a useful visual reference, not a certified airport chart. Runway and taxiway closures or construction may not be reflected immediately. Use official charts for any operational purpose.</p>
+
+<h2 id="can-i-contribute-a-correction">Can I contribute a correction?</h2>
+<p>Yes. If an article or airport fact is wrong, report it with the URL and a reliable source. Editorial corrections are applied to the page and noted in the <a href="/changelog">changelog</a> when the change is substantive.</p>
+
+  </div>
+</article>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <span class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5L21 16z"/></svg></span> Skyward</span>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="/blog">Blog</a>
+      <a href="/glossary">Glossary</a>
+      <a href="/about">About</a>
+      <a href="/data-sources">Data sources</a>
+      <a href="/faq">FAQ</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+    </nav>
+    <p class="footer-note">Free to use · personal, non-commercial</p>
+  </div>
+</footer>
+
+</body>
+</html>

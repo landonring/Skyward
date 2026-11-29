@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>METAR and TAF for Passengers: Decoding Airport Weather — Skyward</title>
+  <meta name="description" content="METAR and TAF reports are aviation weather in code. Learn to read wind, visibility, clouds and forecasts before your next flight—without a decoder ring." />
+  <meta name="robots" content="index,follow" />
+  <meta name="theme-color" content="#08090a" />
+  <link rel="canonical" href="https://skyward.landonringeisen.workers.dev/blog/metar-taf-for-passengers" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="/css/landing.css?v=37" rel="stylesheet" />
+  <link href="/css/blog.css?v=1" rel="stylesheet" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Skyward" />
+  <meta property="og:url" content="https://skyward.landonringeisen.workers.dev/blog/metar-taf-for-passengers" />
+  <meta property="og:title" content="METAR and TAF for Passengers: Decoding Airport Weather — Skyward" />
+  <meta property="og:description" content="METAR and TAF reports are aviation weather in code. Learn to read wind, visibility, clouds and forecasts before your next flight—without a decoder ring." />
+  <meta property="og:image" content="https://skyward.landonringeisen.workers.dev/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="METAR and TAF for Passengers: Decoding Airport Weather — Skyward" />
+  <meta name="twitter:description" content="METAR and TAF reports are aviation weather in code. Learn to read wind, visibility, clouds and forecasts before your next flight—without a decoder ring." />
+  <meta name="twitter:image" content="https://skyward.landonringeisen.workers.dev/og-image.png" />
+  <meta property="article:published_time" content="2026-11-15" />
+  <meta property="article:modified_time" content="2026-11-15" />
+  <meta property="article:section" content="Airport Operations" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"METAR and TAF for Passengers: Decoding Airport Weather","description":"METAR and TAF reports are aviation weather in code. Learn to read wind, visibility, clouds and forecasts before your next flight—without a decoder ring.","datePublished":"2026-11-15","dateModified":"2026-11-15","author":{"@type":"Organization","name":"Skyward Editorial","url":"https://skyward.landonringeisen.workers.dev/about#editorial"},"publisher":{"@type":"Organization","name":"Skyward","logo":{"@type":"ImageObject","url":"https://skyward.landonringeisen.workers.dev/og-image.png"}},"mainEntityOfPage":"https://skyward.landonringeisen.workers.dev/blog/metar-taf-for-passengers","image":"https://skyward.landonringeisen.workers.dev/og-image.png","articleSection":"Airport Operations","keywords":"METAR, TAF, aviation weather, airport forecast"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://skyward.landonringeisen.workers.dev/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://skyward.landonringeisen.workers.dev/blog"},{"@type":"ListItem","position":3,"name":"Airport Operations","item":"https://skyward.landonringeisen.workers.dev/blog/category/airport-operations"},{"@type":"ListItem","position":4,"name":"METAR and TAF for Passengers: Decoding Airport Weather","item":"https://skyward.landonringeisen.workers.dev/blog/metar-taf-for-passengers"}]}]}</script>
+</head>
+<body class="blog-page post-page">
+<a class="skip-link" href="#main-content">Skip to content</a>
+
+<header class="nav">
+  <a class="brand" href="/"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5L21 16z"/></svg></span> Skyward</a>
+  <nav class="nav-links" aria-label="Main">
+    <a href="/#features">Features</a>
+    <a href="/blog">Blog</a>
+    <a href="/glossary">Glossary</a>
+    <a href="/#faq">FAQ</a>
+  </nav>
+  <a class="btn btn-sm" href="/#download">Get Skyward</a>
+</header>
+
+<main id="main-content">
+<article class="post">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href="/">Home</a><span aria-hidden="true">/</span>
+    <a href="/blog">Blog</a><span aria-hidden="true">/</span>
+    <a href="/blog/category/airport-operations">Airport Operations</a>
+  </nav>
+
+  <header class="post-head">
+    <p class="eyebrow">Airport Operations</p>
+    <h1>METAR and TAF for Passengers: Decoding Airport Weather</h1>
+    <p class="post-dek">METAR and TAF reports are aviation weather in code. Learn to read wind, visibility, clouds and forecasts before your next flight—without a decoder ring.</p>
+    <div class="post-meta">
+      <span>By <a href="/about#editorial">Skyward Editorial</a></span>
+      <span aria-hidden="true">·</span>
+      <time datetime="2026-11-15">Nov 15, 2026</time>
+      <span aria-hidden="true">·</span>
+      <span>4 min read</span>
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="In this guide"><p>In this guide</p><ol><li><a href="#metar-an-observation-not-a-forecast">METAR: an observation, not a forecast</a></li><li><a href="#the-groups-that-matter">The groups that matter</a></li><li><a href="#reading-the-example">Reading the example</a></li><li><a href="#taf-the-forecast">TAF: the forecast</a></li><li><a href="#why-passengers-should-care">Why passengers should care</a></li><li><a href="#quick-questions">Quick questions</a></li></ol></nav>
+
+  <div class="post-body">
+<p>A METAR can look like a password. “KORD 151151Z 18012KT 10SM FEW250 08/02 A3012” contains the airport, time, wind, visibility, clouds, temperature and pressure in one compact line. It is designed to be read quickly by pilots and dispatchers, not to be pretty.</p>
+<p>You do not need to memorise the code to use it. Learn the main groups and you can answer practical questions: is it windy, is visibility poor, are clouds low, and is the airport reporting conditions that might slow arrivals?</p>
+
+<h2 id="metar-an-observation-not-a-forecast">METAR: an observation, not a forecast</h2>
+<p>A METAR is a routine observation of conditions at an airport, usually issued once an hour, with special updates when conditions change significantly. It tells you what the weather station saw at a specific time. It does not tell you what will happen next.</p>
+<p>The four-letter station identifier comes first. KORD is Chicago O'Hare, EGLL is London Heathrow, KJFK is New York JFK. The six-digit time group is the day of the month and the time in UTC, followed by Z. “151151Z” means the 15th at 11:51 UTC.</p>
+<p>Not every airport has a reporting station, and a station can be temporarily unavailable. A missing METAR does not mean the weather is clear; it means there is no observation to display.</p>
+
+<h2 id="the-groups-that-matter">The groups that matter</h2>
+<ul>
+  <li><b>Wind:</b> direction in degrees true, speed in knots, gusts after G. “18012KT” means from 180° at 12 knots. “VRB” means variable.</li>
+  <li><b>Visibility:</b> usually statute miles in the US, sometimes metres elsewhere. “10SM” means 10 statute miles or more.</li>
+  <li><b>Clouds:</b> FEW, SCT, BKN and OVC describe coverage; the number is the height in hundreds of feet. “FEW250” means a few clouds at 25,000 feet.</li>
+  <li><b>Temperature and dew point:</b> “08/02” means 8°C and 2°C. A close spread suggests a higher chance of fog or low cloud.</li>
+  <li><b>Pressure:</b> “A3012” is the altimeter setting in inches of mercury. QNH is used in some countries.</li>
+  <li><b>Weather:</b> RA is rain, SN is snow, TS is thunderstorm, BR is mist, FG is fog. A minus sign means light; a plus sign means heavy.</li>
+</ul>
+<p>Other groups can describe runway visual range, wind shear, recent weather or a trend. The more cryptic the report, the more likely it is aimed at an operational reader.</p>
+
+<h2 id="reading-the-example">Reading the example</h2>
+<p>KORD on the 15th at 11:51 UTC: wind from 180° at 12 knots; visibility 10 statute miles; a few clouds at 25,000 feet; temperature 8°C, dew point 2°C; altimeter 30.12 inches. That is a calm, clear-ish morning with a modest southerly wind. Nothing in the report suggests low cloud or restricted visibility.</p>
+<p>Now imagine “18012G22KT 2SM +RA BR BKN008 OVC015 08/07 A2985.” The wind is gusting, visibility is 2 miles in heavy rain and mist, and the cloud base is low. That report tells a very different story about arrival capacity and passenger comfort.</p>
+<p>These examples are illustrative, not current observations. Always use the timestamp and station when reading a live report.</p>
+
+<h2 id="taf-the-forecast">TAF: the forecast</h2>
+<p>A TAF is a Terminal Aerodrome Forecast for an airport. It usually covers 24–30 hours and is updated several times a day. It describes expected wind, visibility, weather and clouds, often with temporary fluctuations and probability groups.</p>
+<p>TAFs are written for aviation planning, so they use the same codes as METARs. A group like “TEMPO 1512/1516 2SM TSRA BKN020” means temporary conditions between the 15th at 12:00 and 16:00 UTC: 2 miles visibility, thunderstorms and rain, broken cloud at 2,000 feet.</p>
+<p>A TAF is not a guarantee. It is a forecast with uncertainty, and conditions can change faster than the update cycle. Use it to understand risk, not to decide that a flight will definitely be delayed.</p>
+
+<h2 id="why-passengers-should-care">Why passengers should care</h2>
+<p>Low cloud and visibility can reduce the arrival rate, which leads to spacing, holds and delays. Wind can change the active runway, which changes taxi routes and approach paths. Thunderstorms can close a corridor or force aircraft to deviate. Snow and ice can require deicing and runway treatment.</p>
+<p>The METAR at your departure airport is only part of the picture. The destination and the route matter too. A clear departure with a foggy destination can still produce a long wait. Read both ends if you are trying to understand a delay.</p>
+<p>For the operational side, read <a href="/blog/why-flights-are-delayed">why flights are delayed</a> and <a href="/blog/go-arounds-holds-diversions">what go-arounds and holds mean</a>. The <a href="/blog/airport-diagrams-explained">airport diagram guide</a> shows how a runway change affects the ground flow.</p>
+
+<h2 id="quick-questions">Quick questions</h2>
+<h3>What does 10SM mean?</h3>
+<p>Ten statute miles of visibility, which in a METAR usually means the visibility is at least that and may be greater.</p>
+<h3>Is a METAR current weather?</h3>
+<p>It is a recent observation, usually no more than an hour old. Check the timestamp; a METAR is not a live sensor feed.</p>
+<h3>Can a TAF tell me if my flight will be cancelled?</h3>
+<p>No. It describes expected weather, not airline decisions, aircraft availability, crew scheduling or airport capacity.</p>
+
+  </div>
+
+  <footer class="post-footer">
+    <p class="post-disclaimer"><b>Informational only.</b> Skyward is not affiliated with an airline, airport, ATC facility or aviation authority. Nothing here is for operational use; always follow official instructions and current data.</p>
+
+    <aside class="post-cta">
+      <div>
+        <p class="eyebrow">See it live</p>
+        <h2>Follow the traffic you just read about.</h2>
+        <p>Skyward gives you a live radar scope, airport diagrams, ATC audio and flight details in one local app.</p>
+      </div>
+      <a class="btn btn-primary" href="/#download">Download Skyward free</a>
+    </aside>
+
+    <section class="related" aria-labelledby="related-heading">
+      <div class="section-line">
+        <h2 id="related-heading">Keep reading</h2>
+        <a href="/blog">All articles →</a>
+      </div>
+      <div class="related-grid"><a class="related-card" href="/blog/why-flights-are-delayed"><span>Flight Tracking</span><b>Why Is My Flight Delayed? Ground Stops, Flow Control and Weather</b><small>997 words · Nov 15, 2026</small></a><a class="related-card" href="/blog/go-arounds-holds-diversions"><span>Airport Operations</span><b>Go-Arounds, Holds and Diversions: What Happens and Why</b><small>924 words · Nov 15, 2026</small></a><a class="related-card" href="/blog/plane-spotting-guide"><span>Airport Operations</span><b>How to Go Plane Spotting: Gear, Etiquette and Listening</b><small>1004 words · Nov 15, 2026</small></a></div>
+    </section>
+  </footer>
+</article>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <span class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5L21 16z"/></svg></span> Skyward</span>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="/blog">Blog</a>
+      <a href="/glossary">Glossary</a>
+      <a href="/about">About</a>
+      <a href="/data-sources">Data sources</a>
+      <a href="/faq">FAQ</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+    </nav>
+    <p class="footer-note">Free to use · personal, non-commercial</p>
+  </div>
+</footer>
+
+</body>
+</html>

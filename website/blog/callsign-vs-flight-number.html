@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Callsign vs. Flight Number: Why They Don't Match — Skyward</title>
+  <meta name="description" content="An airline flight number and an ATC callsign are not always the same. Here is why they differ and how to match the two when tracking a real flight." />
+  <meta name="robots" content="index,follow" />
+  <meta name="theme-color" content="#08090a" />
+  <link rel="canonical" href="https://skyward.landonringeisen.workers.dev/blog/callsign-vs-flight-number" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="/css/landing.css?v=37" rel="stylesheet" />
+  <link href="/css/blog.css?v=1" rel="stylesheet" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Skyward" />
+  <meta property="og:url" content="https://skyward.landonringeisen.workers.dev/blog/callsign-vs-flight-number" />
+  <meta property="og:title" content="Callsign vs. Flight Number: Why They Don&#x27;t Match — Skyward" />
+  <meta property="og:description" content="An airline flight number and an ATC callsign are not always the same. Here is why they differ and how to match the two when tracking a real flight." />
+  <meta property="og:image" content="https://skyward.landonringeisen.workers.dev/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Callsign vs. Flight Number: Why They Don&#x27;t Match — Skyward" />
+  <meta name="twitter:description" content="An airline flight number and an ATC callsign are not always the same. Here is why they differ and how to match the two when tracking a real flight." />
+  <meta name="twitter:image" content="https://skyward.landonringeisen.workers.dev/og-image.png" />
+  <meta property="article:published_time" content="2026-11-15" />
+  <meta property="article:modified_time" content="2026-11-15" />
+  <meta property="article:section" content="Flight Tracking" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Callsign vs. Flight Number: Why They Don't Match","description":"An airline flight number and an ATC callsign are not always the same. Here is why they differ and how to match the two when tracking a real flight.","datePublished":"2026-11-15","dateModified":"2026-11-15","author":{"@type":"Organization","name":"Skyward Editorial","url":"https://skyward.landonringeisen.workers.dev/about#editorial"},"publisher":{"@type":"Organization","name":"Skyward","logo":{"@type":"ImageObject","url":"https://skyward.landonringeisen.workers.dev/og-image.png"}},"mainEntityOfPage":"https://skyward.landonringeisen.workers.dev/blog/callsign-vs-flight-number","image":"https://skyward.landonringeisen.workers.dev/og-image.png","articleSection":"Flight Tracking","keywords":"callsign vs flight number, ICAO callsign, IATA flight number, aircraft callsign"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://skyward.landonringeisen.workers.dev/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://skyward.landonringeisen.workers.dev/blog"},{"@type":"ListItem","position":3,"name":"Flight Tracking","item":"https://skyward.landonringeisen.workers.dev/blog/category/flight-tracking"},{"@type":"ListItem","position":4,"name":"Callsign vs. Flight Number: Why They Don't Match","item":"https://skyward.landonringeisen.workers.dev/blog/callsign-vs-flight-number"}]}]}</script>
+</head>
+<body class="blog-page post-page">
+<a class="skip-link" href="#main-content">Skip to content</a>
+
+<header class="nav">
+  <a class="brand" href="/"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5L21 16z"/></svg></span> Skyward</a>
+  <nav class="nav-links" aria-label="Main">
+    <a href="/#features">Features</a>
+    <a href="/blog">Blog</a>
+    <a href="/glossary">Glossary</a>
+    <a href="/#faq">FAQ</a>
+  </nav>
+  <a class="btn btn-sm" href="/#download">Get Skyward</a>
+</header>
+
+<main id="main-content">
+<article class="post">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href="/">Home</a><span aria-hidden="true">/</span>
+    <a href="/blog">Blog</a><span aria-hidden="true">/</span>
+    <a href="/blog/category/flight-tracking">Flight Tracking</a>
+  </nav>
+
+  <header class="post-head">
+    <p class="eyebrow">Flight Tracking</p>
+    <h1>Callsign vs. Flight Number: Why They Don&#x27;t Match</h1>
+    <p class="post-dek">An airline flight number and an ATC callsign are not always the same. Here is why they differ and how to match the two when tracking a real flight.</p>
+    <div class="post-meta">
+      <span>By <a href="/about#editorial">Skyward Editorial</a></span>
+      <span aria-hidden="true">·</span>
+      <time datetime="2026-11-15">Nov 15, 2026</time>
+      <span aria-hidden="true">·</span>
+      <span>4 min read</span>
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="In this guide"><p>In this guide</p><ol><li><a href="#three-identities">Three identities</a></li><li><a href="#why-the-airline-uses-two-codes">Why the airline uses two codes</a></li><li><a href="#examples-of-the-pattern">Examples of the pattern</a></li><li><a href="#how-to-match-them">How to match them</a></li><li><a href="#why-the-mismatch-matters">Why the mismatch matters</a></li><li><a href="#when-there-is-no-callsign">When there is no callsign</a></li><li><a href="#keep-it-simple">Keep it simple</a></li><li><a href="#quick-questions">Quick questions</a></li></ol></nav>
+
+  <div class="post-body">
+<p>Your boarding pass says AS123. The aircraft may appear on a radar scope as ASA123. A radio call might sound like “Alaska 123.” These are not three different flights. They are three ways of identifying the same operation, and the differences matter when you try to match a ticket to a live aircraft.</p>
+<p>Airline scheduling, ATC flight planning and radio telephony use related but distinct identifiers. Once you know which one belongs where, tracking and listening become far less confusing.</p>
+
+<h2 id="three-identities">Three identities</h2>
+<p><b>The IATA flight number</b> is the customer-facing code: two letters or a letter and a number, followed by a flight number. AS123, BA178 and UA456 are examples. It is what appears on tickets, airport boards and most airline websites.</p>
+<p><b>The ICAO flight number</b> uses a three-letter airline code and the same or a related number. Alaska Airlines is ASA, British Airways is BAW, United is UAL and Delta is DAL. A flight plan might therefore show ASA123 or BAW178.</p>
+<p><b>The radio callsign</b> is what the crew says on frequency. It is often the airline's telephony name plus the flight number: “Alaska 123,” “Speedbird 178,” “United 456.” The spoken form is designed to be recognisable and short.</p>
+<p>The aircraft's ADS-B identity is usually the ICAO-style callsign, often limited to eight characters. That is why a tracker may show ASA123 while your ticket says AS123.</p>
+
+<h2 id="why-the-airline-uses-two-codes">Why the airline uses two codes</h2>
+<p>IATA codes are convenient for passengers and commercial systems. ICAO codes are used in international flight planning, ATC and many operational systems. The two registries are maintained separately, and an airline can change one without changing the other.</p>
+<p>Codeshares add another layer. A single aircraft may be sold as several different flight numbers by partner airlines. The operating carrier's ICAO callsign is what ATC sees, while each marketing carrier may use its own IATA number on tickets.</p>
+<p>Ferry flights, maintenance moves and repositioning legs can use a different identifier entirely. A flight number that works on Monday may not match the aircraft operating the same route on Tuesday.</p>
+
+<h2 id="examples-of-the-pattern">Examples of the pattern</h2>
+<table>
+  <tr><th>Airline</th><th>IATA</th><th>ICAO</th><th>Radio telephony</th></tr>
+  <tr><td>Alaska Airlines</td><td>AS</td><td>ASA</td><td>Alaska</td></tr>
+  <tr><td>British Airways</td><td>BA</td><td>BAW</td><td>Speedbird</td></tr>
+  <tr><td>Delta Air Lines</td><td>DL</td><td>DAL</td><td>Delta</td></tr>
+  <tr><td>United Airlines</td><td>UA</td><td>UAL</td><td>United</td></tr>
+</table>
+<p>The pattern is not universal. Some airlines use a telephony name that is not the brand name, and some flights use a registration or a special callsign. Cargo, military and general-aviation aircraft may not follow the airline pattern at all.</p>
+
+<h2 id="how-to-match-them">How to match them</h2>
+<p>Start with the operating carrier. If your ticket is a codeshare, look for “operated by” on the itinerary. Then convert the airline to its ICAO code and try both the ticket number and the ICAO callsign in a tracker. A good lookup service does this automatically, but it can still return the wrong rotation if the schedule is ambiguous.</p>
+<p>Check the route and aircraft type as well as the number. A result that shows a different origin, destination or aircraft type may belong to another leg. If the flight is airborne, compare the live position with the expected route. If it is on the ground, compare the airport and terminal area.</p>
+<p>On the radio, listen for the spoken telephony name plus the number. “Alaska 123” may be transmitted as “Alaska one twenty-three” or with grouped digits, depending on local phraseology. Do not expect the controller to say the ICAO code letter by letter.</p>
+
+<h2 id="why-the-mismatch-matters">Why the mismatch matters</h2>
+<p>If you search only the ticket number, the aircraft may be invisible because its ADS-B callsign is the ICAO form. If you search only the callsign, you may miss the airline's public status page. The best trackers try several candidates and then validate the route.</p>
+<p>ATC audio adds another check. The controller will use the callsign, not your ticket number. If you are listening for a flight at a busy airport, write down the callsign from the tracker and listen for that. The airport feed may also include the airline name in the controller's phrase, but the number is the reliable part.</p>
+
+<h2 id="when-there-is-no-callsign">When there is no callsign</h2>
+<p>Some aircraft broadcast only a registration, especially general aviation. Some military flights use a mission callsign that is not in a public directory. Some ADS-B messages have no callsign at all. In those cases, the registration, hex address, aircraft type and position become the identifying clues.</p>
+<p>A missing callsign does not mean the target is anonymous on radar. It means the public data is incomplete. The <a href="/blog/identify-aircraft-registration-type">aircraft identification guide</a> covers the other fields to check.</p>
+
+<h2 id="keep-it-simple">Keep it simple</h2>
+<p>For passenger tracking, start with the ticket number and let the tracker resolve the callsign. For ATC listening, use the callsign. For a photo or historical record, use the registration and ICAO hex address. Each identifier answers a different question.</p>
+<p>Read <a href="/blog/track-flight-by-flight-number">how to track a flight by number</a> for the practical lookup, and keep the <a href="/blog/atc-phraseology-terms">phraseology guide</a> nearby when you switch to the radio.</p>
+
+<h2 id="quick-questions">Quick questions</h2>
+<h3>Is a callsign always the airline name plus a number?</h3>
+<p>No. It can be a registration, a military mission name or another operator-specific identifier. Airline callsigns are just the most familiar pattern.</p>
+<h3>Why does my tracker show three letters instead of two?</h3>
+<p>It is probably showing the ICAO airline code or the ADS-B callsign rather than the IATA code on your ticket.</p>
+<h3>Can two flights have the same number?</h3>
+<p>Not on the same day within one airline, but different airlines and different dates can reuse numbers. Always check the route and date.</p>
+
+  </div>
+
+  <footer class="post-footer">
+    <p class="post-disclaimer"><b>Informational only.</b> Skyward is not affiliated with an airline, airport, ATC facility or aviation authority. Nothing here is for operational use; always follow official instructions and current data.</p>
+
+    <aside class="post-cta">
+      <div>
+        <p class="eyebrow">See it live</p>
+        <h2>Follow the traffic you just read about.</h2>
+        <p>Skyward gives you a live radar scope, airport diagrams, ATC audio and flight details in one local app.</p>
+      </div>
+      <a class="btn btn-primary" href="/#download">Download Skyward free</a>
+    </aside>
+
+    <section class="related" aria-labelledby="related-heading">
+      <div class="section-line">
+        <h2 id="related-heading">Keep reading</h2>
+        <a href="/blog">All articles →</a>
+      </div>
+      <div class="related-grid"><a class="related-card" href="/blog/track-flight-by-flight-number"><span>Flight Tracking</span><b>How to Track Any Flight by Flight Number</b><small>949 words · Nov 15, 2026</small></a><a class="related-card" href="/blog/how-ads-b-works"><span>Flight Tracking</span><b>ADS-B Explained: How Live Flight Tracking Works</b><small>897 words · Nov 15, 2026</small></a><a class="related-card" href="/blog/identify-aircraft-registration-type"><span>Flight Tracking</span><b>How to Identify an Aircraft: Registration, Type and Operator</b><small>973 words · Nov 15, 2026</small></a></div>
+    </section>
+  </footer>
+</article>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <span class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5L21 16z"/></svg></span> Skyward</span>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="/blog">Blog</a>
+      <a href="/glossary">Glossary</a>
+      <a href="/about">About</a>
+      <a href="/data-sources">Data sources</a>
+      <a href="/faq">FAQ</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+    </nav>
+    <p class="footer-note">Free to use · personal, non-commercial</p>
+  </div>
+</footer>
+
+</body>
+</html>

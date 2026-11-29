@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1170" height="2532" viewBox="0 0 1170 2532">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="43%" r="62%">
+      <stop offset="0" stop-color="#0d2a1d"/>
+      <stop offset="0.55" stop-color="#071410"/>
+      <stop offset="1" stop-color="#04080b"/>
+    </radialGradient>
+    <linearGradient id="icon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8af5bd"/>
+      <stop offset="1" stop-color="#35d98c"/>
+    </linearGradient>
+  </defs>
+  <rect width="1170" height="2532" fill="url(#bg)"/>
+  <circle cx="585" cy="1075" r="300" fill="none" stroke="#2ee08a" stroke-opacity="0.10" stroke-width="2"/>
+  <circle cx="585" cy="1075" r="215" fill="none" stroke="#2ee08a" stroke-opacity="0.16" stroke-width="2"/>
+  <rect x="475" y="965" width="220" height="220" rx="54" fill="url(#icon)"/>
+  <path d="M585 1008l80 138H505z" fill="#04150d"/>
+  <text x="585" y="1320" text-anchor="middle" fill="#f3f8f4" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="82" font-weight="700" letter-spacing="20">SKYWARD</text>
+  <text x="585" y="1388" text-anchor="middle" fill="#64e6a3" font-family="Menlo, monospace" font-size="27" letter-spacing="12">LIVE ATC RADAR</text>
+</svg>

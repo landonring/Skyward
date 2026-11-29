@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy — Skyward</title>
+  <meta name="description" content="Skyward runs locally and has no account or analytics. Learn what stays on your machine, what third-party services the app and website contact." />
+  <meta name="robots" content="index,follow" />
+  <meta name="theme-color" content="#08090a" />
+  <link rel="canonical" href="https://skyward.landonringeisen.workers.dev/privacy" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="/css/landing.css?v=37" rel="stylesheet" />
+  <link href="/css/blog.css?v=1" rel="stylesheet" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Skyward" />
+  <meta property="og:url" content="https://skyward.landonringeisen.workers.dev/privacy" />
+  <meta property="og:title" content="Privacy — Skyward" />
+  <meta property="og:description" content="Skyward runs locally and has no account or analytics. Learn what stays on your machine, what third-party services the app and website contact." />
+  <meta property="og:image" content="https://skyward.landonringeisen.workers.dev/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Privacy — Skyward" />
+  <meta name="twitter:description" content="Skyward runs locally and has no account or analytics. Learn what stays on your machine, what third-party services the app and website contact." />
+  <meta name="twitter:image" content="https://skyward.landonringeisen.workers.dev/og-image.png" />
+  
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Privacy","url":"https://skyward.landonringeisen.workers.dev/privacy","description":"Skyward runs locally and has no account or analytics. Learn what stays on your machine, what third-party services the app and website contact."},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://skyward.landonringeisen.workers.dev/"},{"@type":"ListItem","position":2,"name":"Privacy","item":"https://skyward.landonringeisen.workers.dev/privacy"}]}]}</script>
+</head>
+<body class="content-page-wrap">
+<a class="skip-link" href="#main-content">Skip to content</a>
+
+<header class="nav">
+  <a class="brand" href="/"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5L21 16z"/></svg></span> Skyward</a>
+  <nav class="nav-links" aria-label="Main">
+    <a href="/#features">Features</a>
+    <a href="/blog">Blog</a>
+    <a href="/glossary">Glossary</a>
+    <a href="/#faq">FAQ</a>
+  </nav>
+  <a class="btn btn-sm" href="/#download">Get Skyward</a>
+</header>
+
+<main id="main-content">
+<article class="content-page">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href="/">Home</a><span aria-hidden="true">/</span>
+    <span aria-current="page">Privacy</span>
+  </nav>
+  <header class="content-head">
+    <p class="eyebrow">Local-first</p>
+    <h1>Privacy</h1>
+    <p class="page-dek">Skyward runs locally and has no account or analytics. Learn what stays on your machine, what third-party services the app and website contact.</p>
+  </header>
+  <div class="post-body">
+<p class="note"><b>The short version:</b> Skyward has no account system, no advertising profile and no analytics pipeline. The desktop app is designed to run on your machine and keep its working data there.</p>
+
+<h2 id="the-desktop-app">The desktop app</h2>
+<p>The Mac and Windows launchers create a local Python environment and run the Skyward server on your computer. Settings, cached airport and traffic data, playback history and logs are stored in the app's local data folder. You can remove that folder to clear the app's local state.</p>
+<p>Your location is used to center the radar and find nearby traffic. It is requested by the browser and used locally; Skyward does not send it to a Skyward account service. You can deny the location prompt and search for an airport or move the map manually.</p>
+
+<h2 id="network-requests-the-app-makes">Network requests the app makes</h2>
+<p>To show live information, the local server contacts third-party data sources. These can include ADS-B networks, OurAirports, OpenStreetMap/Overpass, AviationWeather.gov, FAA public feeds, LiveATC and aircraft-enrichment or photo services. Those requests necessarily reveal your IP address to the service you contact, subject to that service's privacy policy.</p>
+<p>ATC audio is proxied through the local server. The browser connects to the local proxy; the proxy connects to LiveATC. Transcript processing is local when local Whisper is configured; optional AI explanations send only the text you choose to the provider whose key you configured.</p>
+
+<h2 id="optional-ai-keys">Optional AI keys</h2>
+<p>AI features are optional. If you add a provider key, it is stored in your browser's local storage for this app and sent to the provider only when you invoke an AI feature. Do not use a shared or production key in a browser you do not control. A local Ollama model keeps the request on your machine.</p>
+
+<h2 id="the-public-website">The public website</h2>
+<p>The public marketing site is static HTML, CSS and downloadable files. It does not include a login, comments, newsletter signup or site analytics. Server logs at the hosting provider may record standard request information such as IP address, user agent and requested URL for security and operations.</p>
+<p>The site loads Google Fonts and may load a map style or image from a third-party CDN where a page includes a map or remote image. Those requests are governed by the relevant provider's policy. The blog itself does not set advertising or tracking cookies.</p>
+
+<h2 id="downloads-and-updates">Downloads and updates</h2>
+<p>Downloading an app package is a normal HTTPS request to the Skyward site. The app checks a version file to tell you when a newer release exists; that request contains no account identity or location.</p>
+
+<h2 id="children-and-sensitive-data">Children and sensitive data</h2>
+<p>Skyward is a general-audience aviation tool. Do not enter sensitive personal information into optional AI prompts, issue reports or public posts. Issue reports should contain enough technical detail to reproduce the problem, not personal data.</p>
+
+<h2 id="your-choices">Your choices</h2>
+<ul>
+  <li>Run the app without optional AI features.</li>
+  <li>Deny browser location and search for airports manually.</li>
+  <li>Clear the app's local data folder or browser storage to remove local settings.</li>
+  <li>Use a local model or a provider you trust for optional AI features.</li>
+</ul>
+<p>Questions about this page can be raised through the project's issue channel. See <a href="/terms">Terms of Use</a> and <a href="/data-sources">Data Sources</a>.</p>
+
+  </div>
+</article>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <span class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5L21 16z"/></svg></span> Skyward</span>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="/blog">Blog</a>
+      <a href="/glossary">Glossary</a>
+      <a href="/about">About</a>
+      <a href="/data-sources">Data sources</a>
+      <a href="/faq">FAQ</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+    </nav>
+    <p class="footer-note">Free to use · personal, non-commercial</p>
+  </div>
+</footer>
+
+</body>
+</html>

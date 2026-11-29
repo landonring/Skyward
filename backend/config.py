@@ -42,18 +42,36 @@ OPENSKY_CLIENT_ID = _get("OPENSKY_CLIENT_ID", "").strip()
 OPENSKY_CLIENT_SECRET = _get("OPENSKY_CLIENT_SECRET", "").strip()
 IS_AUTHENTICATED = bool(OPENSKY_CLIENT_ID and OPENSKY_CLIENT_SECRET)
 
+# ---- Map basemaps (optional) ---------------------------------------------
+# Public "pk.*" Mapbox token for the vector basemaps. It is public by design
+# (the browser needs it) and is handed to the page at /config.js, so it can
+# live in .env instead of being committed to the frontend sources. Restrict the
+# token by URL in the Mapbox dashboard. Empty = free OpenFreeMap styles only.
+MAPBOX_TOKEN = _get("MAPBOX_TOKEN", "").strip()
+
 # ---- Polling / rate limiting ---------------------------------------------
-# Minimum seconds between live OpenSky /states calls. Anonymous accounts get
-# only ~400 credits/day, so we poll conservatively unless authenticated.
-_DEFAULT_INTERVAL = 15 if IS_AUTHENTICATED else 60
+# Client-facing refresh cadence. The app promises a visible traffic update at
+# least every ten seconds; the worldwide feed is still paced by its own
+# upstream budget below (OpenSky credits / free-network allowance).
+_DEFAULT_INTERVAL = 10
 POLL_INTERVAL = _get_int("POLL_INTERVAL", _DEFAULT_INTERVAL)
 
-# For public deployments: prefer the free, key-less ADS-B networks so a shared
-# OpenSky key isn't exhausted by many users. Falls back to OpenSky if they fail.
-PREFER_FREE_SOURCES = _get("PREFER_FREE_SOURCES", "").lower() in ("1", "true", "yes")
+# Prefer the free, key-less ADS-B networks (adsb.lol / airplanes.live / adsb.fi)
+# so the OpenSky credit budget lasts — and so viewport refreshes can stay fast.
+# Set PREFER_FREE_SOURCES=0 in .env to put OpenSky first again.
+PREFER_FREE_SOURCES = _get("PREFER_FREE_SOURCES", "1").lower() in ("1", "true", "yes")
 
 # How often to refresh the global "planes in the sky" total (expensive: 4 credits).
 GLOBAL_INTERVAL = _get_int("GLOBAL_INTERVAL", 900 if not IS_AUTHENTICATED else 300)
+
+# Worldwide traffic snapshot for the globe's zoomed-out view. One upstream call
+# covers the whole planet (4 OpenSky credits), so it refreshes on its own slow
+# clock rather than with the viewport.
+WORLD_INTERVAL = _get_int("WORLD_INTERVAL", 300 if IS_AUTHENTICATED else 600)
+
+# Free community ADS-B networks cost nothing per request, so a viewport fed by
+# them can refresh much sooner than an OpenSky-backed one.
+FREE_SOURCE_INTERVAL = _get_int("FREE_SOURCE_INTERVAL", 10)
 
 # ---- Home location (optional; browser geolocation overrides this) ---------
 HOME_LAT = _get_float("HOME_LAT", None)
@@ -94,9 +112,11 @@ OURAIRPORTS_RUNWAYS = "https://davidmegginson.github.io/ourairports-data/runways
 
 # Overpass API (OSM) — detailed airport ground geometry. Mirrors, tried in order.
 OVERPASS_HOSTS = [
-    "https://overpass.kumi.systems/api/interpreter",
+    # The main instance answers big airport queries (30s+); the mirrors are
+    # kept as fallbacks because their timeouts and queues vary by the hour.
     "https://overpass-api.de/api/interpreter",
-    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    "https://z.overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
 ]
 
 CACHE_DIR = ROOT / "backend" / "cache"
@@ -110,11 +130,18 @@ OLLAMA_HOST = _get("OLLAMA_HOST", _default_ollama_host)
 _default_ollama_model = "gpt-oss:20b" if OLLAMA_API_KEY else "llama3.1:8b"
 OLLAMA_MODEL = _get("OLLAMA_MODEL", _default_ollama_model)
 OLLAMA_HEADERS = {"Authorization": "Bearer %s" % OLLAMA_API_KEY} if OLLAMA_API_KEY else {}
+# ---- AI provider (any of them) -------------------------------------------
+# AI_PROVIDER: openai | anthropic | google | groq | openrouter | mistral |
+#              deepseek | xai | together | lmstudio | ollama | auto
+# Left empty, the provider is guessed from the key: sk-ant- → Anthropic,
+# AIza → Google, gsk_ → Groq, sk-or- → OpenRouter, sk- → OpenAI, none → Ollama.
+# AI_BASE_URL points at any OpenAI-compatible endpoint of your own.
+AI_PROVIDER = _get("AI_PROVIDER", "").strip()
+AI_API_KEY = _get("AI_API_KEY", _get("OPENAI_API_KEY", "")).strip()
+AI_MODEL = _get("AI_MODEL", "").strip()
+AI_BASE_URL = _get("AI_BASE_URL", "").strip()
+
 WHISPER_MODEL = _get("WHISPER_MODEL", "base.en")      # tiny.en/base.en/small.en
 TRANSCRIBE_WINDOW_SEC = _get_int("TRANSCRIBE_WINDOW_SEC", 10)
-
-# ---- Admin center (owner-only) ---------------------------------------------
-# Set this in .env to enable /admin. Left blank, admin login is disabled.
-ADMIN_PASSWORD = _get("ADMIN_PASSWORD", "").strip()
 
 USER_AGENT = "LocalATC-CommandCenter/1.0 (personal use)"

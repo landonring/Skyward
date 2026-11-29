@@ -1,502 +1,1068 @@
-/* airportview.js — green ATC-chart ground diagram from OSM aeroway geometry,
-   with live on-ground traffic overlaid. */
+/* airportview.js — airport directory + full airport operations dashboard.
+   The old circular scope is gone. Live movements are classified in the browser
+   from the all-aircraft feed; OSM gates provide an inferred stand assignment;
+   weather and FAA status come from the small backend dashboard endpoint. */
 window.App = window.App || {};
 
 App.airportview = (function () {
-  let canvas, ctx, dpr = 1;
-  let active = false, raf = null;
-  let layout = null, airport = null;
-  let proj = null;              // projection params
-  let staticCanvas = null;      // cached diagram
-  let currentIdent = null;
-  let view = { zoom: 1, tx: 0, ty: 0 };
-  let dragging = false, lastX = 0, lastY = 0, moved = false;
-  let runwayIndex = [];    // [{idents:["13R","31L"], ptsBase:[[x,y],...]}] for runway-mention flash
-  const flashing = new Map();   // idents-key -> expiry ms
-  let acBlips = [];        // [{icao, x, y}] this frame's traffic, for click hit-testing
+  const HUB_US = [
+    { icao: "KATL", iata: "ATL", name: "Atlanta Hartsfield-Jackson", city: "Atlanta" },
+    { icao: "KLAX", iata: "LAX", name: "Los Angeles Intl", city: "Los Angeles" },
+    { icao: "KORD", iata: "ORD", name: "Chicago O'Hare", city: "Chicago" },
+    { icao: "KDFW", iata: "DFW", name: "Dallas/Fort Worth", city: "Dallas" },
+    { icao: "KDEN", iata: "DEN", name: "Denver Intl", city: "Denver" },
+    { icao: "KJFK", iata: "JFK", name: "New York JFK", city: "New York" },
+    { icao: "KSFO", iata: "SFO", name: "San Francisco Intl", city: "San Francisco" },
+    { icao: "KSEA", iata: "SEA", name: "Seattle-Tacoma", city: "Seattle" },
+    { icao: "KMIA", iata: "MIA", name: "Miami Intl", city: "Miami" },
+    { icao: "KBOS", iata: "BOS", name: "Boston Logan", city: "Boston" },
+    { icao: "KEWR", iata: "EWR", name: "Newark Liberty", city: "Newark" },
+    { icao: "KPHX", iata: "PHX", name: "Phoenix Sky Harbor", city: "Phoenix" },
+  ];
+  const HUB_WORLD = [
+    { icao: "EGLL", iata: "LHR", name: "London Heathrow", city: "London" },
+    { icao: "LFPG", iata: "CDG", name: "Paris Charles de Gaulle", city: "Paris" },
+    { icao: "EHAM", iata: "AMS", name: "Amsterdam Schiphol", city: "Amsterdam" },
+    { icao: "EDDF", iata: "FRA", name: "Frankfurt", city: "Frankfurt" },
+    { icao: "LTFM", iata: "IST", name: "Istanbul", city: "Istanbul" },
+    { icao: "OMDB", iata: "DXB", name: "Dubai Intl", city: "Dubai" },
+    { icao: "RJTT", iata: "HND", name: "Tokyo Haneda", city: "Tokyo" },
+    { icao: "VHHH", iata: "HKG", name: "Hong Kong Intl", city: "Hong Kong" },
+    { icao: "WSSS", iata: "SIN", name: "Singapore Changi", city: "Singapore" },
+    { icao: "YSSY", iata: "SYD", name: "Sydney Kingsford Smith", city: "Sydney" },
+    { icao: "CYYZ", iata: "YYZ", name: "Toronto Pearson", city: "Toronto" },
+    { icao: "SBGR", iata: "GRU", name: "São Paulo Guarulhos", city: "São Paulo" },
+  ];
 
-  const US = [
-    { icao: "KATL", iata: "ATL", name: "Atlanta Hartsfield-Jackson", city: "Atlanta", flag: "🇺🇸" },
-    { icao: "KLAX", iata: "LAX", name: "Los Angeles Intl", city: "Los Angeles", flag: "🇺🇸" },
-    { icao: "KORD", iata: "ORD", name: "Chicago O'Hare", city: "Chicago", flag: "🇺🇸" },
-    { icao: "KDFW", iata: "DFW", name: "Dallas/Fort Worth", city: "Dallas", flag: "🇺🇸" },
-    { icao: "KDEN", iata: "DEN", name: "Denver Intl", city: "Denver", flag: "🇺🇸" },
-    { icao: "KJFK", iata: "JFK", name: "New York JFK", city: "New York", flag: "🇺🇸" },
-    { icao: "KSFO", iata: "SFO", name: "San Francisco Intl", city: "San Francisco", flag: "🇺🇸" },
-    { icao: "KLAS", iata: "LAS", name: "Las Vegas Harry Reid", city: "Las Vegas", flag: "🇺🇸" },
-    { icao: "KSEA", iata: "SEA", name: "Seattle-Tacoma", city: "Seattle", flag: "🇺🇸" },
-    { icao: "KMIA", iata: "MIA", name: "Miami Intl", city: "Miami", flag: "🇺🇸" },
-    { icao: "KMCO", iata: "MCO", name: "Orlando Intl", city: "Orlando", flag: "🇺🇸" },
-    { icao: "KCLT", iata: "CLT", name: "Charlotte Douglas", city: "Charlotte", flag: "🇺🇸" },
-    { icao: "KEWR", iata: "EWR", name: "Newark Liberty", city: "Newark", flag: "🇺🇸" },
-    { icao: "KPHX", iata: "PHX", name: "Phoenix Sky Harbor", city: "Phoenix", flag: "🇺🇸" },
-    { icao: "KIAH", iata: "IAH", name: "Houston Bush", city: "Houston", flag: "🇺🇸" },
-    { icao: "KBOS", iata: "BOS", name: "Boston Logan", city: "Boston", flag: "🇺🇸" },
-  ];
-  const WORLD = [
-    { icao: "EGLL", iata: "LHR", name: "London Heathrow", city: "London", flag: "🇬🇧" },
-    { icao: "LFPG", iata: "CDG", name: "Paris Charles de Gaulle", city: "Paris", flag: "🇫🇷" },
-    { icao: "EHAM", iata: "AMS", name: "Amsterdam Schiphol", city: "Amsterdam", flag: "🇳🇱" },
-    { icao: "EDDF", iata: "FRA", name: "Frankfurt", city: "Frankfurt", flag: "🇩🇪" },
-    { icao: "LEMD", iata: "MAD", name: "Madrid Barajas", city: "Madrid", flag: "🇪🇸" },
-    { icao: "LTFM", iata: "IST", name: "Istanbul", city: "Istanbul", flag: "🇹🇷" },
-    { icao: "OMDB", iata: "DXB", name: "Dubai Intl", city: "Dubai", flag: "🇦🇪" },
-    { icao: "RJTT", iata: "HND", name: "Tokyo Haneda", city: "Tokyo", flag: "🇯🇵" },
-    { icao: "VHHH", iata: "HKG", name: "Hong Kong Intl", city: "Hong Kong", flag: "🇭🇰" },
-    { icao: "WSSS", iata: "SIN", name: "Singapore Changi", city: "Singapore", flag: "🇸🇬" },
-    { icao: "YSSY", iata: "SYD", name: "Sydney Kingsford Smith", city: "Sydney", flag: "🇦🇺" },
-    { icao: "CYYZ", iata: "YYZ", name: "Toronto Pearson", city: "Toronto", flag: "🇨🇦" },
-  ];
+  const APPROACH_NM = 30;
+  const DEPARTURE_NM = 12;
+  const GROUND_NM = 4.5;
+  const GATE_NM = 0.12;              // ~220 m from an OSM stand
+  const TAXI_KT = 1.5;
+  const RUNWAY_KT = 30;
+  const META_REFRESH_MS = 60 * 1000;
+  const CLOCK_REFRESH_MS = 5 * 1000;
+
+  let active = false;
+  let currentIdent = null;
+  let airport = null;
+  let layout = null;
+  let gates = [];
+  let layoutLoading = false;
+  let layoutError = null;
+  let ops = null;
+  let dash = null;
+  let opsByIcao = new Map();
+  let opsByCallsign = new Map();
+  let stats = {};
+  let board = emptyBoard();
+  let gateFilter = "ALL";
+  let gateQuery = "";
+  let loadSeq = 0;
+  let loadCtrl = null;
+  let metaCtrl = null;
+  let clockTimer = null;
+  let moreAirports = null;
+  let chatIdent = null;
+  let lastBoardAt = 0;
+
+  let el = {};
+
+  function emptyBoard() {
+    return {
+      inbound: [], taxiing: [], departing: [], atGate: [], parked: [],
+      ground: [], occupants: new Map(),
+    };
+  }
+
+  function $(id) { return document.getElementById(id); }
 
   function init() {
-    canvas = document.getElementById("airportCanvas");
-    ctx = canvas.getContext("2d");
-    window.addEventListener("resize", () => { if (active && layout) { buildStatic(); resetView(); } });
+    el = {
+      directory: $("airportDirectory"),
+      dash: $("airportDash"),
+      quick: $("aptQuick"),
+      loading: $("aptDashLoading"),
+      error: $("aptDashError"),
+      errorText: $("aptDashErrorText"),
+      content: $("aptDashContent"),
+      retry: $("aptRetry"),
+      refresh: $("aptRefresh"),
+      ident: $("aptIdent"),
+      iata: $("aptIata"),
+      name: $("aptName"),
+      meta: $("aptMeta"),
+      liveText: $("aptLiveText"),
+      updated: $("aptUpdated"),
+      metrics: $("aptMetrics"),
+      traffic: $("aptTraffic"),
+      trafficSub: $("aptTrafficSub"),
+      gateFilters: $("aptGateFilters"),
+      gateSearch: $("aptGateSearch"),
+      gates: $("aptGates"),
+      gateSub: $("aptGateSub"),
+      weather: $("aptWeather"),
+      wxSub: $("aptWxSub"),
+      delays: $("aptDelays"),
+      delaySub: $("aptDelaySub"),
+      info: $("aptInfo"),
+      feeds: $("aptFeeds"),
+      chat: $("aptChat"),
+      footerUpdated: $("aptFooterUpdated"),
+      source: $("aptSource"),
+    };
+    if (!el.dash) return;
+
     renderLanding();
 
-    // zoom (wheel, toward cursor) + pan (drag)
-    canvas.addEventListener("wheel", onWheel, { passive: false });
-    canvas.addEventListener("mousedown", e => { dragging = true; moved = false; lastX = e.clientX; lastY = e.clientY; canvas.style.cursor = "grabbing"; });
-    window.addEventListener("mousemove", e => {
-      if (!dragging) return;
-      view.tx += (e.clientX - lastX) * dpr; view.ty += (e.clientY - lastY) * dpr;
-      lastX = e.clientX; lastY = e.clientY; moved = true; clampView();
+    if (el.refresh) el.refresh.addEventListener("click", () => {
+      if (!currentIdent) return;
+      if (App.data && App.data.poll) App.data.poll();
+      loadMeta(loadSeq, currentIdent);
+      renderStatus();
     });
-    window.addEventListener("mouseup", () => { dragging = false; canvas.style.cursor = "grab"; });
-    canvas.addEventListener("click", onCanvasClick);
-    canvas.style.cursor = "grab";
-
-    App.data.onUpdate(kind => { if (active && kind === "select") renderAcPanel(); });
-
-    initRotateHint();
-  }
-
-  function onCanvasClick(e) {
-    if (moved || !layout) return;   // ignore the click that ends a drag
-    const rect = canvas.getBoundingClientRect();
-    const px = (e.clientX - rect.left) * dpr, py = (e.clientY - rect.top) * dpr;
-    let best = null, bestD = 20 * dpr;
-    for (const b of acBlips) {
-      const d = Math.hypot(b.x - px, b.y - py);
-      if (d < bestD) { bestD = d; best = b; }
-    }
-    if (best) App.data.select(best.icao); else App.data.clearSelection();
-  }
-
-  function renderAcPanel() {
-    const panelEl = document.getElementById("aptAcPanel");
-    const icao = App.data.selected;
-    const a = icao ? App.data.byIcao.get(icao) : null;
-    if (!a) { panelEl.classList.add("hidden"); panelEl.innerHTML = ""; return; }
-    const alt = a.geo_altitude != null ? a.geo_altitude : a.baro_altitude;
-    const spd = a.velocity != null ? Math.round(a.velocity * 1.94384) : null;
-    panelEl.classList.toggle("em", !!a.emergency);
-    panelEl.classList.remove("hidden");
-    panelEl.innerHTML = `
-      <div class="apt-ac-head">
-        <span class="apt-ac-cs">${(a.callsign || a.icao24).trim()}</span>
-        <button class="apt-ac-close" id="aptAcClose">×</button>
-      </div>
-      <table class="apt-ac-table">
-        <tr><td>STATUS</td><td>${a.on_ground ? "ON GROUND" : "AIRBORNE"}</td></tr>
-        <tr><td>ALT</td><td>${alt != null ? Math.round(alt * 3.28084).toLocaleString() + " ft" : "—"}</td></tr>
-        <tr><td>SPD</td><td>${spd != null ? spd + " kt" : "—"}</td></tr>
-        <tr><td>HDG</td><td>${a.true_track != null ? Math.round(a.true_track) + "°" : "—"}</td></tr>
-        <tr><td>SQUAWK</td><td>${a.squawk || "—"}</td></tr>
-      </table>`;
-    document.getElementById("aptAcClose").addEventListener("click", () => App.data.clearSelection());
-  }
-
-  /* ---- nudge phones in portrait to rotate for the ground chart ---- */
-  function isPortraitPhone() {
-    return window.matchMedia("(max-width: 640px) and (orientation: portrait)").matches;
-  }
-  function initRotateHint() {
-    const hint = document.getElementById("rotateHint");
-    if (!hint) return;
-    const dismiss = document.getElementById("rotateHintDismiss");
-    const hide = () => hint.classList.add("hidden");
-    dismiss.addEventListener("click", () => {
-      hide();
-      try { sessionStorage.setItem("skyward_rotate_dismissed", "1"); } catch (e) {}
+    if (el.retry) el.retry.addEventListener("click", () => {
+      if (currentIdent) load(currentIdent);
     });
-    const recheck = () => { if (!isPortraitPhone()) hide(); };
-    window.addEventListener("resize", recheck);
-    window.addEventListener("orientationchange", recheck);
-  }
-  function maybeShowRotateHint() {
-    const hint = document.getElementById("rotateHint");
-    if (!hint || !isPortraitPhone()) return;
-    let dismissed = false;
-    try { dismissed = sessionStorage.getItem("skyward_rotate_dismissed") === "1"; } catch (e) {}
-    if (!dismissed) hint.classList.remove("hidden");
+    if (el.gateSearch) el.gateSearch.addEventListener("input", () => {
+      gateQuery = el.gateSearch.value.trim().toLowerCase();
+      renderGates();
+    });
+    if (el.gateFilters) el.gateFilters.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-gate-group]");
+      if (!btn) return;
+      gateFilter = btn.dataset.gateGroup;
+      renderGateFilters();
+      renderGates();
+    });
+    if (el.feeds) el.feeds.addEventListener("click", (e) => {
+      const btn = e.target.closest(".feed-btn");
+      if (!btn || !airport) return;
+      App.audio.play(btn.dataset.id, btn.dataset.label, airport.ident);
+    });
+
+    App.data.onUpdate(kind => {
+      if (!active || !currentIdent) return;
+      if (kind === "aircraft") {
+        lastBoardAt = Date.now();
+        updateLive();
+      } else if (kind === "status") {
+        renderStatus();
+      }
+    });
+
+    clockTimer = setInterval(() => {
+      if (active && currentIdent) renderStatus();
+    }, CLOCK_REFRESH_MS);
   }
 
-  function onWheel(e) {
-    if (!layout) return;
-    e.preventDefault();
-    const rect = canvas.getBoundingClientRect();
-    const mx = (e.clientX - rect.left) * dpr, my = (e.clientY - rect.top) * dpr;
-    const factor = Math.exp(-e.deltaY * 0.0018);
-    const nz = Math.min(14, Math.max(1, view.zoom * factor));
-    const k = nz / view.zoom;
-    view.tx = mx - (mx - view.tx) * k;
-    view.ty = my - (my - view.ty) * k;
-    view.zoom = nz; clampView();
+  /* ===================== directory ===================== */
+  function aptCard(a) {
+    return `<button class="apt-card" data-icao="${App.escAttr(a.icao)}">
+      <div class="ac-top"><span class="ac-icao">${App.esc(a.icao)}</span><span class="ac-iata">${App.esc(a.iata)}</span></div>
+      <div class="ac-name">${App.esc(a.name)}</div>
+      <div class="ac-city">${App.esc(a.city)}</div></button>`;
   }
 
-  function resetView() { view = { zoom: 1, tx: 0, ty: 0 }; clampView(); }
+  function wireCards(host) {
+    host.querySelectorAll(".apt-card:not(.live-cam-card)").forEach(b =>
+      b.addEventListener("click", () => App.router.go("/airport/" + encodeURIComponent(b.dataset.icao))));
+  }
 
   function renderLanding() {
-    const card = a => `<button class="apt-card" data-icao="${a.icao}">
-      <div class="ac-top"><span class="ac-icao">${a.icao}</span><span class="ac-iata">${a.iata}</span></div>
-      <div class="ac-name">${a.name}</div>
-      <div class="ac-city">${a.flag} ${a.city}</div></button>`;
-    const el = document.getElementById("airportEmpty");
-    el.innerHTML = `
-      <div class="apt-landing">
-        <div class="apt-lead">
-          <div class="apt-empty-icon">⌖</div>
-          <h2>EXPLORE ANY AIRPORT</h2>
-          <p>Search 85,000+ airports above, or jump into a major hub below —
-             live ground traffic, ATC audio &amp; AI transcript.</p>
+    if (!el.quick) return;
+    el.quick.innerHTML = `
+      <section id="aptLiveCamSection" class="apt-live-cams">
+        <h3 class="apt-sec">Live airport webcams <span class="apt-count" id="aptLiveCamCount">—</span></h3>
+        <div id="aptLiveCams" class="apt-cards live-cam-cards">
+          <div class="apt-live-loading">Scanning airports with a live camera…</div>
         </div>
-        <h3 class="apt-sec">◆ BUSIEST — UNITED STATES</h3>
-        <div class="apt-cards">${US.map(card).join("")}</div>
-        <h3 class="apt-sec">◆ BUSIEST — WORLD</h3>
-        <div class="apt-cards">${WORLD.map(card).join("")}</div>
-      </div>`;
-    el.querySelectorAll(".apt-card").forEach(b =>
-      b.addEventListener("click", () => App.router.go("/airport/" + b.dataset.icao)));
+      </section>
+      <h3 class="apt-sec">Busiest — United States</h3>
+      <div class="apt-cards">${HUB_US.map(aptCard).join("")}</div>
+      <h3 class="apt-sec">Busiest — World</h3>
+      <div class="apt-cards">${HUB_WORLD.map(aptCard).join("")}</div>
+      <div id="aptMore"></div>`;
+    wireCards(el.quick);
+    loadLiveCameras();
+    loadMoreAirports();
   }
 
-  function clampView() {
-    if (!staticCanvas) return;
-    const sw = staticCanvas.width * view.zoom, sh = staticCanvas.height * view.zoom;
-    const w = canvas.width, h = canvas.height;
-    view.tx = sw <= w ? (w - sw) / 2 : Math.min(0, Math.max(w - sw, view.tx));
-    view.ty = sh <= h ? (h - sh) / 2 : Math.min(0, Math.max(h - sh, view.ty));
+  /* Only curated live video belongs in this section. Still weathercams stay
+     out of it: “live webcam” means you can watch aircraft move. */
+  function liveCamCard(cams) {
+    const cam = cams[0];
+    const liveLabel = cams.length > 1 ? `${cams.length} LIVE` : "LIVE";
+    const airportName = cam.airport_name || cam.ident;
+    const lat = cam.lat == null ? "" : cam.lat;
+    const lon = cam.lon == null ? "" : cam.lon;
+    return `<button type="button" class="apt-card live-cam-card"
+      data-ident="${App.escAttr(cam.ident)}" data-camera="${App.escAttr(cam.id)}"
+      data-lat="${App.escAttr(lat)}" data-lon="${App.escAttr(lon)}"
+      aria-label="Watch live camera at ${App.escAttr(airportName)}">
+      <div class="ac-top"><span class="ac-icao">${App.esc(cam.ident)}</span>
+        <span class="live-cam-pill"><i aria-hidden="true"></i>${App.esc(liveLabel)}</span></div>
+      <div class="ac-name">${App.esc(airportName)}</div>
+      <div class="live-cam-desc">${App.esc(cam.name || "Live airport camera")}</div>
+      <div class="live-cam-foot"><span>${App.esc(cam.provider || "Airport camera")}</span><b>WATCH LIVE →</b></div>
+    </button>`;
   }
 
+  function wireLiveCamCards(host) {
+    host.querySelectorAll(".live-cam-card").forEach(btn =>
+      btn.addEventListener("click", () => openLiveCamera(btn)));
+  }
+
+  function openLiveCamera(btn) {
+    const ident = btn.dataset.ident;
+    if (!ident) return;
+    const lat = Number(btn.dataset.lat), lon = Number(btn.dataset.lon);
+    App.router.go("/radar");
+    if (App.radar && App.radar.focusAirport) {
+      App.radar.focusAirport({
+        ident,
+        lat: Number.isFinite(lat) ? lat : null,
+        lon: Number.isFinite(lon) ? lon : null,
+      }, btn.dataset.camera || null);
+    }
+  }
+
+  async function loadLiveCameras() {
+    const section = $("aptLiveCamSection");
+    const host = $("aptLiveCams");
+    const count = $("aptLiveCamCount");
+    if (!host) return;
+    try {
+      const res = await fetch("/api/cameras?live=true");
+      if (!res.ok) throw new Error(`cameras ${res.status}`);
+      const data = await res.json();
+      const groups = new Map();
+      for (const cam of data.cameras || []) {
+        if (!cam || cam.live !== true || !cam.ident) continue;
+        const key = String(cam.ident).toUpperCase();
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(cam);
+      }
+      const rows = [...groups.values()].sort((a, b) =>
+        String(a[0].airport_name || a[0].ident).localeCompare(
+          String(b[0].airport_name || b[0].ident), undefined, { sensitivity: "base" }));
+      if (!rows.length) {
+        if (section) section.classList.add("hidden");
+        return;
+      }
+      host.innerHTML = rows.map(liveCamCard).join("");
+      if (count) count.textContent = String(rows.length);
+      wireLiveCamCards(host);
+    } catch (e) {
+      if (section) section.classList.add("hidden");
+    }
+  }
+
+  async function loadMoreAirports() {
+    if (!moreAirports) {
+      try { moreAirports = await fetch("/data/more-airports.json").then(r => r.json()); }
+      catch (e) { moreAirports = { us: [], world: [] }; }
+    }
+    const host = $("aptMore");
+    if (!host) return;
+    const us = moreAirports.us || [], world = moreAirports.world || [];
+    host.innerHTML = `
+      <h3 class="apt-sec">More airports — United States <span class="apt-count">${us.length}</span></h3>
+      <div class="apt-cards">${us.map(aptCard).join("")}</div>
+      <h3 class="apt-sec">More airports — World <span class="apt-count">${world.length}</span></h3>
+      <div class="apt-cards">${world.map(aptCard).join("")}</div>`;
+    wireCards(host);
+  }
+
+  /* ===================== activation ===================== */
   function activate(ident) {
     active = true;
-    App.data.clearSelection();
-    if (ident) { load(ident); }
-    else { showEmpty(); }
-  }
-  function deactivate() { active = false; if (raf) cancelAnimationFrame(raf); raf = null; }
-
-  function showEmpty() {
-    document.getElementById("airportEmpty").classList.remove("hidden");
-    document.getElementById("aptHud").classList.add("hidden");
-    document.getElementById("aptScale").classList.add("hidden");
-    document.getElementById("airportPanel").classList.add("hidden");
-    layout = null; airport = null; currentIdent = null;
-    if (raf) cancelAnimationFrame(raf); raf = null;
-    clear();
-  }
-
-  function clear() {
-    if (!canvas.width) sizeCanvas();
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!ident) {
+      showDirectory();
+      return;
+    }
+    showDashboard();
+    if (ident !== currentIdent || !airport) {
+      load(ident);
+    } else {
+      if (el.loading) el.loading.classList.add("hidden");
+      if (el.content) el.content.classList.remove("hidden");
+      updateLive();
+      renderStatus();
+      if (!layout && !layoutLoading) loadLayout(currentIdent, loadSeq);
+      loadMeta(loadSeq, currentIdent);
+    }
   }
 
+  function deactivate() {
+    active = false;
+    loadSeq++;
+    if (loadCtrl) { loadCtrl.abort(); loadCtrl = null; }
+    if (metaCtrl) { metaCtrl.abort(); metaCtrl = null; }
+  }
+
+  function showDirectory() {
+    currentIdent = null;
+    loadSeq++;
+    if (loadCtrl) { loadCtrl.abort(); loadCtrl = null; }
+    if (metaCtrl) { metaCtrl.abort(); metaCtrl = null; }
+    if (el.directory) el.directory.classList.remove("hidden");
+    if (el.dash) el.dash.classList.add("hidden");
+    document.title = "Skyward — live ATC radar";
+  }
+
+  function showDashboard() {
+    if (el.directory) el.directory.classList.add("hidden");
+    if (el.dash) el.dash.classList.remove("hidden");
+    if (el.content) el.content.classList.add("hidden");
+    if (el.error) el.error.classList.add("hidden");
+    if (el.loading) el.loading.classList.remove("hidden");
+  }
+
+  function setError(message) {
+    if (el.loading) el.loading.classList.add("hidden");
+    if (el.content) el.content.classList.add("hidden");
+    if (el.error) el.error.classList.remove("hidden");
+    if (el.errorText) el.errorText.textContent = message;
+  }
+
+  function isCurrent(seq, ident) {
+    return active && seq === loadSeq && ident === currentIdent;
+  }
+
+  /* ===================== load ===================== */
   async function load(ident) {
-    if (ident === currentIdent && layout) return;
+    const seq = ++loadSeq;
     currentIdent = ident;
-    document.getElementById("airportEmpty").classList.add("hidden");
-    document.getElementById("aptHud").classList.add("hidden");
-    maybeShowRotateHint();
-    document.getElementById("aptLoadingIcao").textContent = ident;
-    document.getElementById("aptLoadingSub").textContent = "fetching ground chart from OpenStreetMap…";
-    document.getElementById("aptLoading").classList.remove("hidden");
+    airport = null;
+    layout = null;
+    gates = [];
+    layoutLoading = false;
+    layoutError = null;
+    ops = null;
+    dash = null;
+    stats = {};
+    board = emptyBoard();
+    opsByIcao = new Map();
+    opsByCallsign = new Map();
+    chatIdent = null;
+    lastBoardAt = 0;
+    gateFilter = "ALL";
+    gateQuery = "";
+    if (el.gateSearch) el.gateSearch.value = "";
+
+    if (loadCtrl) loadCtrl.abort();
+    loadCtrl = new AbortController();
+    if (metaCtrl) { metaCtrl.abort(); metaCtrl = null; }
+
+    showDashboard();
+    if (el.ident) el.ident.textContent = ident;
+    if (el.iata) el.iata.textContent = "";
+    if (el.name) el.name.textContent = "Loading airport…";
+    if (el.meta) el.meta.textContent = "Fetching live operations and airport data…";
+    renderLoading(ident);
+
     try {
-      const [ap, lay] = await Promise.all([
-        fetch("/api/airport/" + ident).then(r => r.json()),
-        fetch("/api/airport/" + ident + "/layout").then(r => r.json()),
-      ]);
-      if (ident !== currentIdent) return;   // switched away
-      airport = ap; layout = lay;
-      document.getElementById("aptLoading").classList.add("hidden");
-      document.getElementById("aptHud").classList.remove("hidden");
-      sizeCanvas();
-      buildStatic();
-      resetView();
-      panel();
-      // Pull local traffic (incl. on-ground taxi/runway) around this field.
-      App.data.setRegion(ap.lat, ap.lon, 25);
-      document.getElementById("aptTitle").textContent =
-        `${airport.ident}${airport.iata ? " / " + airport.iata : ""} — ${airport.name}`;
-      document.getElementById("aptSubtitle").textContent =
-        `${(layout.ways || []).length} features · ${layout.source === "osm" ? "OSM ground chart" : "runway centerlines"} · scroll to zoom · drag to pan`;
-      loop();
+      const res = await fetch(`/api/airport/${encodeURIComponent(ident)}`, {
+        signal: loadCtrl.signal,
+      });
+      if (!isCurrent(seq, ident)) return;
+      if (!res.ok) {
+        let msg = res.status === 404 ? `Airport ${ident} was not found.` : `Server error ${res.status}.`;
+        try {
+          const body = await res.json();
+          if (body && body.detail) msg = body.detail;
+        } catch (e) { /* non-JSON error */ }
+        throw new Error(msg);
+      }
+      const ap = await res.json();
+      if (!isCurrent(seq, ident)) return;
+
+      airport = ap;
+      document.title = `${ap.ident} — Skyward airport dashboard`;
+      renderHeader();
+      if (el.loading) el.loading.classList.add("hidden");
+      if (el.content) el.content.classList.remove("hidden");
+      renderStatus();
+
+      if (App.data && App.data.setRegion) App.data.setRegion(ap.lat, ap.lon, 35);
+      renderAll();
+
+      loadLayout(ident, seq);
+      loadMeta(seq, ident);
+      startMetaRefresh();
     } catch (e) {
-      document.getElementById("aptLoadingSub").textContent = "failed to load " + ident + " — " + e;
+      if (!isCurrent(seq, ident)) return;
+      setError(`Could not load ${ident}: ${(e && e.message) || e}`);
     }
   }
 
-  function sizeCanvas() {
-    const stage = canvas.parentElement;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = stage.clientWidth * dpr;
-    canvas.height = stage.clientHeight * dpr;
-    canvas.style.width = stage.clientWidth + "px";
-    canvas.style.height = stage.clientHeight + "px";
+  function renderLoading(ident) {
+    if (el.loading) {
+      el.loading.innerHTML = `
+        <div class="apt-loading-copy">
+          <span class="apt-loading-code">${App.esc(ident)}</span>
+          <span class="apt-loading-label">Loading airport operations…</span>
+        </div>
+        <div class="apt-skeleton">
+          <i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>`;
+    }
   }
 
-  /* ---- projection ---- */
-  function buildProjection() {
-    let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
-    const add = (lon, lat) => {
-      minLat = Math.min(minLat, lat); maxLat = Math.max(maxLat, lat);
-      minLon = Math.min(minLon, lon); maxLon = Math.max(maxLon, lon);
+  let metaTimer = null;
+  function startMetaRefresh() {
+    if (metaTimer) clearInterval(metaTimer);
+    metaTimer = setInterval(() => {
+      if (active && currentIdent) loadMeta(loadSeq, currentIdent);
+    }, META_REFRESH_MS);
+  }
+
+  async function loadLayout(ident, seq) {
+    layoutLoading = true;
+    layoutError = null;
+    renderGates();
+    try {
+      const res = await fetch(`/api/airport/${encodeURIComponent(ident)}/layout`, {
+        signal: loadCtrl ? loadCtrl.signal : undefined,
+      });
+      if (!isCurrent(seq, ident)) return;
+      if (!res.ok) throw new Error(`layout ${res.status}`);
+      const lay = await res.json();
+      if (!isCurrent(seq, ident)) return;
+      layout = lay || {};
+      gates = dedupeGates(layout.gates || []);
+      layoutLoading = false;
+      layoutError = layout.error || null;
+      renderGates();
+      updateLive();
+    } catch (e) {
+      if (!isCurrent(seq, ident)) return;
+      layoutLoading = false;
+      layoutError = (e && e.message) || "layout unavailable";
+      renderGates();
+    }
+  }
+
+  async function loadMeta(seq, ident) {
+    if (!isCurrent(seq, ident)) return;
+    if (metaCtrl) metaCtrl.abort();
+    metaCtrl = new AbortController();
+    const signal = metaCtrl.signal;
+    const encoded = encodeURIComponent(ident);
+
+    // Weather/status is a small cached request; the departures board enriches
+    // airframes and routes and can be slower. Apply each as it lands so the
+    // weather card never waits behind enrichment.
+    const refreshVisible = () => {
+      if (!isCurrent(seq, ident)) return;
+      lastBoardAt = Date.now();
+      updateLive();
+      renderWeather();
+      renderDelays();
+      renderStatsOnly();
     };
-    (layout.ways || []).forEach(w => w.coords.forEach(c => add(c[0], c[1])));
-    if (minLat > maxLat) { const c = layout.center; add(c[0] - 0.01, c[1] - 0.01); add(c[0] + 0.01, c[1] + 0.01); }
-    const latC = (minLat + maxLat) / 2;
-    const lonScale = Math.cos(latC * Math.PI / 180) || 1;
-    const wxMin = minLon * lonScale, wxMax = maxLon * lonScale;
-    const pad = 46 * dpr;
-    const s = Math.min((canvas.width - 2 * pad) / ((wxMax - wxMin) || 1e-6),
-                       (canvas.height - 2 * pad) / ((maxLat - minLat) || 1e-6));
-    proj = { lonScale, wxMin, minLat, s, pad, latC };
+
+    const opsPromise = fetch(`/api/airport/${encoded}/ops`, { signal })
+      .then(r => r.ok ? r.json() : null)
+      .then(result => {
+        if (!isCurrent(seq, ident) || !result) return;
+        ops = result;
+        indexOps(ops);
+        if (ops.stats) stats = ops.stats;
+        refreshVisible();
+      })
+      .catch(() => null);
+    const dashPromise = fetch(`/api/airport/${encoded}/dashboard`, { signal })
+      .then(r => r.ok ? r.json() : null)
+      .then(result => {
+        if (!isCurrent(seq, ident) || !result) return;
+        dash = result;
+        if (dash.stats) stats = dash.stats;
+        refreshVisible();
+      })
+      .catch(() => null);
+
+    await Promise.all([opsPromise, dashPromise]);
   }
-  function P(lon, lat) {
-    return [proj.pad + (lon * proj.lonScale - proj.wxMin) * proj.s,
-            canvas.height - proj.pad - (lat - proj.minLat) * proj.s];
+
+  function indexOps(payload) {
+    opsByIcao = new Map();
+    opsByCallsign = new Map();
+    for (const row of (payload && payload.departures) || []) {
+      if (!row) continue;
+      if (row.icao24) opsByIcao.set(String(row.icao24).toLowerCase(), row);
+      const cs = normCallsign(row.callsign);
+      if (cs) opsByCallsign.set(cs, row);
+    }
   }
 
-  /* ---- static diagram (cached offscreen) ---- */
-  function buildStatic() {
-    if (!layout) return;
-    buildProjection();
-    staticCanvas = document.createElement("canvas");
-    staticCanvas.width = canvas.width; staticCanvas.height = canvas.height;
-    const g = staticCanvas.getContext("2d");
-    // green chart background
-    g.fillStyle = "#2f8f43"; g.fillRect(0, 0, canvas.width, canvas.height);
-    g.fillStyle = "rgba(0,0,0,.05)";
-    for (let y = 0; y < canvas.height; y += 3 * dpr) g.fillRect(0, y, canvas.width, 1);
+  /* ===================== header / status ===================== */
+  function renderHeader() {
+    if (!airport) return;
+    if (el.ident) el.ident.textContent = airport.ident || "—";
+    if (el.iata) el.iata.textContent = airport.iata ? `/ ${airport.iata}` : "";
+    if (el.name) el.name.textContent = airport.name || airport.ident || "Airport";
+    if (el.meta) {
+      const bits = [
+        airport.municipality,
+        airport.country,
+        airport.elevation_ft != null ? `${Math.round(airport.elevation_ft).toLocaleString()} ft` : null,
+        `${(airport.runways || []).length} runway${(airport.runways || []).length === 1 ? "" : "s"}`,
+      ].filter(Boolean);
+      el.meta.textContent = bits.join(" · ");
+    }
+    renderStatus();
+  }
 
-    const ways = layout.ways || [];
-    const by = k => ways.filter(w => w.aeroway === k);
+  function renderStatus() {
+    if (!currentIdent) return;
+    const meta = (App.data && App.data.meta) || {};
+    const age = meta.age;
+    if (el.liveText) {
+      el.liveText.textContent = age != null ? `LIVE · data ${formatAge(age)}` : "LIVE";
+      const stale = age != null && age > 45;
+      el.liveText.classList.toggle("stale", stale);
+      el.liveText.parentElement.classList.toggle("stale", stale);
+    }
+    if (el.updated) {
+      const localAge = lastBoardAt ? Math.max(0, Math.round((Date.now() - lastBoardAt) / 1000)) : null;
+      el.updated.textContent = localAge != null ? `Board updated ${formatAge(localAge)}` : "Waiting for traffic…";
+    }
+    if (el.footerUpdated) {
+      el.footerUpdated.textContent = lastBoardAt
+        ? `Updated ${formatAge(Math.max(0, Math.round((Date.now() - lastBoardAt) / 1000)))}`
+        : "Waiting for live traffic";
+    }
+    if (el.source) {
+      el.source.textContent = meta.source || (meta.world ? "Worldwide ADS-B" : "ADS-B live");
+    }
+  }
 
-    // aprons + terminals (fills)
-    g.fillStyle = "rgba(0,0,0,.16)";
-    by("apron").forEach(w => fillWay(g, w));
-    g.fillStyle = "rgba(0,0,0,.34)";
-    by("terminal").forEach(w => { fillWay(g, w); });
+  function formatAge(secs) {
+    if (secs == null) return "—";
+    const s = Math.max(0, Math.round(Number(secs)));
+    if (s < 2) return "just now";
+    if (s < 60) return `${s}s ago`;
+    const m = Math.round(s / 60);
+    if (m < 60) return `${m}m ago`;
+    return `${Math.round(m / 60)}h ago`;
+  }
 
-    // taxilanes (thin), taxiways (thicker)
-    strokeWays(g, by("taxilane"), "rgba(10,32,10,.55)", 1.4 * dpr);
-    strokeWays(g, by("taxiway"), "#0b230b", 3 * dpr);
+  function fmtTime(value) {
+    if (!value) return "—";
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return "—";
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
 
-    // holding positions
-    strokeWays(g, by("holding_position"), "rgba(255,220,90,.8)", 1.5 * dpr);
+  function fmtNumber(value, digits = 0) {
+    const n = Number(value);
+    if (!isFinite(n)) return "—";
+    return n.toLocaleString([], { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+  }
 
-    // runways: thick black with dashed centerline + idents
-    runwayIndex = [];
-    by("runway").forEach(w => drawRunway(g, w));
+  function fmtAlt(ft) {
+    return ft == null ? "—" : `${fmtNumber(ft)} ft`;
+  }
 
-    // parking position ticks
-    g.fillStyle = "rgba(10,30,10,.7)";
-    by("parking_position").forEach(w => {
-      const p = P(w.coords[0][0], w.coords[0][1]);
-      g.fillRect(p[0] - 1.5 * dpr, p[1] - 1.5 * dpr, 3 * dpr, 3 * dpr);
+  function fmtSpeed(kt) {
+    return kt == null ? "—" : `${fmtNumber(kt)} kt`;
+  }
+
+  /* ===================== board classification ===================== */
+  function nmBetween(lat1, lon1, lat2, lon2) {
+    const cos = Math.cos(((lat1 + lat2) / 2) * Math.PI / 180) || 1;
+    return Math.hypot((lon2 - lon1) * 60 * cos, (lat2 - lat1) * 60);
+  }
+
+  function altitudeFt(a) {
+    const m = a.geo_altitude != null ? a.geo_altitude : a.baro_altitude;
+    return m == null ? null : m * 3.28084;
+  }
+
+  function speedKt(a) {
+    return a.velocity == null ? null : a.velocity * 1.94384;
+  }
+
+  function verticalFpm(a) {
+    return a.vertical_rate == null ? null : a.vertical_rate * 196.8504;
+  }
+
+  function normCallsign(value) {
+    return String(value || "").trim().toUpperCase();
+  }
+
+  function dedupeGates(raw) {
+    const byKey = new Map();
+    for (const g of raw || []) {
+      if (!g || g.lat == null || g.lon == null) continue;
+      const ref = String(g.ref || "").trim();
+      const key = ref ? ref.toUpperCase() : `${Number(g.lat).toFixed(5)},${Number(g.lon).toFixed(5)}`;
+      const prev = byKey.get(key);
+      // A real gate beats a parking_position duplicate at the same ref.
+      if (!prev || (g.kind === "gate" && prev.kind !== "gate")) {
+        const group = gateGroup(g, ref);
+        byKey.set(key, { ...g, ref, key, group });
+      }
+    }
+    return [...byKey.values()].sort((a, b) =>
+      naturalCompare(a.group, b.group) || naturalCompare(a.ref || "", b.ref || ""));
+  }
+
+  function gateGroup(gate, ref) {
+    if (gate.terminal != null && String(gate.terminal).trim()) {
+      return String(gate.terminal).trim().toUpperCase();
+    }
+    const letters = (ref.match(/^[A-Za-z]+/) || [""])[0].toUpperCase();
+    if (letters) return letters[0];
+    return ref ? "Gates" : "Other";
+  }
+
+  function naturalCompare(a, b) {
+    return String(a).localeCompare(String(b), undefined, {
+      numeric: true, sensitivity: "base",
     });
   }
 
-  function fillWay(g, w) {
-    g.beginPath();
-    w.coords.forEach((c, i) => { const p = P(c[0], c[1]); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); });
-    g.closePath(); g.fill();
-  }
-  function strokeWays(g, list, color, width) {
-    g.strokeStyle = color; g.lineWidth = width; g.lineJoin = "round"; g.lineCap = "round";
-    list.forEach(w => {
-      g.beginPath();
-      w.coords.forEach((c, i) => { const p = P(c[0], c[1]); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); });
-      g.stroke();
-    });
-  }
-  function drawRunway(g, w) {
-    const pts = w.coords.map(c => P(c[0], c[1]));
-    g.strokeStyle = "#0a1a0a"; g.lineWidth = 8 * dpr; g.lineCap = "butt"; g.lineJoin = "miter";
-    g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
-    // centerline
-    g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 1 * dpr; g.setLineDash([7 * dpr, 8 * dpr]);
-    g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
-    g.setLineDash([]);
-    // ident at ends
-    let idents = [];
-    if (w.ref) {
-      const [a, b] = w.ref.split("/");
-      idents = [a, b].filter(Boolean).map(normRunway);
-      g.fillStyle = "#eafff0"; g.font = `bold ${11 * dpr}px monospace`; g.textAlign = "center";
-      if (a) g.fillText(a, pts[0][0], pts[0][1] - 4 * dpr);
-      if (b) g.fillText(b, pts[pts.length - 1][0], pts[pts.length - 1][1] - 4 * dpr);
-      g.textAlign = "left";
+  function nearestGate(lat, lon) {
+    let best = null;
+    let bestD = GATE_NM;
+    for (const gate of gates) {
+      const d = nmBetween(lat, lon, gate.lat, gate.lon);
+      if (d < bestD) { bestD = d; best = gate; }
     }
-    runwayIndex.push({ idents, ptsBase: pts });
+    return best ? { gate: best, distance: bestD } : null;
   }
 
-  // Normalize a runway ident for matching: "4L" / "04l" / "4" -> "04L" / "04".
-  function normRunway(s) {
-    const m = String(s).trim().toUpperCase().match(/^(\d{1,2})\s*([LRC])?$/);
-    if (!m) return String(s).trim().toUpperCase();
-    return m[1].padStart(2, "0") + (m[2] || "");
-  }
+  function buildBoard() {
+    const result = emptyBoard();
+    if (!airport) return result;
+    const contacts = (App.data && App.data.aircraft) || [];
+    const groundCandidates = [];
 
-  // Called from the ATC transcript when a runway ident is mentioned — makes
-  // the matching runway pulse with a blue glow for a few seconds.
-  function flashRunway(ident) {
-    const norm = normRunway(ident);
-    const match = runwayIndex.find(r => r.idents.includes(norm));
-    if (!match) return;
-    flashing.set(match, Date.now() + 7000);
-  }
+    for (const a of contacts) {
+      if (a.lat == null || a.lon == null) continue;
+      const d = nmBetween(airport.lat, airport.lon, a.lat, a.lon);
+      const alt = altitudeFt(a);
+      const speed = speedKt(a);
+      const vr = verticalFpm(a);
 
-  /* ---- dynamic layer (aircraft + scale) ---- */
-  function loop() {
-    if (!active) return;
-    render();
-    raf = requestAnimationFrame(loop);
-  }
-  function render() {
-    if (!staticCanvas) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    // green backdrop beyond the (possibly panned) chart edges
-    ctx.fillStyle = "#256f34"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(staticCanvas, 0, 0, staticCanvas.width, staticCanvas.height,
-                  view.tx, view.ty, staticCanvas.width * view.zoom, staticCanvas.height * view.zoom);
-    drawRunwayFlashes();
-    drawTraffic();
-    drawScaleBar();
-  }
-
-  function drawRunwayFlashes() {
-    if (!flashing.size) return;
-    const now = Date.now();
-    for (const [match, until] of flashing) {
-      if (now > until) { flashing.delete(match); continue; }
-      const pts = match.ptsBase.map(p => T(p[0], p[1]));
-      const pulse = 0.45 + 0.4 * Math.sin(now / 180);
-      ctx.save();
-      ctx.lineCap = "round"; ctx.lineJoin = "round";
-      ctx.shadowColor = "rgba(60,150,255,.9)"; ctx.shadowBlur = 22 * dpr;
-      ctx.strokeStyle = `rgba(70,160,255,${pulse})`;
-      ctx.lineWidth = 13 * dpr * view.zoom;
-      ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = `rgba(180,220,255,${Math.min(1, pulse + .3)})`;
-      ctx.lineWidth = 3 * dpr * view.zoom;
-      ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
-      ctx.restore();
-    }
-  }
-
-  // base (static-space) px -> screen px under the current view transform
-  function T(bx, by) { return [bx * view.zoom + view.tx, by * view.zoom + view.ty]; }
-
-  function reckon(a) {
-    let dt = (Date.now() - (a._t || Date.now())) / 1000; dt = Math.min(dt, 90);
-    let lat = a.lat, lon = a.lon;
-    if (a.velocity && a.true_track != null) {
-      const tr = a.true_track * Math.PI / 180;
-      lat += (a.velocity * dt * Math.cos(tr)) / 111320;
-      lon += (a.velocity * dt * Math.sin(tr)) / (111320 * Math.cos(a.lat * Math.PI / 180) || 1);
-    }
-    return [lon, lat];
-  }
-
-  function drawTraffic() {
-    const list = App.data.aircraft, sel = App.data.selected;
-    acBlips = [];
-    ctx.font = `${9.5 * dpr}px monospace`;
-    for (const a of list) {
-      const [lon, lat] = reckon(a);
-      const b = P(lon, lat);
-      const [x, y] = T(b[0], b[1]);
-      if (x < -40 || y < -40 || x > canvas.width + 40 || y > canvas.height + 40) continue;
-      acBlips.push({ icao: a.icao24, x, y });
-      const ground = a.on_ground;
-      const talking = App.data.isActiveCallsign(a.callsign);
-      const isSel = a.icao24 === sel;
-      const col = a.emergency ? "#ff3b46" : talking ? "#2f9bff" : (ground ? "#ffd21e" : "#ffffff");
-      // glow halo so contacts pop against the black taxiways/runways
-      ctx.beginPath(); ctx.arc(x, y, (talking ? 11 : 8) * dpr, 0, 7);
-      ctx.fillStyle = talking ? "rgba(47,155,255,.3)" : (ground ? "rgba(255,210,30,.18)" : "rgba(255,255,255,.14)"); ctx.fill();
-      if (talking) {
-        const pr = (11 + 3 * Math.sin(Date.now() / 200)) * dpr;
-        ctx.beginPath(); ctx.arc(x, y, pr, 0, 7);
-        ctx.strokeStyle = "rgba(47,155,255,.95)"; ctx.lineWidth = 1.5 * dpr; ctx.stroke();
+      if (a.on_ground && d <= GROUND_NM) {
+        const row = { a, d, alt, speed, vr, kind: "ground" };
+        result.ground.push(row);
+        const near = speed != null && speed > TAXI_KT ? null : nearestGate(a.lat, a.lon);
+        if (near) {
+          row.gate = near.gate;
+          row.gateDist = near.distance;
+          groundCandidates.push(row);
+        } else if (speed != null && speed > RUNWAY_KT) {
+          row.surface = "RUNWAY";
+          result.taxiing.push(row);
+        } else if (speed != null && speed > TAXI_KT) {
+          result.taxiing.push(row);
+        } else {
+          result.parked.push(row);
+        }
+        continue;
       }
-      if (isSel) {
-        ctx.beginPath(); ctx.arc(x, y, 13 * dpr, 0, 7);
-        ctx.strokeStyle = "rgba(255,216,77,.9)"; ctx.lineWidth = 1.5 * dpr; ctx.stroke();
+
+      if (a.on_ground) continue;   // ground traffic away from this field
+      if (d > APPROACH_NM) continue;
+
+      const descending = vr == null || vr < -60;
+      const climbing = vr != null && vr > 30;
+      if (d > 0.5 && alt != null && alt < 3600 && (descending || (d < 8 && alt < 1500))) {
+        result.inbound.push({ a, d, alt, speed, vr, kind: "inbound" });
+      } else if (d <= DEPARTURE_NM && alt != null && alt < 3800 && climbing) {
+        result.departing.push({ a, d, alt, speed, vr, kind: "departing" });
       }
-      // triangle
-      ctx.save(); ctx.translate(x, y); ctx.rotate((a.true_track || 0) * Math.PI / 180);
-      ctx.beginPath();
-      const s = 5.5 * dpr;
-      ctx.moveTo(0, -s); ctx.lineTo(s * 0.72, s * 0.82); ctx.lineTo(-s * 0.72, s * 0.82); ctx.closePath();
-      ctx.fillStyle = col; ctx.fill();
-      ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.lineWidth = 1 * dpr; ctx.stroke();
-      ctx.restore();
-      // tag with dark plate for legibility
-      const cs = (a.callsign || a.icao24).trim();
-      const spd = a.velocity != null ? Math.round(a.velocity * 1.94384) + "kt" : "";
-      const line2 = ground ? "GND " + spd : spd;
-      const tw = Math.max(cs.length, line2.length) * 6 * dpr + 6 * dpr;
-      ctx.fillStyle = "rgba(4,14,6,.72)";
-      ctx.fillRect(x + 7 * dpr, y - 14 * dpr, tw, 22 * dpr);
-      ctx.fillStyle = col;
-      ctx.fillText(cs, x + 10 * dpr, y - 3 * dpr);
-      ctx.fillStyle = "rgba(230,255,235,.85)";
-      ctx.fillText(line2, x + 10 * dpr, y + 8 * dpr);
     }
+
+    // One aircraft per gate: the closest parked contact wins. Any other
+    // aircraft near that stand remains visible in the unassigned list.
+    const byGate = new Map();
+    for (const row of groundCandidates) {
+      const key = row.gate.key;
+      const prev = byGate.get(key);
+      if (!prev || row.gateDist < prev.gateDist) byGate.set(key, row);
+    }
+    const assigned = new Set(byGate.values());
+    for (const row of groundCandidates) {
+      if (assigned.has(row)) {
+        row.kind = "atGate";
+        result.atGate.push(row);
+        result.occupants.set(row.gate.key, row);
+      } else {
+        result.parked.push(row);
+      }
+    }
+
+    result.inbound.sort((a, b) => a.d - b.d || naturalCompare(a.a.callsign || "", b.a.callsign || ""));
+    result.departing.sort((a, b) => a.d - b.d || naturalCompare(a.a.callsign || "", b.a.callsign || ""));
+    result.taxiing.sort((a, b) => (b.speed || 0) - (a.speed || 0));
+    result.atGate.sort((a, b) => naturalCompare(a.gate.ref || "", b.gate.ref || ""));
+    result.parked.sort((a, b) => naturalCompare(a.a.callsign || "", b.a.callsign || ""));
+    return result;
   }
 
-  function drawScaleBar() {
-    if (!proj) return;
-    const el = document.getElementById("aptScale");
-    el.classList.remove("hidden");
-    // 1 deg lat = 364566 ft; px per foot (account for zoom):
-    const pxPerFt = proj.s * view.zoom / 364566;
-    const seg = Math.round(500 * pxPerFt);
-    el.innerHTML = `<div class="scale-bar"><span>1000</span><i></i><span>500</span><i></i><span>0</span></div>`;
-    el.querySelectorAll("i").forEach(i => (i.style.width = seg + "px"));
+  function updateLive() {
+    if (!airport) return;
+    board = buildBoard();
+    lastBoardAt = Date.now();
+    renderKPIs();
+    renderTraffic();
+    renderGates();
+    renderStatus();
   }
 
-  /* ---- side panel ---- */
-  function panel() {
-    const el = document.getElementById("airportPanel");
-    el.classList.remove("hidden");
-    const rws = (airport.runways || []).filter(r => r.le_ident).map(r =>
-      `<div class="rw-row"><span>${r.le_ident}/${r.he_ident || ""}</span>
-        <span class="dim">${r.length_ft ? Math.round(r.length_ft).toLocaleString() + " ft · " : ""}${(r.surface || "").toUpperCase()}</span></div>`
-    ).join("") || "<div class='dim'>No runway data.</div>";
+  function renderAll() {
+    if (!airport) return;
+    renderHeader();
+    updateLive();
+    renderWeather();
+    renderDelays();
+    renderInfo();
+    renderStatsOnly();
+  }
 
-    const feeds = (airport.feeds || []).length
-      ? `<div class="feeds">${airport.feeds.map(f =>
-          `<button class="feed-btn" data-id="${f.id}" data-label="${f.label}">▶ ${f.label}</button>`).join("")}</div>`
-      : "<div class='dim'>No LiveATC feed catalogued for this airport.</div>";
+  /* ===================== KPI ===================== */
+  function renderKPIs() {
+    if (!el.metrics) return;
+    const tracked = stats || {};
+    const items = [
+      { label: "INBOUND", value: board.inbound.length, note: "approach" },
+      { label: "TAXIING", value: board.taxiing.length, note: "surface" },
+      { label: "AT GATES", value: board.atGate.length, note: "inferred" },
+      { label: "DEPARTING", value: board.departing.length, note: "climbing" },
+      { label: "ON GROUND", value: board.ground.length, note: "observed" },
+      {
+        label: "TRACKED TODAY",
+        value: `${tracked.takeoffs || 0} / ${tracked.landings || 0}`,
+        note: "takeoffs / landings",
+        wide: true,
+      },
+    ];
+    el.metrics.innerHTML = items.map(item => `
+      <div class="apt-kpi${item.wide ? " wide" : ""}">
+        <span>${item.label}</span>
+        <b>${item.value}</b>
+        <small>${item.note}</small>
+      </div>`).join("");
+    if (el.trafficSub) {
+      el.trafficSub.textContent = `${board.inbound.length + board.taxiing.length + board.departing.length + board.atGate.length + board.parked.length} observed contacts`;
+    }
+    renderStatsOnly();
+  }
 
-    el.innerHTML = `
-      <div class="ap-panel-head">
-        <div class="ap-icao">${airport.ident}</div>
-        <div class="ap-name">${airport.name}</div>
-        <div class="ap-meta dim">${[airport.municipality, airport.country].filter(Boolean).join(", ")}${airport.elevation_ft != null ? " · " + Math.round(airport.elevation_ft) + " ft" : ""}</div>
+  function renderStatsOnly() {
+    if (!el.metrics || !airport) return;
+    const value = metricsTrackedElement();
+    if (!value) return;
+    const tracked = stats || {};
+    value.textContent = `${tracked.takeoffs || 0} / ${tracked.landings || 0}`;
+  }
+
+  function metricsTrackedElement() {
+    return el.metrics.querySelector(".apt-kpi.wide b");
+  }
+
+  /* ===================== traffic ===================== */
+  function metaFor(a) {
+    const icao = String(a.icao24 || "").toLowerCase();
+    const row = opsByIcao.get(icao) || opsByCallsign.get(normCallsign(a.callsign)) || null;
+    return row || {};
+  }
+
+  function destText(row) {
+    const dest = row && row.dest;
+    if (!dest) return "";
+    return [dest.iata || dest.ident, dest.city || dest.name].filter(Boolean).join(" · ");
+  }
+
+  function flightRow(row, section) {
+    const a = row.a;
+    const cs = normCallsign(a.callsign) || String(a.icao24 || "UNKNOWN").toUpperCase();
+    const info = metaFor(a);
+    const bits = [info.type, info.registration, info.operator].filter(Boolean);
+    const dest = destText(info);
+    let primary = "";
+    let secondary = "";
+    if (section === "inbound") {
+      primary = fmtAlt(row.alt);
+      secondary = `${fmtNumber(row.d)} nm${row.speed != null ? ` · ${fmtSpeed(row.speed)}` : ""}`;
+    } else if (section === "departing") {
+      primary = fmtAlt(row.alt);
+      secondary = `${fmtNumber(row.d)} nm${row.speed != null ? ` · ${fmtSpeed(row.speed)}` : ""}`;
+    } else if (section === "atGate") {
+      primary = `GATE ${row.gate.ref || "—"}`;
+      secondary = `${fmtSpeed(row.speed)} · observed`;
+    } else if (section === "taxiing") {
+      primary = fmtSpeed(row.speed);
+      secondary = row.surface === "RUNWAY" ? "RUNWAY MOVEMENT" : `${fmtNumber(row.d)} nm · TAXI`;
+    } else {
+      primary = "ON GROUND";
+      secondary = `${fmtNumber(row.d)} nm · no gate match`;
+    }
+    const metaLine = bits.length ? bits.join(" · ") : (section === "atGate" ? "Aircraft details pending" : "Live ADS-B contact");
+    const destLine = dest ? ` <span class="apt-flight-dest">→ ${App.esc(dest)}</span>` : "";
+    return `<div class="apt-flight" data-icao="${App.escAttr(a.icao24 || "")}">
+      <div class="apt-flight-main">
+        <div class="apt-flight-top"><span class="apt-flight-cs">${App.esc(cs)}</span>${info.type ? `<span class="apt-flight-type">${App.esc(info.type)}</span>` : ""}</div>
+        <div class="apt-flight-sub">${App.esc(metaLine)}${destLine}</div>
       </div>
-      <div class="ap-section"><h3>🎧 ATC AUDIO</h3>${feeds}</div>
-      <div class="ap-section"><h3>🤖 ASK THE AI</h3><div id="apChat" class="chat"></div></div>
-      <div class="ap-section"><h3>RUNWAYS</h3>${rws}</div>`;
-
-    el.querySelectorAll(".feed-btn").forEach(b =>
-      b.addEventListener("click", () => App.audio.play(b.dataset.id, b.dataset.label, airport.ident)));
-    if (App.chat) App.chat.mount(el.querySelector("#apChat"), airport);
+      <div class="apt-flight-side"><b>${App.esc(primary)}</b><span>${App.esc(secondary)}</span></div>
+    </div>`;
   }
 
-  return { init, activate, deactivate, flashRunway };
+  function trafficSection(title, note, rows, section, emptyText) {
+    const body = rows.length
+      ? rows.map(row => flightRow(row, section)).join("")
+      : `<div class="apt-empty-line">${App.esc(emptyText)}</div>`;
+    return `<section class="apt-traffic-group">
+      <header class="apt-traffic-head">
+        <h3>${App.esc(title)} <span class="apt-count">${rows.length}</span></h3>
+        <span>${App.esc(note)}</span>
+      </header>
+      <div class="apt-flights">${body}</div>
+    </section>`;
+  }
+
+  function renderTraffic() {
+    if (!el.traffic) return;
+    const sections = [
+      trafficSection("INBOUND / LANDING", "within 30 nm · low & descending", board.inbound,
+        "inbound", "No approaching traffic visible right now."),
+      trafficSection("TAXIING / SURFACE", "ground movement near the field", board.taxiing,
+        "taxiing", "No taxiing traffic visible right now."),
+      trafficSection("DEPARTING", "within 12 nm · climbing", board.departing,
+        "departing", "No departing traffic visible right now."),
+    ];
+    if (gates.length) {
+      sections.splice(1, 0, trafficSection("AT GATES", "nearest mapped stand · inferred", board.atGate,
+        "atGate", "No parked aircraft matched a mapped gate."));
+    }
+    sections.push(trafficSection("PARKED / UNASSIGNED", "ground contacts without a gate match", board.parked,
+      "parked", "No unassigned ground contacts."));
+    el.traffic.innerHTML = sections.join("");
+    if (el.trafficSub) {
+      const total = board.inbound.length + board.taxiing.length + board.departing.length
+        + board.atGate.length + board.parked.length;
+      el.trafficSub.textContent = `${total} observed contacts`;
+    }
+  }
+
+  /* ===================== gates ===================== */
+  function renderGateFilters() {
+    if (!el.gateFilters) return;
+    const groups = [...new Set(gates.map(g => g.group))].sort(naturalCompare);
+    const buttons = [{ key: "ALL", label: "ALL" }, ...groups.map(g => ({ key: g, label: g }))];
+    el.gateFilters.innerHTML = buttons.map(b => `
+      <button type="button" class="${gateFilter === b.key ? "active" : ""}" data-gate-group="${App.escAttr(b.key)}">${App.esc(b.label)}</button>`).join("");
+    if (el.gateSub) {
+      el.gateSub.textContent = gates.length
+        ? `${gates.length} mapped gates · ${board.atGate.length} occupied`
+        : "gate layout";
+    }
+  }
+
+  function renderGates() {
+    if (!el.gates) return;
+    renderGateFilters();
+    if (layoutLoading && !gates.length) {
+      el.gates.innerHTML = `<div class="apt-empty-line">Loading gate positions from OpenStreetMap…</div>`;
+      return;
+    }
+    if (!gates.length) {
+      const msg = layoutError
+        ? `Gate positions unavailable for this field (${layoutError}).`
+        : "No gate positions are mapped for this field in OpenStreetMap.";
+      el.gates.innerHTML = `<div class="apt-empty-line">${App.esc(msg)}</div>`;
+      return;
+    }
+
+    const filtered = gates.filter(g => {
+      if (gateFilter !== "ALL" && g.group !== gateFilter) return false;
+      if (!gateQuery) return true;
+      const occupant = board.occupants.get(g.key);
+      const hay = `${g.ref || ""} ${g.group || ""} ${occupant ? occupant.a.callsign || "" : ""}`.toLowerCase();
+      return hay.includes(gateQuery);
+    });
+
+    if (!filtered.length) {
+      el.gates.innerHTML = `<div class="apt-empty-line">No gates match “${App.esc(gateQuery || gateFilter)}”.</div>`;
+      return;
+    }
+
+    const groups = new Map();
+    for (const g of filtered) {
+      if (!groups.has(g.group)) groups.set(g.group, []);
+      groups.get(g.group).push(g);
+    }
+    el.gates.innerHTML = [...groups.entries()].map(([group, list]) => `
+      <section class="apt-gate-group">
+        <div class="apt-gate-group-head"><h4>${App.esc(group)}</h4><span>${list.length} gate${list.length === 1 ? "" : "s"} · ${list.filter(g => board.occupants.has(g.key)).length} occupied</span></div>
+        <div class="apt-gate-grid">
+          ${list.map(g => gateTile(g)).join("")}
+        </div>
+      </section>`).join("");
+  }
+
+  function gateTile(gate) {
+    const occupied = board.occupants.get(gate.key);
+    const cs = occupied ? (normCallsign(occupied.a.callsign) || String(occupied.a.icao24 || "").toUpperCase()) : "";
+    const meta = occupied ? `${fmtSpeed(occupied.speed)} · observed` : "open";
+    return `<div class="apt-gate${occupied ? " occupied" : ""}" data-gate="${App.escAttr(gate.ref || "")}">
+      <div class="apt-gate-top"><span class="apt-gate-ref">${App.esc(gate.ref || "—")}</span><i aria-hidden="true"></i></div>
+      <div class="apt-gate-plane">${occupied ? App.esc(cs) : "—"}</div>
+      <div class="apt-gate-meta">${App.esc(meta)}</div>
+    </div>`;
+  }
+
+  /* ===================== weather ===================== */
+  function weatherCategoryClass(category) {
+    const c = String(category || "").toUpperCase();
+    return c === "VFR" ? "vfr" : c === "MVFR" ? "mvfr" : c === "IFR" ? "ifr" : c === "LIFR" ? "lifr" : "";
+  }
+
+  function renderWeather() {
+    if (!el.weather) return;
+    if (!dash) {
+      el.weather.innerHTML = `<div class="apt-empty-line">Loading weather…</div>`;
+      return;
+    }
+    const w = dash.weather;
+    if (!w || !w.available) {
+      const reason = (w && w.reason) || "No weather report is available for this airport.";
+      if (el.wxSub) el.wxSub.textContent = (w && w.station) || "NO METAR";
+      el.weather.innerHTML = `<div class="apt-weather-empty">
+        <div class="apt-weather-empty-icon">☁</div>
+        <b>Weather unavailable</b>
+        <span>${App.esc(reason)}</span>
+        <small>${App.esc((w && w.station) || "")}</small>
+      </div>`;
+      return;
+    }
+    if (el.wxSub) el.wxSub.textContent = w.station || "METAR";
+    const cat = String(w.flight_category || "").toUpperCase();
+    const clouds = (w.clouds || []).length
+      ? w.clouds.map(c => `${c.cover} ${fmtNumber(c.base_ft)} ft`).join(" · ")
+      : "no significant cloud";
+    const wind = w.wind_dir == null
+      ? (w.wind_speed_kt == null ? "—" : `${fmtNumber(w.wind_speed_kt)} kt variable`)
+      : `${fmtNumber(w.wind_dir)}° ${fmtNumber(w.wind_speed_kt)} kt${w.wind_gust_kt ? ` gusting ${fmtNumber(w.wind_gust_kt)}` : ""}`;
+    const taf = w.taf;
+    const periods = taf && taf.periods && taf.periods.length
+      ? `<div class="apt-taf-periods">${taf.periods.slice(0, 4).map(p => `
+          <div class="apt-taf-period">
+            <span>${App.esc(fmtTime(p.from))}–${App.esc(fmtTime(p.to))}</span>
+            <b>${App.esc(p.wind_speed_kt != null ? `${fmtNumber(p.wind_speed_kt)} kt` : "—")}</b>
+            <small>${App.esc(p.visibility_sm != null ? `${p.visibility_sm} SM` : "")}${p.weather ? ` · ${App.esc(p.weather)}` : ""}</small>
+          </div>`).join("")}</div>`
+      : "";
+    const tafBlock = taf && taf.raw
+      ? `<details class="apt-raw"><summary>TAF forecast${taf.valid_from ? ` · ${App.esc(fmtTime(taf.valid_from))}` : ""}</summary>
+          <code>${App.esc(taf.raw)}</code>${periods}</details>`
+      : "";
+    el.weather.innerHTML = `
+      <div class="apt-wx-top">
+        <span class="apt-wx-cat ${weatherCategoryClass(cat)}">${App.esc(cat || "WX")}</span>
+        <span class="apt-wx-observed">Observed ${App.esc(fmtTime(w.observed_at))}</span>
+        ${w.stale ? `<span class="apt-wx-stale">CACHED</span>` : ""}
+      </div>
+      <div class="apt-wx-wind"><b>${App.esc(wind)}</b><span>wind</span></div>
+      <div class="apt-wx-grid">
+        <div><span>VISIBILITY</span><b>${App.esc(w.visibility_sm != null ? `${w.visibility_sm} SM` : "—")}</b></div>
+        <div><span>CEILING</span><b>${w.ceiling_ft != null ? `${fmtNumber(w.ceiling_ft)} ft` : "Unlimited"}</b></div>
+        <div><span>TEMP / DEW</span><b>${w.temperature_c != null ? `${fmtNumber(w.temperature_c, 1)}° / ${fmtNumber(w.dewpoint_c, 1)}°C` : "—"}</b></div>
+        <div><span>ALTIMETER</span><b>${w.altimeter_inhg != null ? `${w.altimeter_inhg.toFixed(2)} inHg` : "—"}</b></div>
+      </div>
+      <div class="apt-wx-clouds">${App.esc(clouds)}${w.weather ? ` · ${App.esc(w.weather)}` : ""}</div>
+      <details class="apt-raw"><summary>Raw METAR</summary><code>${App.esc(w.raw || "—")}</code></details>
+      ${tafBlock}
+      <div class="apt-wx-source">${App.esc(w.source || "AviationWeather.gov")} · station ${App.esc(w.station || "—")}</div>`;
+    if (el.wxSub) el.wxSub.textContent = w.station || "METAR";
+  }
+
+  /* ===================== FAA delays ===================== */
+  function delayKind(kind) {
+    return ({
+      ground_delay: "GROUND DELAY",
+      ground_stop: "GROUND STOP",
+      closure: "CLOSURE",
+      delay: "DELAY",
+    })[kind] || String(kind || "ADVISORY").replace(/_/g, " ").toUpperCase();
+  }
+
+  function renderDelays() {
+    if (!el.delays) return;
+    if (!dash) {
+      el.delays.innerHTML = `<div class="apt-empty-line">Loading FAA status…</div>`;
+      return;
+    }
+    const faa = dash.faa || {};
+    if (el.delaySub) el.delaySub.textContent = faa.updated ? `NAS · ${faa.updated}` : "NAS · US only";
+    if (faa.us_only) {
+      el.delays.innerHTML = `<div class="apt-delay-note">
+        <b>FAA delay data covers US airports only.</b>
+        <span>Weather above is local to this field. No worldwide delay feed is available.</span>
+      </div>`;
+      return;
+    }
+    const alerts = faa.alerts || [];
+    const error = !faa.available
+      ? `<div class="apt-delay-warning">${App.esc((faa.errors || [])[0] || "FAA status is temporarily unavailable.")}</div>`
+      : "";
+    if (!alerts.length) {
+      el.delays.innerHTML = `${error}<div class="apt-delay-note">
+        <b>No active FAA advisories for this airport.</b>
+        <span>${faa.updated ? `NAS status last checked ${App.esc(faa.updated)}.` : "NAS status has not reported an update."}</span>
+      </div>`;
+      return;
+    }
+    el.delays.innerHTML = `${error}<div class="apt-delay-list">${alerts.map(a => `
+      <div class="apt-delay-row">
+        <span class="apt-delay-kind">${App.esc(delayKind(a.kind))}</span>
+        <b>${App.esc(a.reason || "FAA advisory")}</b>
+        <small>${App.esc(a.detail || "")}</small>
+      </div>`).join("")}</div>
+      <div class="apt-delay-source">${faa.stale ? "Cached FAA NAS status" : "FAA NAS status"}${faa.updated ? ` · ${App.esc(faa.updated)}` : ""}</div>`;
+  }
+
+  /* ===================== info / audio / chat ===================== */
+  function renderInfo() {
+    if (!airport || !el.info) return;
+    const runways = (airport.runways || []);
+    const rows = runways.length
+      ? runways.slice(0, 8).map(r => `<div class="rw-row">
+          <span>${App.esc(r.le_ident || "—")}/${App.esc(r.he_ident || "—")}</span>
+          <span class="dim">${r.length_ft ? `${Math.round(r.length_ft).toLocaleString()} ft · ` : ""}${App.esc(String(r.surface || "").toUpperCase() || "surface unknown")}</span>
+        </div>`).join("")
+      : `<div class="apt-empty-line">No runway data for this field.</div>`;
+    el.info.innerHTML = `
+      <div class="apt-info-grid">
+        <div><span>FIELD</span><b>${App.esc(airport.ident || "—")}</b></div>
+        <div><span>ELEVATION</span><b>${airport.elevation_ft != null ? `${Math.round(airport.elevation_ft).toLocaleString()} ft` : "—"}</b></div>
+        <div><span>LOCATION</span><b>${App.esc([airport.municipality, airport.country].filter(Boolean).join(", ") || "—")}</b></div>
+      </div>
+      <div class="apt-info-runways"><span class="apt-info-label">RUNWAYS</span>${rows}</div>`;
+
+    const feeds = airport.feeds || [];
+    if (el.feeds) {
+      el.feeds.innerHTML = feeds.length
+        ? `<div class="feeds">${feeds.map(f =>
+          `<button class="feed-btn" type="button" data-id="${App.escAttr(f.id)}" data-label="${App.escAttr(f.label)}">▶ ${App.esc(f.label)}</button>`).join("")}</div>`
+        : `<div class="apt-empty-line">No LiveATC feed catalogued for this field.</div>`;
+    }
+    if (el.chat && chatIdent !== airport.ident) {
+      chatIdent = airport.ident;
+      if (window.SKYWARD_BUILTIN) {
+        el.chat.innerHTML = `<div class="apt-empty-line">Ask-the-AI is available in live mode.</div>`;
+      } else if (App.chat) {
+        App.chat.mount(el.chat, airport);
+      }
+    }
+  }
+
+  return { init, activate, deactivate };
 })();

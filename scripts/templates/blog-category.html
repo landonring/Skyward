@@ -1,0 +1,15 @@
+<section class="category-hero">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href="/">Home</a><span aria-hidden="true">/</span>
+    <a href="/blog">Blog</a><span aria-hidden="true">/</span>
+    <span aria-current="page">{{CATEGORY_NAME}}</span>
+  </nav>
+  <p class="eyebrow">Topic hub</p>
+  <h1>{{CATEGORY_NAME}}</h1>
+  <p class="blog-lede">{{CATEGORY_DESCRIPTION}}</p>
+  <p class="category-count">{{POST_COUNT}} guides in this collection</p>
+</section>
+
+<section class="blog-index" aria-label="{{CATEGORY_NAME}} articles">
+  <div class="blog-grid">{{CARDS}}</div>
+</section>

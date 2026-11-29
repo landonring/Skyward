@@ -4,7 +4,7 @@ The app has two halves:
 
 | Feature | Cost to host | Notes |
 |---|---|---|
-| Map / radar / airport charts / airspace | **Free** — runs anywhere | Uses free ADS-B networks + public FAA/OSM data |
+| Map / radar / airport dashboards / airspace | **Free** — runs anywhere | Uses free ADS-B networks + public FAA/OSM/AviationWeather data |
 | ATC transcript + AI chat (Whisper + Ollama) | **Needs your own CPU** | Won't run on typical free web tiers; degrades gracefully (just hidden) |
 
 So there are two realistic zero-cost paths. Pick one.
@@ -32,22 +32,26 @@ networks (adsb.lol, airplanes.live) instead of your personal OpenSky key.
 
 ## Option B — Oracle Cloud "Always Free" VM (persistent, full features, free forever)
 
-Oracle gives an ARM VM (4 cores / 24 GB RAM) free forever — strong enough to run
-the app **and** Ollama + Whisper 24/7 with its own public IP.
+Oracle gives an ARM VM free forever — strong enough to run the app **and**
+Ollama + Whisper 24/7 with its own public IP. The allowance is **2 OCPUs / 12 GB
+RAM** (1,500 OCPU-hours + 9,000 GB-hours a month) since June 2026; the 4-core /
+24 GB figure in older guides is gone.
 
-1. Create an Always-Free **Ampere (ARM) VM**, Ubuntu, open port 8000 in the
-   security list.
-2. On the VM:
-   ```bash
-   sudo apt update && sudo apt install -y python3-pip ffmpeg
-   curl -fsSL https://ollama.com/install.sh | sh && ollama pull llama3.1:8b
-   git clone <your repo> && cd atc-site
-   pip3 install -r requirements.txt faster-whisper
-   printf 'HOST=0.0.0.0\nPREFER_FREE_SOURCES=true\n' > .env
-   python3 -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
-   ```
-3. Visit `http://<vm-public-ip>:8000`. Add a free domain + Cloudflare in front for
-   HTTPS if you like.
+Everything is scripted now — do the console steps in
+[`deploy/oracle/README.md`](deploy/oracle/README.md) (create the A1 VM, open ports
+80/443, point a domain at it), then from this machine:
+
+```bash
+./scripts/deploy.sh ubuntu@<vm-public-ip> skyward.example.com
+```
+
+That installs the venv, ffmpeg, a systemd service (restart on boot), the OS
+firewall rules Oracle's images block by default, and Caddy for automatic HTTPS.
+Without a domain it serves `http://<vm-public-ip>:8000` instead. Add `--ai` to
+`deploy/oracle/setup.sh` if you also want Ollama installed on the VM.
+
+Idle caveat: Oracle may reclaim an Always Free VM that stays under 20% CPU **and**
+network **and** memory for seven days, so don't leave it empty for a week.
 
 ---
 
@@ -55,7 +59,7 @@ the app **and** Ollama + Whisper 24/7 with its own public IP.
 
 Render / Railway / Fly.io free tiers run the `Dockerfile` in this repo. The AI
 transcript/chat simply won't appear (no Ollama on those boxes) — the map, radar,
-airport charts, and airspace all still work. Set `PREFER_FREE_SOURCES=true`.
+airport dashboards, and airspace all still work. Set `PREFER_FREE_SOURCES=true`.
 
 ```bash
 docker build -t atc-scope .
@@ -75,3 +79,23 @@ docker run -p 8000:8000 -e PREFER_FREE_SOURCES=true atc-scope
   transcript; fine for a few users, not for a crowd on free hardware.
 - **No login / rate limiting is built in.** For anything beyond a demo, put it
   behind Cloudflare and add basic access control.
+
+---
+
+## Shipping a tracker fix (backend/ or frontend/ change)
+
+The downloadable tracker (`website/downloads/Skyward-mac.zip` / `-windows.zip`)
+only updates for people who re-download it. The app checks
+`https://skyward.landonringeisen.workers.dev/version.json` on boot and shows a
+banner if a newer version is available — but that only helps if you actually bump
+the version and republish. Checklist for any fix that should reach existing users:
+
+1. Bump `__version__` in `backend/version.py`.
+2. Run `./scripts/package-tracker.sh` — rebuilds both zips **and** regenerates
+   `website/version.json` from that same version string.
+3. Commit the version bump + rebuilt zips/`version.json`.
+4. `cd cf && npx wrangler deploy` to publish `website/` (zips, version.json) and
+   the worker.
+
+Skipping step 2/4 means the fix ships in the zips but the version-check never
+fires, so nobody gets notified.

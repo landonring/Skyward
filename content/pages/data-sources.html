@@ -1,0 +1,36 @@
+<p class="note"><b>Different questions need different data.</b> Skyward keeps its sources separate so a missing airport layout does not look like a missing aircraft, and a delayed weather report does not get presented as a live observation.</p>
+
+<h2>Live aircraft and ADS-B</h2>
+<p>Skyward's local store collects aircraft state from several keyless ADS-B networks with automatic failover. The exact source used for a contact is shown in the app where available. ADS-B is broadcast by the aircraft and received by ground stations or satellites; it is not a primary radar return and it is not guaranteed to be present for every aircraft.</p>
+<ul>
+  <li><b>Coverage:</b> strongest near populated areas with volunteer receivers; weaker over oceans, remote terrain and at low altitude.</li>
+  <li><b>Refresh:</b> varies by network and query, typically seconds to a couple of minutes.</li>
+  <li><b>Limits:</b> a contact can be stale, missing a callsign, or show a route from a different rotation of the same flight number.</li>
+</ul>
+
+<h2>Airport and runway records</h2>
+<p>The airport database is built from OurAirports, a public-domain community dataset. It covers large hubs, regional fields, heliports and many small strips. Runway dimensions, elevations and codes come from that dataset and are cached locally.</p>
+<p>Airport records are descriptive, not a substitute for current charts or NOTAMs. Construction, closures and newly commissioned procedures can change before a community dataset catches up.</p>
+
+<h2>Ground diagrams</h2>
+<p>Runways, taxiways, aprons, terminals and gates are derived from OpenStreetMap and cached per airport. OSM is community-maintained: coverage is excellent at many major airports and uneven at smaller fields. A gate position in Skyward is an inferred visual reference, not an airline assignment.</p>
+
+<h2>Weather</h2>
+<p>METAR and TAF products come from AviationWeather.gov. METAR is an observation, usually issued hourly; TAF is a forecast. Both can lag fast-changing conditions, and a station may be missing or temporarily unavailable. The app labels unavailable weather rather than filling the gap with a guess.</p>
+
+<h2>US airspace and traffic programs</h2>
+<p>FAA Special Use Airspace and Temporary Flight Restrictions come from FAA public feeds. Ground stops, ground delays, closures and headlines are US-focused. These products explain why traffic is moving slowly, but they are not a substitute for an official briefing or operator instruction.</p>
+
+<h2>ATC audio</h2>
+<p>Live ATC audio comes from LiveATC's volunteer feed catalogue and is proxied through the local Skyward server. Feeds are independently operated and can disappear without notice. Skyward probes a feed before playback and can fall back to another position at the same airport; if all local mounts are offline, the panel says so.</p>
+<p>Audio may be delayed, incomplete or clipped by the receiver. Do not use it for operational decisions, and respect LiveATC's terms and the privacy of the people on frequency.</p>
+
+<h2>Aircraft enrichment and photos</h2>
+<p>Registration, type, operator, route and photo enrichment are best-effort lookups from public sources. Small general-aviation aircraft are often thin on data. A missing photo or route is normal; it does not mean the aircraft is not real.</p>
+
+<h2>Refresh and cache behaviour</h2>
+<p>The app caches to reduce upstream load and stay inside free-tier limits. Traffic, airport layout, weather and enrichment have different cache lifetimes. A cached result can be several minutes old. The interface distinguishes live, cached and unavailable states where it can.</p>
+
+<h2>Attribution and responsible use</h2>
+<p>Skyward does not claim ownership of the underlying data. Respect the terms of OpenSky-compatible networks, OurAirports, OpenStreetMap, FAA, AviationWeather.gov, LiveATC and any enrichment provider. For operational use, consult the authoritative source directly.</p>
+<p>See also <a href="/terms">Terms of Use</a> and <a href="/privacy">Privacy</a>.</p>

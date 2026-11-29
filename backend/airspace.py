@@ -20,9 +20,10 @@ _TYPE_LABEL = {
 }
 
 _cache = {
-    "sua": {"data": None, "ts": 0.0},
-    "tfr": {"data": None, "ts": 0.0},
+    "sua": {"data": None, "ts": 0.0, "retry_at": 0.0},
+    "tfr": {"data": None, "ts": 0.0, "retry_at": 0.0},
 }
+_locks = {name: asyncio.Lock() for name in _cache}
 
 
 def _client():
@@ -199,25 +200,35 @@ async def _fetch_tfr():
 # ----------------------------------------------------------------------------
 # Cached accessors
 # ----------------------------------------------------------------------------
-async def get_sua():
-    c = _cache["sua"]
-    if c["data"] is None or time.time() - c["ts"] > config.SUA_INTERVAL:
+async def _cached(name, ttl, fetch):
+    c = _cache[name]
+    now = time.time()
+    if c["data"] is not None and now - c["ts"] <= ttl:
+        return c["data"]
+    if now < c["retry_at"]:
+        return c["data"] or {"type": "FeatureCollection", "features": []}
+
+    async with _locks[name]:
+        # Re-check after waiting for another request's refresh.
+        now = time.time()
+        if c["data"] is not None and now - c["ts"] <= ttl:
+            return c["data"]
+        if now < c["retry_at"]:
+            return c["data"] or {"type": "FeatureCollection", "features": []}
         try:
-            c["data"] = await _fetch_sua()
+            c["data"] = await fetch()
             c["ts"] = time.time()
+            c["retry_at"] = 0.0
         except Exception as e:  # noqa: BLE001
+            c["retry_at"] = now + 300   # don't hammer a failing FAA feed
             if c["data"] is None:
                 c["data"] = {"type": "FeatureCollection", "features": [], "error": str(e)}
-    return c["data"]
+        return c["data"]
+
+
+async def get_sua():
+    return await _cached("sua", config.SUA_INTERVAL, _fetch_sua)
 
 
 async def get_tfr():
-    c = _cache["tfr"]
-    if c["data"] is None or time.time() - c["ts"] > config.TFR_INTERVAL:
-        try:
-            c["data"] = await _fetch_tfr()
-            c["ts"] = time.time()
-        except Exception as e:  # noqa: BLE001
-            if c["data"] is None:
-                c["data"] = {"type": "FeatureCollection", "features": [], "error": str(e)}
-    return c["data"]
+    return await _cached("tfr", config.TFR_INTERVAL, _fetch_tfr)

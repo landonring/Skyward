@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>How to Read an ATC Radar Scope — Skyward</title>
+  <meta name="description" content="A practical guide to reading an ATC radar scope in practice: range rings, data tags, altitude, speed, squawk codes, track history and traffic flow." />
+  <meta name="robots" content="index,follow" />
+  <meta name="theme-color" content="#08090a" />
+  <link rel="canonical" href="https://skyward.landonringeisen.workers.dev/blog/how-to-read-atc-radar-scope" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="/css/landing.css?v=37" rel="stylesheet" />
+  <link href="/css/blog.css?v=1" rel="stylesheet" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Skyward" />
+  <meta property="og:url" content="https://skyward.landonringeisen.workers.dev/blog/how-to-read-atc-radar-scope" />
+  <meta property="og:title" content="How to Read an ATC Radar Scope — Skyward" />
+  <meta property="og:description" content="A practical guide to reading an ATC radar scope in practice: range rings, data tags, altitude, speed, squawk codes, track history and traffic flow." />
+  <meta property="og:image" content="https://skyward.landonringeisen.workers.dev/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="How to Read an ATC Radar Scope — Skyward" />
+  <meta name="twitter:description" content="A practical guide to reading an ATC radar scope in practice: range rings, data tags, altitude, speed, squawk codes, track history and traffic flow." />
+  <meta name="twitter:image" content="https://skyward.landonringeisen.workers.dev/og-image.png" />
+  <meta property="article:published_time" content="2026-11-15" />
+  <meta property="article:modified_time" content="2026-11-15" />
+  <meta property="article:section" content="ATC Basics" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"How to Read an ATC Radar Scope","description":"A practical guide to reading an ATC radar scope in practice: range rings, data tags, altitude, speed, squawk codes, track history and traffic flow.","datePublished":"2026-11-15","dateModified":"2026-11-15","author":{"@type":"Organization","name":"Skyward Editorial","url":"https://skyward.landonringeisen.workers.dev/about#editorial"},"publisher":{"@type":"Organization","name":"Skyward","logo":{"@type":"ImageObject","url":"https://skyward.landonringeisen.workers.dev/og-image.png"}},"mainEntityOfPage":"https://skyward.landonringeisen.workers.dev/blog/how-to-read-atc-radar-scope","image":"https://skyward.landonringeisen.workers.dev/og-image.png","articleSection":"ATC Basics","keywords":"ATC radar scope, radar screen, aircraft data tag, flight radar"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://skyward.landonringeisen.workers.dev/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://skyward.landonringeisen.workers.dev/blog"},{"@type":"ListItem","position":3,"name":"ATC Basics","item":"https://skyward.landonringeisen.workers.dev/blog/category/atc-basics"},{"@type":"ListItem","position":4,"name":"How to Read an ATC Radar Scope","item":"https://skyward.landonringeisen.workers.dev/blog/how-to-read-atc-radar-scope"}]}]}</script>
+</head>
+<body class="blog-page post-page">
+<a class="skip-link" href="#main-content">Skip to content</a>
+
+<header class="nav">
+  <a class="brand" href="/"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5L21 16z"/></svg></span> Skyward</a>
+  <nav class="nav-links" aria-label="Main">
+    <a href="/#features">Features</a>
+    <a href="/blog">Blog</a>
+    <a href="/glossary">Glossary</a>
+    <a href="/#faq">FAQ</a>
+  </nav>
+  <a class="btn btn-sm" href="/#download">Get Skyward</a>
+</header>
+
+<main id="main-content">
+<article class="post">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href="/">Home</a><span aria-hidden="true">/</span>
+    <a href="/blog">Blog</a><span aria-hidden="true">/</span>
+    <a href="/blog/category/atc-basics">ATC Basics</a>
+  </nav>
+
+  <header class="post-head">
+    <p class="eyebrow">ATC Basics</p>
+    <h1>How to Read an ATC Radar Scope</h1>
+    <p class="post-dek">A practical guide to reading an ATC radar scope in practice: range rings, data tags, altitude, speed, squawk codes, track history and traffic flow.</p>
+    <div class="post-meta">
+      <span>By <a href="/about#editorial">Skyward Editorial</a></span>
+      <span aria-hidden="true">·</span>
+      <time datetime="2026-11-15">Nov 15, 2026</time>
+      <span aria-hidden="true">·</span>
+      <span>4 min read</span>
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="In this guide"><p>In this guide</p><ol><li><a href="#range-centre-and-orientation">Range, centre and orientation</a></li><li><a href="#the-data-tag">The data tag</a></li><li><a href="#trails-and-history">Trails and history</a></li><li><a href="#reading-the-flow">Reading the flow</a></li><li><a href="#what-the-scope-cannot-tell-you">What the scope cannot tell you</a></li><li><a href="#quick-questions">Quick questions</a></li></ol></nav>
+
+  <div class="post-body">
+<p>An ATC radar scope looks like a video game until you understand what it is trying to communicate. Every ring, line and data block exists to answer three questions quickly: where is the aircraft, what is it doing, and how does it relate to everything else?</p>
+<p>You can learn to read a scope without learning to control traffic. Start with the geometry, then the data tag, then the flow. The picture becomes much less noisy once you stop trying to read every symbol at once.</p>
+
+<h2 id="range-centre-and-orientation">Range, centre and orientation</h2>
+<p>The centre of the scope is a fixed point, usually the radar antenna or the airport being served. The concentric rings are range rings. In Skyward you can choose 50, 100, 200 or 400 nautical miles, so the same aircraft can look close or far away depending on the scale.</p>
+<p>North is normally up on a conventional display. A track's leader line points in the direction it is moving, while the data block sits beside the target. Do not confuse the aircraft's heading with its track over the ground: wind can push an aircraft along a slightly different path than the nose is pointing.</p>
+<p>The sweep is a visual metaphor for radar refresh. It is not a literal rotating beam in most modern displays, and the aircraft does not jump when the sweep passes. Use the sweep as a reminder that the picture updates in cycles, not continuously.</p>
+
+<h2 id="the-data-tag">The data tag</h2>
+<p>A data tag usually contains the callsign, altitude and ground speed. At a busy facility it may also show the assigned altitude, destination, type or a controller-entered note. The exact layout varies by system, so read the label, not just the position.</p>
+<ul>
+  <li><b>Callsign:</b> the identity used on frequency. It may differ from the flight number on your ticket.</li>
+  <li><b>Altitude:</b> usually pressure altitude in hundreds of feet. A three-digit value such as 350 means 35,000 feet.</li>
+  <li><b>Ground speed:</b> how fast the aircraft is moving over the ground, in knots.</li>
+  <li><b>Trend:</b> a climb or descent arrow, or a vertical-speed value.</li>
+  <li><b>Squawk:</b> the transponder code, often shown only on selection or for alerts.</li>
+</ul>
+<p>In Skyward, selecting a contact opens a fuller panel with registration, type, route, heading, vertical rate and track history. The scope tag is deliberately compact; the detail panel is where you look when you need context.</p>
+
+<h2 id="trails-and-history">Trails and history</h2>
+<p>A trail is a short history of where the target has been. It helps you see whether an aircraft is turning, accelerating or being vectored. A long straight trail suggests cruise or a stable approach; a tight turn suggests a vector or a procedure turn.</p>
+<p>Trails are not a prediction. A aircraft can turn at any time, and a delayed data feed can make a trail look shorter than it really is. Use the trail to understand intent, not to calculate a precise future position.</p>
+<p>Playback uses the same idea over a longer window. Scrubbing the last hour or day shows how traffic built up, where holds formed and how arrivals were sequenced. It is often easier to learn a traffic flow from playback than from a single live frame.</p>
+
+<h2 id="reading-the-flow">Reading the flow</h2>
+<p>Start with the runways. Arrivals line up along the final approach course; departures climb away from the runway. A stream of targets following the same path is a flow. A target cutting across that stream may be transitioning airspace, being vectored or leaving the terminal area.</p>
+<p>Then look at spacing. Controllers maintain separation by adjusting speed, heading and altitude. If two arrivals look close on the scope, check their altitudes and the scale before assuming a conflict. A display can compress vertical separation into a two-dimensional picture.</p>
+<p>Finally, look for the unusual: a target turning away from the flow, a very low altitude near the airport, a squawk alert or a track that stops updating. Those are the moments worth selecting.</p>
+
+<h2 id="what-the-scope-cannot-tell-you">What the scope cannot tell you</h2>
+<p>ADS-B is not primary radar. It depends on the aircraft transmitting and a receiver hearing it. Coverage can disappear over water, remote terrain or low altitude. A blank spot is not proof that the sky is empty.</p>
+<p>The tag may also be incomplete or stale. A route can belong to a previous rotation of the same flight number. A registration may be missing for a small aircraft. A speed can lag a turn. Treat the scope as a useful approximation, not a certified operational display.</p>
+<p>If you want to connect the picture to the radio, read <a href="/blog/how-ads-b-works">how ADS-B works</a> and <a href="/blog/callsign-vs-flight-number">why callsigns and flight numbers differ</a>. Then select a contact in Skyward and follow it from the edge of the scope to the runway.</p>
+
+<h2 id="quick-questions">Quick questions</h2>
+<h3>What do the numbers next to an aircraft mean?</h3>
+<p>They are usually altitude and ground speed, often with a callsign. The exact order depends on the display, so read the labels rather than assuming a fixed layout.</p>
+<h3>Why do some aircraft have no trail?</h3>
+<p>The target may be new to the display, the feed may have just acquired it, or the trail may be turned off or too short to see.</p>
+<h3>Can I use the scope to spot every aircraft overhead?</h3>
+<p>No. ADS-B coverage and receiver range limit what appears. Some aircraft do not transmit ADS-B, and some positions arrive too late to display.</p>
+
+  </div>
+
+  <footer class="post-footer">
+    <p class="post-disclaimer"><b>Informational only.</b> Skyward is not affiliated with an airline, airport, ATC facility or aviation authority. Nothing here is for operational use; always follow official instructions and current data.</p>
+
+    <aside class="post-cta">
+      <div>
+        <p class="eyebrow">See it live</p>
+        <h2>Follow the traffic you just read about.</h2>
+        <p>Skyward gives you a live radar scope, airport diagrams, ATC audio and flight details in one local app.</p>
+      </div>
+      <a class="btn btn-primary" href="/#download">Download Skyward free</a>
+    </aside>
+
+    <section class="related" aria-labelledby="related-heading">
+      <div class="section-line">
+        <h2 id="related-heading">Keep reading</h2>
+        <a href="/blog">All articles →</a>
+      </div>
+      <div class="related-grid"><a class="related-card" href="/blog/how-ads-b-works"><span>Flight Tracking</span><b>ADS-B Explained: How Live Flight Tracking Works</b><small>897 words · Nov 15, 2026</small></a><a class="related-card" href="/blog/callsign-vs-flight-number"><span>Flight Tracking</span><b>Callsign vs. Flight Number: Why They Don&#x27;t Match</b><small>913 words · Nov 15, 2026</small></a><a class="related-card" href="/blog/track-flight-by-flight-number"><span>Flight Tracking</span><b>How to Track Any Flight by Flight Number</b><small>949 words · Nov 15, 2026</small></a></div>
+    </section>
+  </footer>
+</article>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <span class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5L21 16z"/></svg></span> Skyward</span>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="/blog">Blog</a>
+      <a href="/glossary">Glossary</a>
+      <a href="/about">About</a>
+      <a href="/data-sources">Data sources</a>
+      <a href="/faq">FAQ</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+    </nav>
+    <p class="footer-note">Free to use · personal, non-commercial</p>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -15,6 +15,8 @@ _by_ident = {}      # ident -> dict
 _runways = {}       # ident -> [runway dicts]
 _loaded = False
 _lock = asyncio.Lock()
+_retry_at = 0.0
+_load_error = None
 
 
 async def _download(url, dest):
@@ -87,16 +89,27 @@ def _parse():
 
 
 async def ensure_loaded():
-    global _loaded
+    global _loaded, _retry_at, _load_error
     if _loaded:
         return
+    if time.time() < _retry_at:
+        raise RuntimeError(_load_error or "airport database unavailable")
     async with _lock:
         if _loaded:
             return
-        await _download(config.OURAIRPORTS_AIRPORTS, config.CACHE_DIR / "airports.csv")
-        await _download(config.OURAIRPORTS_RUNWAYS, config.CACHE_DIR / "runways.csv")
-        await asyncio.get_event_loop().run_in_executor(None, _parse)
-        _loaded = True
+        try:
+            await asyncio.gather(
+                _download(config.OURAIRPORTS_AIRPORTS, config.CACHE_DIR / "airports.csv"),
+                _download(config.OURAIRPORTS_RUNWAYS, config.CACHE_DIR / "runways.csv"),
+            )
+            await asyncio.get_running_loop().run_in_executor(None, _parse)
+            _loaded = True
+            _retry_at = 0.0
+            _load_error = None
+        except Exception as e:  # noqa: BLE001
+            _retry_at = time.time() + 60
+            _load_error = "airport database download failed: %s" % e
+            raise
 
 
 # Rank: bigger airports and better ident matches first.
@@ -138,6 +151,49 @@ def a_len(a):
     return len(a["name"] or "")
 
 
+async def nearby(lamin, lamax, lomin, lomax, limit=400):
+    await ensure_loaded()
+    out = [a for a in _airports
+           if a["type"] != "closed" and lamin <= a["lat"] <= lamax and lomin <= a["lon"] <= lomax]
+    out.sort(key=lambda a: _TYPE_RANK.get(a["type"], 6))
+    return out[:limit]
+
+
+def _distance_nm(lat1, lon1, lat2, lon2):
+    """Great-circle distance in nautical miles."""
+    import math
+    r = 3440.065
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    h = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return r * 2 * math.atan2(math.sqrt(h), math.sqrt(max(0.0, 1 - h)))
+
+
+async def nearest(lat, lon, limit=8, max_nm=350):
+    """Closest fields to a live position, with their distance in nm.
+
+    Used by the flight tracker to answer "which airport is this aircraft at or
+    approaching?" without pulling the full airport list into the browser.
+    """
+    await ensure_loaded()
+    if lat is None or lon is None:
+        return []
+    out = []
+    for a in _airports:
+        if a.get("type") == "closed" or a.get("lat") is None or a.get("lon") is None:
+            continue
+        d = _distance_nm(lat, lon, a["lat"], a["lon"])
+        if d <= max_nm:
+            out.append((d, a))
+    out.sort(key=lambda item: (item[0], _TYPE_RANK.get(item[1]["type"], 6)))
+    return [dict(a, distance_nm=round(d, 1)) for d, a in out[:max(1, limit)]]
+
+
+def is_loaded():
+    return _loaded
+
+
 async def get(ident):
     await ensure_loaded()
     a = _by_ident.get((ident or "").strip().upper())
@@ -146,6 +202,25 @@ async def get(ident):
     rec = dict(a)
     rec["runways"] = _runways.get(a["ident"].upper(), [])
     return rec
+
+
+async def get_any(code):
+    """Look a field up by ICAO ident or IATA code (routes use both)."""
+    await ensure_loaded()
+    code = (code or "").strip().upper()
+    if not code:
+        return None
+    a = _by_ident.get(code)
+    if not a:
+        for rec in _airports:
+            if (rec.get("iata") or "").upper() == code:
+                a = rec
+                break
+    if not a:
+        return None
+    out = dict(a)
+    out["runways"] = _runways.get(a["ident"].upper(), [])
+    return out
 
 
 async def count():

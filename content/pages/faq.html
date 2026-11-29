@@ -1,0 +1,37 @@
+<p class="note">Short answers first; the linked guides go deeper. Skyward is an informational and educational tool, not an operational aviation system.</p>
+
+<h2>Is Skyward free?</h2>
+<p>Yes. The radar, airport diagrams, live ATC audio, local transcript, playback and flight details are free, with no account or subscription. Skyward is intended for personal, non-commercial use.</p>
+
+<h2>Do I need an account or API key?</h2>
+<p>No account is required. The core app works without an API key. Optional AI features use your own provider key or a local Ollama model, and those keys stay in your browser. You can use the radar, audio and airport pages without configuring AI at all.</p>
+
+<h2>Does Skyward work outside the United States?</h2>
+<p>Aircraft and airport coverage are worldwide. ATC feed availability depends on LiveATC's volunteer network. FAA ground programs, TFRs and special-use airspace are US-only because that is the data the FAA publishes; the app leaves those panels empty rather than inventing equivalents for other countries.</p>
+
+<h2>Why does live ATC sometimes fail?</h2>
+<p>LiveATC feeds are volunteer-operated and can go offline. Skyward checks a feed before attaching the audio player, tries the other feeds at the same airport, and shows an offline message instead of leaving a silent player. If every feed at an airport is down, there is no audio to recover until LiveATC restores the mount.</p>
+
+<h2>What data does Skyward store?</h2>
+<p>The desktop app stores settings, cached airport and traffic data, and playback history locally. The public website is static and has no account system or analytics. Optional AI keys remain in browser storage. Read the <a href="/privacy">privacy page</a> for the third-party services involved.</p>
+
+<h2>Do I need Python installed?</h2>
+<p>The Mac app and Windows launcher use Python 3.9 or newer. If Python is missing, the Mac launcher offers a shortcut to the official Python download page. The first launch creates an isolated environment and installs the app's dependencies, which can take a few minutes.</p>
+
+<h2>Why does macOS warn on first launch?</h2>
+<p>The app is ad-hoc signed but not notarized with a paid Apple Developer certificate. On macOS 15 or newer, approve it once in System Settings → Privacy &amp; Security → Open Anyway. On older versions, right-click the app and choose Open. The approval is remembered.</p>
+
+<h2>Can I track a specific passenger flight?</h2>
+<p>Yes. Enter an airline flight number or callsign in <b>MY FLIGHT</b>. Skyward resolves the aircraft, follows it on the map, and switches the airport ATC feed as the flight moves. If no live ADS-B contact exists yet, the panel can still show the route while it waits for the aircraft to appear.</p>
+
+<h2>How current is the data?</h2>
+<p>ADS-B positions refresh every few seconds to a few minutes depending on the source and network conditions. Airport, weather and airspace data can be older. The app exposes its live/cached state where it matters. Always check official sources for operational decisions.</p>
+
+<h2>Can I use Skyward commercially?</h2>
+<p>Skyward is free for personal, non-commercial use. Contact the project before using it in a commercial product or operation, and respect the terms of the underlying data providers. The <a href="/terms">terms page</a> has the full disclaimer.</p>
+
+<h2>Where do the airport diagrams come from?</h2>
+<p>Ground geometry is built from OpenStreetMap data and cached per airport. It is a useful visual reference, not a certified airport chart. Runway and taxiway closures or construction may not be reflected immediately. Use official charts for any operational purpose.</p>
+
+<h2>Can I contribute a correction?</h2>
+<p>Yes. If an article or airport fact is wrong, report it with the URL and a reliable source. Editorial corrections are applied to the page and noted in the <a href="/changelog">changelog</a> when the change is substantive.</p>

@@ -1,0 +1,100 @@
+[
+  {
+    "slug": "glossary",
+    "title": "ATC Glossary: 50 Aviation Terms in Plain English",
+    "kicker": "Reference",
+    "description": "Plain-English definitions of 50 aviation and ATC terms, from ADS-B and squawk codes to ground stops, holding patterns, wake turbulence and more.",
+    "body": "glossary.html",
+    "schema_type": "CollectionPage"
+  },
+  {
+    "slug": "about",
+    "title": "About Skyward",
+    "kicker": "The project",
+    "description": "Skyward is a local-first flight tracker and ATC workspace. Read why it exists, how it handles data, and the standards behind our editorial guides.",
+    "body": "about.html",
+    "schema_type": "AboutPage"
+  },
+  {
+    "slug": "faq",
+    "title": "Skyward FAQ",
+    "kicker": "Answers",
+    "description": "Answers to common Skyward questions: downloads, Python setup, live ATC availability, data accuracy, privacy, accounts and commercial use of the app.",
+    "body": "faq.html",
+    "schema_type": "WebPage",
+    "faq": [
+      {
+        "q": "Is Skyward free?",
+        "a": "Yes. The radar, airport diagrams, live ATC audio, local transcript, playback and flight details are free, with no account or subscription. Skyward is intended for personal, non-commercial use."
+      },
+      {
+        "q": "Do I need an account or API key?",
+        "a": "No account is required. The core app works without an API key. Optional AI features use your own provider key or a local Ollama model, and those keys stay in your browser."
+      },
+      {
+        "q": "Does Skyward work outside the United States?",
+        "a": "Aircraft and airport coverage are worldwide. ATC feed availability depends on LiveATC, and FAA ground programs, TFRs and special-use airspace are US-only because that is the data the FAA publishes."
+      },
+      {
+        "q": "Why does live ATC sometimes fail?",
+        "a": "LiveATC feeds are volunteer-operated and can go offline. Skyward now checks feeds before playing, tries other feeds at the same airport, and shows an offline message instead of a silent player."
+      },
+      {
+        "q": "What data does Skyward store?",
+        "a": "The desktop app stores settings, cached data and playback history locally. The public website is static and has no account system or analytics. Optional AI keys remain in browser storage."
+      },
+      {
+        "q": "Do I need Python installed?",
+        "a": "The Mac app and Windows launcher use Python 3.9 or newer. If Python is missing, the Mac launcher offers a shortcut to the official Python download page."
+      },
+      {
+        "q": "Why does macOS warn on first launch?",
+        "a": "The app is ad-hoc signed but not notarized with a paid Apple Developer certificate. On macOS 15, approve it once in System Settings → Privacy & Security → Open Anyway."
+      },
+      {
+        "q": "Can I track a specific passenger flight?",
+        "a": "Yes. Enter an airline flight number or callsign in MY FLIGHT. Skyward resolves the aircraft, follows it on the map, and switches the airport ATC feed as the flight moves."
+      },
+      {
+        "q": "How current is the data?",
+        "a": "ADS-B positions refresh every few seconds to a few minutes depending on the source and network conditions. Airport, weather and airspace data can be older; always check official sources for operational decisions."
+      },
+      {
+        "q": "Can I use Skyward commercially?",
+        "a": "Skyward is free for personal, non-commercial use. Contact the project before using it in a commercial product or operation, and respect the terms of the underlying data providers."
+      }
+    ]
+  },
+  {
+    "slug": "data-sources",
+    "title": "Data Sources",
+    "kicker": "Transparency",
+    "description": "See where Skyward's live traffic, airport, weather, airspace and ATC data comes from, how often it refreshes, and what each source cannot do.",
+    "body": "data-sources.html",
+    "schema_type": "WebPage"
+  },
+  {
+    "slug": "privacy",
+    "title": "Privacy",
+    "kicker": "Local-first",
+    "description": "Skyward runs locally and has no account or analytics. Learn what stays on your machine, what third-party services the app and website contact.",
+    "body": "privacy.html",
+    "schema_type": "WebPage"
+  },
+  {
+    "slug": "terms",
+    "title": "Terms of Use",
+    "kicker": "The fine print",
+    "description": "The terms for using Skyward: personal and non-commercial use, data limitations, third-party services and the important operational disclaimer.",
+    "body": "terms.html",
+    "schema_type": "WebPage"
+  },
+  {
+    "slug": "changelog",
+    "title": "Changelog",
+    "kicker": "Release notes",
+    "description": "Skyward release notes: new flight following, auto-ATC feed probing and fallback, the native Mac launcher and the earlier public radar feature set.",
+    "body": "changelog.html",
+    "schema_type": "WebPage"
+  }
+]

@@ -29,8 +29,12 @@ App.router = (function () {
     Object.values(views).forEach(v => document.getElementById(v.el).classList.add("hidden"));
     const v = views[route.name];
     document.getElementById(v.el).classList.remove("hidden");
-    document.querySelectorAll(".tab").forEach(t =>
-      t.classList.toggle("active", t.getAttribute("href") === "/" + route.name));
+    document.querySelectorAll(".tab").forEach(t => {
+      const on = t.getAttribute("href") === "/" + route.name;
+      t.classList.toggle("active", on);
+      if (on) t.setAttribute("aria-current", "page");
+      else t.removeAttribute("aria-current");
+    });
     current = route;
     v.mod().activate(route.param);
   }

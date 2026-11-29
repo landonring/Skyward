@@ -1,0 +1,16 @@
+{
+  "name": "skyward-worker",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "build:blog": "python3 ../scripts/build-blog.py",
+    "deploy": "npm run build:blog && wrangler deploy",
+    "build:airports": "node scripts/build-airports-db.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.58.0",
+    "typescript": "^5.6.0",
+    "@cloudflare/workers-types": "^4.20250101.0"
+  }
+}

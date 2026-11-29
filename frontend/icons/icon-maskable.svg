@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#05080d"/>
+      <stop offset="1" stop-color="#0b1a16"/>
+    </linearGradient>
+    <radialGradient id="halo2" cx="0.5" cy="0.45" r="0.5">
+      <stop offset="0" stop-color="#3ddc97" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#3ddc97" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mark2" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#b6ffd9"/>
+      <stop offset="0.45" stop-color="#3ddc97"/>
+      <stop offset="1" stop-color="#1ea870"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg2)"/>
+  <rect width="1024" height="1024" fill="url(#halo2)"/>
+  <g fill="none" stroke="#3ddc97" stroke-opacity="0.16" stroke-width="3">
+    <circle cx="512" cy="512" r="330"/>
+    <circle cx="512" cy="512" r="230"/>
+  </g>
+  <path d="M512 512L760 348A330 330 0 0 1 842 512Z" fill="#3ddc97" opacity="0.12"/>
+  <g>
+    <path d="M512 330 716 688 512 610 308 688Z" fill="url(#mark2)"/>
+    <path d="M512 414 636 632 512 588 388 632Z" fill="#07110f" opacity="0.86"/>
+  </g>
+</svg>
