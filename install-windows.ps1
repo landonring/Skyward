@@ -8,7 +8,7 @@
 # opens it. Saved data and the Python environment stay in place on update.
 #
 # Run a saved copy directly for options:
-#   .\install-windows.ps1 [-Version 2.1.0] [-InstallDir DIR] [-NoLaunch]
+#   .\install-windows.ps1 [-Version 2.2.0] [-InstallDir DIR] [-NoLaunch]
 #   .\install-windows.ps1 -Uninstall
 
 $ErrorActionPreference = "Stop"
