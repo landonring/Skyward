@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Changelog — Skyward</title>
-  <meta name="description" content="Skyward release notes: new flight following, auto-ATC feed probing and fallback, the native Mac launcher and the earlier public radar feature set." />
+  <meta name="description" content="Skyward release notes: 3D flight tracking, the airframe and history panel, verified in-app updates and the earlier public radar feature set." />
   <meta name="robots" content="index,follow" />
   <meta name="theme-color" content="#000000" />
   <link rel="canonical" href="https://skyward.landonringeisen.workers.dev/changelog" />
@@ -20,16 +20,16 @@
   <meta property="og:site_name" content="Skyward" />
   <meta property="og:url" content="https://skyward.landonringeisen.workers.dev/changelog" />
   <meta property="og:title" content="Changelog — Skyward" />
-  <meta property="og:description" content="Skyward release notes: new flight following, auto-ATC feed probing and fallback, the native Mac launcher and the earlier public radar feature set." />
+  <meta property="og:description" content="Skyward release notes: 3D flight tracking, the airframe and history panel, verified in-app updates and the earlier public radar feature set." />
   <meta property="og:image" content="https://skyward.landonringeisen.workers.dev/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Changelog — Skyward" />
-  <meta name="twitter:description" content="Skyward release notes: new flight following, auto-ATC feed probing and fallback, the native Mac launcher and the earlier public radar feature set." />
+  <meta name="twitter:description" content="Skyward release notes: 3D flight tracking, the airframe and history panel, verified in-app updates and the earlier public radar feature set." />
   <meta name="twitter:image" content="https://skyward.landonringeisen.workers.dev/og-image.png" />
   
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Changelog","url":"https://skyward.landonringeisen.workers.dev/changelog","description":"Skyward release notes: new flight following, auto-ATC feed probing and fallback, the native Mac launcher and the earlier public radar feature set."},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://skyward.landonringeisen.workers.dev/"},{"@type":"ListItem","position":2,"name":"Changelog","item":"https://skyward.landonringeisen.workers.dev/changelog"}]}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Changelog","url":"https://skyward.landonringeisen.workers.dev/changelog","description":"Skyward release notes: 3D flight tracking, the airframe and history panel, verified in-app updates and the earlier public radar feature set."},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://skyward.landonringeisen.workers.dev/"},{"@type":"ListItem","position":2,"name":"Changelog","item":"https://skyward.landonringeisen.workers.dev/changelog"}]}]}</script>
 </head>
 <body class="content-page-wrap">
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -65,10 +65,32 @@
   <header class="content-head">
     <p class="eyebrow">Release notes</p>
     <h1>Changelog</h1>
-    <p class="page-dek">Skyward release notes: new flight following, auto-ATC feed probing and fallback, the native Mac launcher and the earlier public radar feature set.</p>
+    <p class="page-dek">Skyward release notes: 3D flight tracking, the airframe and history panel, verified in-app updates and the earlier public radar feature set.</p>
   </header>
   <div class="post-body">
 <p class="note">Skyward's public downloads update in place. The app checks <code>/version.json</code> and can tell you when a newer release is available.</p>
+
+<div class="release">
+  <p class="release-date">December 22, 2026 · 2.0.0</p>
+  <h2 id="3d-tracking-airframe-records-and-a-new-look">3D tracking, airframe records and a new look</h2>
+  <ul>
+    <li>Added 3D tracking: pick a flight and follow it in a chase view with real aircraft models for the A320 family, A350, A380, 737 and 787.</li>
+    <li>The 3D models are cached on your device, so a first launch without internet still draws aircraft.</li>
+    <li>Added an airframe and history panel with the registration, aircraft type, operator and ICAO24 address, plus links to the FAA registry, NTSB CAROL, FAA and EASA airworthiness directives and Planespotters.</li>
+    <li>Refreshed the web and iPhone look with darker surfaces and cleaner controls.</li>
+    <li>Added a Windows installer that adds Desktop and Start Menu shortcuts and keeps your saved data on update.</li>
+    <li>Skyward is now open source under AGPL-3.0, with full third-party notices.</li>
+  </ul>
+</div>
+
+<div class="release">
+  <p class="release-date">November 29, 2026 · 1.1.0</p>
+  <h2 id="one-command-installer-and-verified-in-app-updates">One-command installer and verified in-app updates</h2>
+  <ul>
+    <li>One curl command installs Skyward on a Mac without the Gatekeeper prompt and checks the download against the release checksum.</li>
+    <li>The app now checks GitHub releases, verifies the download and swaps itself to the new version from Settings → Check for updates.</li>
+  </ul>
+</div>
 
 <div class="release">
   <p class="release-date">November 15, 2026 · 1.0.2</p>
