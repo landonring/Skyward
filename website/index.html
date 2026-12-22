@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter:wght@400;500;600&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="preload" as="image" href="/assets/photos/hero-approach.jpg" />
-  <link href="/css/landing.css?v=43" rel="stylesheet" />
+  <link href="/css/landing.css?v=44" rel="stylesheet" />
   <script>document.documentElement.classList.add("js");</script>
 
   <meta property="og:type" content="website" />
@@ -180,8 +180,6 @@
     </div>
   </section>
 
-  <div id="features" class="anchor" aria-hidden="true"></div>
-
   <!-- SHOWCASE -->
   <section class="showcase" id="inside">
     <header class="showcase-head" data-reveal>
@@ -190,61 +188,92 @@
       <p class="body">A live traffic scope, airport diagrams, tower audio, on-device transcripts, 3D tracking, flight records and playback — built for Mac and Windows, and usable in a phone browser too.</p>
     </header>
 
-    <div class="shots">
+    <div class="features">
 
-      <figure class="shot shot--wide" data-reveal>
-        <div class="shot-frame"><img src="/assets/app/3d.jpg" width="1400" height="875" loading="lazy" decoding="async" alt="Skyward 3D tracking view: a United Airbus A320 in chase view above the map with a flight data HUD" /></div>
-        <figcaption>
-          <p class="shot-label">3D tracking</p>
-          <h3>Follow any flight in 3D.</h3>
+      <article class="feature" data-reveal>
+        <div class="feature-head">
+          <span class="feature-num">01</span>
+          <p class="feature-label">3D tracking</p>
+        </div>
+        <div class="feature-main">
+          <h3>Follow any flight <em>in 3D.</em></h3>
           <p>Pick a contact and the map drops into a chase view. Real aircraft models cover the A320 family, A350, A380, 737 and 787, with callsign, type, altitude, speed, heading and vertical speed beside the plane.</p>
-        </figcaption>
-      </figure>
+          <ul class="feature-tags">
+            <li>Chase view</li>
+            <li>A320 family</li>
+            <li>A350</li>
+            <li>A380</li>
+            <li>737</li>
+            <li>787</li>
+          </ul>
+        </div>
+      </article>
 
-      <figure class="shot" data-reveal>
-        <div class="shot-frame"><img src="/assets/app/scope.jpg" width="1400" height="875" loading="lazy" decoding="async" alt="Skyward radar scope with a sweep line, traffic labels and a live flight side panel" /></div>
-        <figcaption>
-          <p class="shot-label">Live radar</p>
-          <h3>A real scope, not a map with pins.</h3>
+      <article class="feature" data-reveal>
+        <div class="feature-head">
+          <span class="feature-num">02</span>
+          <p class="feature-label">Live radar</p>
+        </div>
+        <div class="feature-main">
+          <h3>A real scope, <em>not a map with pins.</em></h3>
           <p>Sweep, range rings and 50 to 400 NM ranges. Every contact shows callsign, altitude, groundspeed, heading and climb or descent. Switch between scope and map, and keep the same selection.</p>
-        </figcaption>
-      </figure>
+          <ul class="feature-tags">
+            <li>50–400 NM</li>
+            <li>Range rings</li>
+            <li>Live labels</li>
+            <li>Scope and map</li>
+          </ul>
+        </div>
+      </article>
 
-      <figure class="shot" data-reveal>
-        <div class="shot-frame"><img src="/assets/app/airport.jpg" width="1400" height="875" loading="lazy" decoding="async" alt="Skyward airport page for Atlanta with letter tiles, a tower drawing and weather cards" /></div>
-        <figcaption>
-          <p class="shot-label">Airports &amp; weather</p>
-          <h3>Every airport, down to the gate.</h3>
+      <article class="feature" data-reveal>
+        <div class="feature-head">
+          <span class="feature-num">03</span>
+          <p class="feature-label">Airports &amp; weather</p>
+        </div>
+        <div class="feature-main">
+          <h3>Every airport, <em>down to the gate.</em></h3>
           <p>85,000+ airports with OpenStreetMap ground diagrams, runway details and clear weather cards: a wind compass, visibility, pressure and flight rules. Raw METAR and TAF stay one tap away.</p>
-        </figcaption>
-      </figure>
+          <ul class="feature-tags">
+            <li>85,000+ airports</li>
+            <li>OpenStreetMap diagrams</li>
+            <li>Wind compass</li>
+            <li>METAR &amp; TAF</li>
+          </ul>
+        </div>
+      </article>
 
-      <figure class="shot shot--split" data-reveal>
-        <div class="shot-copy">
-          <p class="shot-label">Airframe &amp; history</p>
-          <h3>Real records. No made-up history.</h3>
+      <article class="feature" data-reveal>
+        <div class="feature-head">
+          <span class="feature-num">04</span>
+          <p class="feature-label">Airframe &amp; history</p>
+        </div>
+        <div class="feature-main">
+          <h3>Real records. <em>No made-up history.</em></h3>
           <p>Skyward shows the public facts for the selected aircraft: registration, airframe, operator and ICAO24 address. Maintenance logs and repair records are private, so Skyward does not invent them. It links you straight to the official sources that hold them.</p>
-          <ul class="shot-links">
+          <ul class="feature-tags">
             <li>FAA aircraft registry</li>
             <li>NTSB CAROL investigations</li>
             <li>FAA and EASA airworthiness directives</li>
             <li>Planespotters photo and history</li>
           </ul>
         </div>
-        <div class="shot-frame shot-frame--panel"><img src="/assets/app/records.jpg" width="400" height="620" loading="lazy" decoding="async" alt="Skyward airframe and history panel showing registration, aircraft type, operator and official lookup links" /></div>
-      </figure>
+      </article>
 
-      <figure class="shot shot--split shot--mobile" data-reveal>
-        <div class="shot-copy">
-          <p class="shot-label">Desktop &amp; mobile</p>
-          <h3>The same scope in your pocket.</h3>
+      <article class="feature" data-reveal>
+        <div class="feature-head">
+          <span class="feature-num">05</span>
+          <p class="feature-label">Desktop &amp; mobile</p>
+        </div>
+        <div class="feature-main">
+          <h3>The same scope <em>in your pocket.</em></h3>
           <p>The web app adapts to small screens. Scope, airport pages, the 3D HUD and the side panel all fit a phone without sideways scrolling.</p>
+          <ul class="feature-tags">
+            <li>Mac &amp; Windows app</li>
+            <li>Phone browser</li>
+          </ul>
         </div>
-        <div class="shot-phones">
-          <div class="shot-frame shot-frame--phone"><img src="/assets/app/mobile-3d.jpg" width="780" height="1688" loading="lazy" decoding="async" alt="Skyward 3D tracking view on a phone" /></div>
-          <div class="shot-frame shot-frame--phone"><img src="/assets/app/mobile-airport.jpg" width="780" height="1688" loading="lazy" decoding="async" alt="Skyward airport page on a phone" /></div>
-        </div>
-      </figure>
+      </article>
 
     </div>
 
