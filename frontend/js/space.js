@@ -1,4 +1,4 @@
-/* space.js — live space stations and satellites on the globe.
+/* space.js — live space stations and satellites on the map.
    The server caches CelesTrak TLEs and propagates them with SGP4, so the
    browser only has to draw the returned ground positions. */
 window.App = window.App || {};

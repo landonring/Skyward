@@ -2,7 +2,7 @@ import CoreLocation
 import Foundation
 
 /// The phone's compass. The scope's top bar reads what the phone is pointed
-/// at, and the AR camera uses a true sample to trim its north reference.
+/// at.
 ///
 /// Heading updates need location services to be enabled; true heading needs
 /// authorisation. Until then the service simply has no value, and the UI shows
@@ -11,12 +11,8 @@ final class HeadingService: NSObject, ObservableObject {
     /// Smoothed heading in degrees clockwise from north. True when the phone
     /// has a location fix, otherwise magnetic. Nil until the first sample.
     @Published private(set) var heading: Double?
-    /// The last unsmoothed true sample, for the AR north correction.
-    @Published private(set) var trueSample: Double?
     @Published private(set) var accuracy: Double?
     @Published private(set) var isTrueHeading = false
-    /// Changes once per accepted sample, so consumers can apply each fix once.
-    @Published private(set) var sampleID = 0
 
     private let manager = CLLocationManager()
     private var running = false
@@ -72,7 +68,6 @@ final class HeadingService: NSObject, ObservableObject {
 
     private func clear() {
         heading = nil
-        trueSample = nil
         accuracy = nil
         isTrueHeading = false
     }
@@ -93,10 +88,8 @@ final class HeadingService: NSObject, ObservableObject {
             heading = normalized
         }
 
-        trueSample = usesTrue ? normalized : nil
         isTrueHeading = usesTrue
         self.accuracy = accuracy
-        sampleID &+= 1
     }
 
     static func normalize(_ degrees: Double) -> Double {

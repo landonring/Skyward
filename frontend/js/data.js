@@ -18,7 +18,7 @@ App.data = (function () {
   let status = null, globalCount = null, tfrFeatures = [];
   let selected = null;
   let playing = false;         // time-travel: the list below is a recording
-  let worldMode = false;       // globe zoomed out: ask for the whole planet
+  let worldMode = false;       // map zoomed out: ask for the whole planet
   const MAX_POLL_MS = 10000;   // the visible traffic snapshot never waits longer than this
   const POLL_HEADROOM_MS = 2000; // rendering the big map can make a timer fire late
   let pollInterval = 10, pollTimer = null, nextPollAt = 0, lastMeta = null;
@@ -111,7 +111,7 @@ App.data = (function () {
     schedule();
   }
 
-  // Wide globe view: one worldwide snapshot instead of a viewport bbox. The
+  // Wide map view: one worldwide snapshot instead of a viewport bbox. The
   // server caches that global call separately, so this stays cheap.
   function setWorldMode(on) {
     on = !!on;
@@ -188,7 +188,7 @@ App.data = (function () {
       });
       const now = Date.now();
       // A worldwide snapshot can come back empty (upstream rate limit). Keep the
-      // contacts already on screen instead of blanking the globe.
+      // contacts already on screen instead of blanking the map.
       if (!(worldMode && !incoming.length && aircraft.length)) {
         const previousByIcao = byIcao;
         aircraft = incoming;
@@ -229,7 +229,7 @@ App.data = (function () {
       if (d.status) status = d.status;
       // Regional free-source refreshes are much fresher than the worldwide
       // sweep. Report the freshest age in view and say where it came from.
-      // A regional refresh is only relevant to the map/scope view. In globe
+      // A regional refresh is only relevant to the map/scope view. In world
       // mode the worldwide sweep is the source of truth.
       const regional = !worldMode && d.regional && d.regional.source ? d.regional : null;
       const regionalAge = regional && Number.isFinite(Number(regional.age)) ? Number(regional.age) : null;

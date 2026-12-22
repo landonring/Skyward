@@ -6,9 +6,9 @@
 
 **A live air-traffic workstation that runs on your own computer.**
 
-Radar with a 3D tracking view, a 3D globe, 85,000+ airports, tower audio,
-satellite passes and upcoming rocket launches — in one local app. No account,
-no API keys, nothing uploaded.
+Radar, a live 2D map, 85,000+ airports, tower audio, satellite passes and
+upcoming rocket launches — in one local app. No account, no API keys, nothing
+uploaded.
 
 <a href="https://github.com/landonring/Skyward/releases/latest"><img src="https://img.shields.io/github/v/release/landonring/Skyward?style=flat-square&color=2ea043&label=release" alt="Latest release"></a>
 <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-1f6feb?style=flat-square" alt="Platforms">
@@ -66,10 +66,10 @@ installs the dependencies, picks a free port and opens
 
 ## Screenshots
 
-| Radar scope | 3D globe |
+| Radar scope | Live map |
 |---|---|
-| ![Radar scope with live contacts](docs/img/radar.jpg) | ![Worldwide traffic on the globe](docs/img/globe.jpg) |
-| **A real PPI scope** — sweep, range rings, altitude-coloured blips, leader vectors and data tags, with the next launches in the side panel. | **The whole sky at once** — every aircraft a feed can see, worldwide, with launch pads and satellites on the same globe. |
+| ![Radar scope with live contacts](docs/img/radar.jpg) | ![Worldwide traffic on the map](docs/img/map.jpg) |
+| **A real PPI scope** — sweep, range rings, altitude-coloured blips, leader vectors and data tags, with the next launches in the side panel. | **The whole sky at once** — every aircraft a feed can see, worldwide, with launch pads and satellites on the same map. |
 
 | Dashboard | Airport operations |
 |---|---|
@@ -85,14 +85,14 @@ below.
 | Radar | The world | Airport diagram | Tower audio |
 |---|---|---|---|
 | ![Skyward radar on iPhone](docs/img/mobile-radar.png) | ![Worldwide traffic on iPhone](docs/img/mobile-world.png) | ![Airport diagram with live aircraft on iPhone](docs/img/mobile-airport.png) | ![Tower audio and live transcript on iPhone](docs/img/mobile-audio.png) |
-| **Live radar** — contacts, range ring and feed status. | **The world** — thousands of aircraft on a dark globe. | **Airport diagrams** — live aircraft on runways and taxiways. | **Tower audio** — listen and follow the live transcript. |
+| **Live radar** — contacts, range ring and feed status. | **The world** — thousands of aircraft on a dark map. | **Airport diagrams** — live aircraft on runways and taxiways. | **Tower audio** — listen and follow the live transcript. |
 
 ## What you get
 
 **Traffic**
 - A radar scope drawn from live ADS-B: 50/100/200/400 NM ranges, sweep, range
   rings, altitude colours, climb/descent arrows and velocity leaders.
-- A 3D globe with worldwide traffic, airport layers, satellites and launch pads.
+- A live world map with worldwide traffic, airport layers, satellites and launch pads.
 - Click any contact for altitude, speed, heading, vertical rate, squawk, flight
   path, photo, registration, type and best-effort route.
 - Military and government aircraft merged in from the keyless military register
@@ -117,7 +117,7 @@ below.
 - Satellites and the ISS from fresh TLEs, with visible-pass times for your
   location.
 - The next rocket launches with live countdowns.
-- Launch pads on the globe; click one for the mission sheet — vehicle, pad,
+- Launch pads on the map; click one for the mission sheet — vehicle, pad,
   orbit, weather probability, launch window, timeline and webcast link.
 
 **Everywhere**
@@ -172,7 +172,7 @@ backend/      FastAPI server — API routes, caching, upstream providers
   main.py         API routes + serves the frontend
 frontend/     the app itself — vanilla JS, no build step
   js/radar.js     side panel, mission sheet, contact details
-  js/mapgl.js     MapLibre globe: aircraft, airports, launch pads, satellites
+  js/mapgl.js     MapLibre 2D map: aircraft, airports, launch pads, satellites
   js/launches.js  launch board and countdowns
   js/data.js      shared live store
 install.sh    the installer shipped with every release
@@ -230,11 +230,8 @@ Copyright © 2026 Blue Hour Studio.
 
 ## Credits and third-party work
 
-- **3D aircraft models** — `frontend/models/*.glb` are lightweight A320, A350,
-  A380, B737 and B787 models by **amvlab** (Copyright © 2026 amvlab), used
-  under **CC BY 4.0**. Source: <https://github.com/amvlab/aircraft-models>.
-- **three.js** (r160, MIT) renders the 3D models; **MapLibre GL JS** (BSD-3-Clause)
-  draws the map. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- **MapLibre GL JS** (BSD-3-Clause) draws the map. See
+  [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Disclaimer
 

@@ -136,7 +136,7 @@ App.immersive = (function () {
     App.immersive.init();
     App.audio.init();
     App.transcript.init();
-    App.space.start();   // orbital catalog; the globe draws it when opened
+    App.space.start();   // orbital catalog; the map draws it when opened
     App.launches.start(); // next rocket launches, counted down in the sidebar
     App.weather.start(); // radar mosaic + SIGMET/AIRMET cache
     App.cameras.init();
@@ -162,7 +162,7 @@ App.immersive = (function () {
     // permission prompt can stay open indefinitely.
     App.router.init();
 
-    // Warm the globe engine in the background so MAP opens with planes, not a
+    // Warm the map engine in the background so MAP opens with planes, not a
     // loading spinner.
     setTimeout(() => { if (App.mapGl) App.mapGl.preload(); }, 600);
 

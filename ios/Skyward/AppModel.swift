@@ -129,13 +129,6 @@ final class AppModel: ObservableObject {
     @Published private(set) var nightTilesReady = false
     @Published private(set) var userCoordinate: CLLocationCoordinate2D?
     @Published private(set) var locationDenied = false
-    /// The AR scope's own 40 NM sweep. It follows the phone (or the home/scope
-    /// origin when there is no fix), instead of inheriting whatever box the map
-    /// happens to be showing.
-    @Published private(set) var arAircraft: [Aircraft] = []
-    @Published private(set) var arLastUpdate: Date?
-    @Published private(set) var arFeedFailed = false
-    @Published private(set) var arFeedVersion = 0
     @Published private(set) var trafficCenter = Airport.fallback.coordinate
     @Published private(set) var trafficSpanNM: Double = 50
 
@@ -146,13 +139,12 @@ final class AppModel: ObservableObject {
 
     let airports = AirportStore.shared
     let location = LocationService()
-    /// The phone's compass, shared by the map's top bar and the AR scope.
+    /// The phone's compass, shown in the map's top bar.
     let heading = HeadingService()
     let satellites = SatelliteStore()
     let atc = ATCFeedCatalog.shared
 
     private let traffic = TrafficClient()
-    private var arTask: Task<Void, Never>?
     private let world = WorldTrafficClient()
     private let flightClient = FlightLookupClient()
     private var loop: Task<Void, Never>?
@@ -548,8 +540,6 @@ final class AppModel: ObservableObject {
     func stop() {
         heading.stop()
         stopRadarPolling()
-        arTask?.cancel()
-        arTask = nil
         flightLoop?.cancel()
         flightLoop = nil
     }
@@ -595,62 +585,6 @@ final class AppModel: ObservableObject {
         loop = nil
         satelliteLoop?.cancel()
         satelliteLoop = nil
-    }
-
-    // MARK: AR feed
-
-    /// The AR's own local sweep. The map's feed is deliberately not substituted:
-    /// it may be around a home field or a different radius, and a fresh map
-    /// timestamp must not make a waiting local sweep look live.
-    var arContacts: [Aircraft] { arAircraft }
-
-    /// The timestamp behind the AR's own data, for the card's ADS-B age.
-    var arFeedDate: Date? { arLastUpdate }
-
-    /// Refresh only while the AR scope is open. The map may be centered on a
-    /// home field or zoomed under 40 NM, so its feed is not a substitute for a
-    /// sweep around the sky the user is actually pointing at.
-    func startARFeed(around coordinate: CLLocationCoordinate2D) {
-        arTask?.cancel()
-        arAircraft = []
-        arLastUpdate = nil
-        arFeedFailed = false
-        arFeedVersion &+= 1
-
-        let latitude = coordinate.latitude
-        let longitude = coordinate.longitude
-        arTask = Task { [weak self] in
-            while !Task.isCancelled {
-                guard let self else { return }
-                do {
-                    let snapshot = try await self.traffic.traffic(
-                        around: latitude,
-                        longitude: longitude,
-                        radiusNM: Int(ARGeometry.rangeNM)
-                    )
-                    guard !Task.isCancelled else { return }
-                    self.arAircraft = snapshot.aircraft
-                    self.arLastUpdate = snapshot.at
-                    self.arFeedFailed = false
-                    self.arFeedVersion &+= 1
-                } catch {
-                    // Keep the last good sweep; the card shows its age and that
-                    // the local feed is retrying.
-                    self.arFeedFailed = true
-                    self.arFeedVersion &+= 1
-                }
-                try? await Task.sleep(nanoseconds: 5_000_000_000)
-            }
-        }
-    }
-
-    func stopARFeed() {
-        arTask?.cancel()
-        arTask = nil
-        arAircraft = []
-        arLastUpdate = nil
-        arFeedFailed = false
-        arFeedVersion &+= 1
     }
 
     func refresh() async {

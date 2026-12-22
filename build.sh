@@ -7,8 +7,8 @@
 # Then publish (all three assets, every time — a stale install.sh ships old
 # URLs to everyone):
 #
-#   git tag v2.2.1 && git push origin v2.2.1
-#   gh release create v2.2.1 dist/Skyward-2.2.1.zip dist/Skyward-windows.zip \
+#   git tag v2.2.2 && git push origin v2.2.2
+#   gh release create v2.2.2 dist/Skyward-2.2.2.zip dist/Skyward-windows.zip \
 #     dist/SHA256SUMS dist/install.sh dist/install-windows.ps1
 set -euo pipefail
 cd "$(dirname "$0")"

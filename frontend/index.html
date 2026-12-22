@@ -78,10 +78,6 @@
               <button id="mapZoomOut" type="button" title="Zoom out" aria-label="Zoom out">−</button>
               <button id="mapHome" type="button" title="Jump to home field" aria-label="Jump to home field">⌂</button>
             </div>
-            <div id="dimToggle" class="dim-toggle" role="group" aria-label="Map view mode">
-              <button id="dim2d" type="button" class="active" title="2D map">2D</button>
-              <button id="dim3d" type="button" title="3D tracking view">3D</button>
-            </div>
             <div id="weatherLegend" class="weather-legend hidden">
               RADAR · <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>
             </div>
@@ -118,25 +114,6 @@
             <div class="hud-line dim hud-source">SOURCE <b id="hudSource">—</b></div>
           </div>
 
-          <!-- 3D tracking HUD: rides the selected aircraft in 3D view -->
-          <aside id="track3dHud" class="track3d-hud hidden" aria-live="polite">
-            <div class="t3d-kicker"><i aria-hidden="true"></i>3D TRACKING</div>
-            <div class="t3d-top"><b id="t3dCall">—</b><span id="t3dType">—</span></div>
-            <div class="t3d-grid">
-              <div><span>ALTITUDE</span><b id="t3dAlt">—</b></div>
-              <div><span>GROUND SPEED</span><b id="t3dSpd">—</b></div>
-              <div><span>HEADING</span><b id="t3dHdg">—</b></div>
-              <div><span>VERTICAL SPEED</span><b id="t3dVs">—</b></div>
-            </div>
-            <div class="t3d-credit" id="t3dModel">3D model · amvlab (CC BY 4.0) · © OpenStreetMap</div>
-            <div class="t3d-look">Drag to look around · scroll or pinch to zoom</div>
-            <div class="t3d-actions">
-              <button id="t3dFollow" type="button" class="t3d-follow">FOLLOWING</button>
-              <button id="t3dExit" type="button" class="t3d-exit">EXIT 3D</button>
-            </div>
-          </aside>
-          <div id="track3dHint" class="track3d-hint hidden">Tap a flight on the map to follow it in 3D</div>
-
           <!-- PLAYBACK: rewind 1 h / 12 h / 24 h / 7 d of recorded traffic -->
           <div id="pbBar" class="pb-bar hidden">
             <div class="pb-ranges">
@@ -160,7 +137,6 @@
             <span class="rc-label">VIEW</span>
             <button id="modeScope" class="mode active">SCOPE</button>
             <button id="modeMap" class="mode">MAP</button>
-            <button id="mode3d" class="mode mode-3d" title="3D tracking view: follow a flight with a real 3D aircraft model">3D TRACK</button>
             <span id="rangeControls" class="range-group">
               <span class="rc-sep"></span>
               <span class="rc-label">RANGE</span>
@@ -523,7 +499,6 @@
   <button id="immersiveExit" class="immersive-exit hidden" type="button">Exit immersive ✕</button>
 
   <!-- runtime config from .env (optional), served by the backend -->
-  <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js" } }</script>
   <script src="/config.js"></script>
   <script src="/js/data.js"></script>
   <script src="/js/settings.js"></script>

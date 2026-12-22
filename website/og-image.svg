@@ -65,7 +65,7 @@
 
     <!-- Supporting line -->
     <g filter="url(#textShadow)">
-      <text x="74" y="404" class="sans" font-size="21" font-weight="500" letter-spacing="-.005em" fill="#ffffff" fill-opacity=".86">Radar · 85,000+ airports · tower audio · 3D flight tracking</text>
+      <text x="74" y="404" class="sans" font-size="21" font-weight="500" letter-spacing="-.005em" fill="#ffffff" fill-opacity=".86">Radar · 85,000+ airports · tower audio · flight tracking</text>
       <text x="74" y="436" class="sans" font-size="18" font-weight="400" letter-spacing="0" fill="#ffffff" fill-opacity=".62">Free on your Mac or PC. No account.</text>
     </g>
 

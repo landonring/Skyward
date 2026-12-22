@@ -1,6 +1,6 @@
 /* radar.js — two views of the same live traffic, switchable:
-   SCOPE = PPI radar (canvas) · MAP = dark Leaflet map with a canvas overlay
-   that draws EVERY aircraft in view (scales to thousands).
+   SCOPE = PPI radar (canvas) · MAP = MapLibre GL 2D map that draws EVERY
+   aircraft in view (scales to thousands).
    Shared: HUD, side panel, blue "ATC is talking to" highlight. */
 window.App = window.App || {};
 
@@ -138,18 +138,6 @@ App.radar = (function () {
       b.addEventListener("click", () => setRange(+b.dataset.range, b)));
     document.getElementById("modeScope").addEventListener("click", () => setMode("scope"));
     document.getElementById("modeMap").addEventListener("click", () => setMode("map"));
-    const m3btn = document.getElementById("mode3d");
-    if (m3btn) m3btn.addEventListener("click", toggle3d);
-    const dim2d = document.getElementById("dim2d");
-    if (dim2d) dim2d.addEventListener("click", () => set3d(false));
-    const dim3d = document.getElementById("dim3d");
-    if (dim3d) dim3d.addEventListener("click", () => set3d(true));
-    const t3dExit = document.getElementById("t3dExit");
-    if (t3dExit) t3dExit.addEventListener("click", () => set3d(false));
-    const t3dFollow = document.getElementById("t3dFollow");
-    if (t3dFollow) t3dFollow.addEventListener("click", () => { if (App.mapGl && App.mapGl.recenter3d) App.mapGl.recenter3d(); });
-    document.addEventListener("globe:3d", sync3dUi);
-    sync3dUi();
     // Dragging the map ends tracking from the map side — keep the panel in step.
     document.addEventListener("globe:tracking", () => { if (active) syncTrackBtn(); });
     // Orbital positions refresh every 10s; keep the open satellite sheet live.
@@ -220,36 +208,10 @@ App.radar = (function () {
     });
   }
 
-  // 3D view: turn it on from either the scope toolbar or the map's 2D/3D pill.
-  function set3d(on) {
-    if (!App.mapGl) return;
-    on = !!on;
-    if (on) {
-      if (mode !== "map") {
-        setMode("map");
-        setTimeout(() => { if (App.mapGl) App.mapGl.setMode3d(true); }, 420);
-      } else {
-        ensureMap().then(() => { if (App.mapGl) App.mapGl.setMode3d(true); }).catch(() => {});
-      }
-    } else {
-      App.mapGl.setMode3d(false);
-    }
-  }
-  function toggle3d() { set3d(!(App.mapGl && App.mapGl.is3d)); }
-  function sync3dUi() {
-    const on = !!(App.mapGl && App.mapGl.is3d);
-    const b = document.getElementById("mode3d");
-    if (b) { b.classList.toggle("active", on); b.textContent = on ? "3D ON" : "3D TRACK"; }
-    const d2 = document.getElementById("dim2d"), d3 = document.getElementById("dim3d");
-    if (d2) d2.classList.toggle("active", !on);
-    if (d3) d3.classList.toggle("active", on);
-  }
-
   function setMode(m) {
     if (m === mode && active) return;
     // Leaving the map hides the camera it was following.
     if (m !== "map" && App.mapGl && App.mapGl.isTracking) App.mapGl.setTracking(false);
-    if (m !== "map" && App.mapGl && App.mapGl.is3d) App.mapGl.setMode3d(false);
     mode = m;
     if (active) applyMode();
   }
@@ -309,8 +271,6 @@ App.radar = (function () {
     if (App.playback && App.playback.isActive()) App.playback.close();
     // Stop video when leaving the screen; keep the selection for when it returns.
     if (App.cameras) App.cameras.close();
-    // 3D tracking belongs to the radar screen; release the chase camera too.
-    if (App.mapGl && App.mapGl.is3d) App.mapGl.setMode3d(false);
   }
 
   function customPlaneColor() {
@@ -373,10 +333,10 @@ App.radar = (function () {
     else drawPlaneIcon(c, x, y, hdg, col, big);
   }
 
-  /* ============================ MAP MODE (MapLibre globe) ============================ */
-  // The map is the 3D globe from mapgl.js: key-less vector styles on a sphere,
+  /* ============================ MAP MODE (MapLibre 2D map) ============================ */
+  // The map is the flat MapLibre map from mapgl.js: key-less vector styles,
   // contacts drawn as GL layers, and the selected contact's recorded path
-  // drawn across it. Basemap chips, zoom and home drive the globe directly.
+  // drawn across it. Basemap chips, zoom and home drive the map directly.
   let mapPromise = null, mapChromeWired = false;
 
   function ensureMap() {
@@ -390,7 +350,7 @@ App.radar = (function () {
         return m;
       })
       .catch(err => {
-        console.warn("[map] globe unavailable:", err && err.message);
+        console.warn("[map] map unavailable:", err && err.message);
         return null;
       });
     return mapPromise;
@@ -469,7 +429,7 @@ App.radar = (function () {
     }
   }
 
-  // The globe fetches exactly what it shows, so panning keeps every visible
+  // The map fetches exactly what it shows, so panning keeps every visible
   // plane populated — same contract the canvas overlay had.
   function regionFromMap() {
     if (!map) return;
@@ -821,7 +781,6 @@ App.radar = (function () {
       // Tracking is a map behaviour, so switch there first if needed.
       const onMap = mode === "map";
       if (want && !onMap) setMode("map");
-      if (want && App.mapGl && App.mapGl.is3d) App.mapGl.setMode3d(false);
       setTimeout(() => {
         App.mapGl.setTracking(want);
         syncTrackBtn();
@@ -1146,7 +1105,6 @@ App.radar = (function () {
     if (mode !== "map") setMode("map");
     ensureMap().then(() => {
       if (!App.mapGl) return;
-      if (App.mapGl.is3d) App.mapGl.setMode3d(false);
       App.mapGl.flyTo(tracked.lat, tracked.lon, 9);
       App.mapGl.setTracking(true);
       document.dispatchEvent(new CustomEvent("globe:tracking", { detail: true }));
@@ -1360,7 +1318,7 @@ App.radar = (function () {
     }).catch(() => { /* sheet is still usable without the map */ });
   }
 
-  /* Global search can also land on a spacecraft. The globe is the only view
+  /* Global search can also land on a spacecraft. The map is the only view
      that can show an orbital position honestly, so switch there first. */
   function focusSatellite(s) {
     if (!s) return;

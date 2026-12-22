@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Changelog — Skyward</title>
-  <meta name="description" content="Skyward release notes: detailed 3D airports for any airfield, 3D flight following with look-around, the airframe panel and the earlier public radar feature set." />
+  <meta name="description" content="Skyward release notes: the 2D map focus, the airframe panel, verified updates and the earlier public radar feature set." />
   <meta name="robots" content="index,follow" />
   <meta name="theme-color" content="#000000" />
   <link rel="canonical" href="https://skyward.landonringeisen.workers.dev/changelog" />
@@ -21,7 +21,7 @@
   <meta property="og:locale" content="en_US" />
   <meta property="og:url" content="https://skyward.landonringeisen.workers.dev/changelog" />
   <meta property="og:title" content="Changelog — Skyward" />
-  <meta property="og:description" content="Skyward release notes: detailed 3D airports for any airfield, 3D flight following with look-around, the airframe panel and the earlier public radar feature set." />
+  <meta property="og:description" content="Skyward release notes: the 2D map focus, the airframe panel, verified updates and the earlier public radar feature set." />
   <meta property="og:image" content="https://skyward.landonringeisen.workers.dev/og-image.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
@@ -29,11 +29,11 @@
   <meta property="og:image:alt" content="Skyward share card: an airliner on final approach at night beside a control tower, with the headline The whole sky, one scope." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Changelog — Skyward" />
-  <meta name="twitter:description" content="Skyward release notes: detailed 3D airports for any airfield, 3D flight following with look-around, the airframe panel and the earlier public radar feature set." />
+  <meta name="twitter:description" content="Skyward release notes: the 2D map focus, the airframe panel, verified updates and the earlier public radar feature set." />
   <meta name="twitter:image" content="https://skyward.landonringeisen.workers.dev/og-image.jpg" />
   <meta name="twitter:image:alt" content="Skyward share card: an airliner on final approach at night beside a control tower, with the headline The whole sky, one scope." />
   
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Changelog","url":"https://skyward.landonringeisen.workers.dev/changelog","description":"Skyward release notes: detailed 3D airports for any airfield, 3D flight following with look-around, the airframe panel and the earlier public radar feature set."},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://skyward.landonringeisen.workers.dev/"},{"@type":"ListItem","position":2,"name":"Changelog","item":"https://skyward.landonringeisen.workers.dev/changelog"}]}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Changelog","url":"https://skyward.landonringeisen.workers.dev/changelog","description":"Skyward release notes: the 2D map focus, the airframe panel, verified updates and the earlier public radar feature set."},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://skyward.landonringeisen.workers.dev/"},{"@type":"ListItem","position":2,"name":"Changelog","item":"https://skyward.landonringeisen.workers.dev/changelog"}]}]}</script>
 </head>
 <body class="content-page-wrap">
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -69,55 +69,34 @@
   <header class="content-head">
     <p class="eyebrow">Release notes</p>
     <h1>Changelog</h1>
-    <p class="page-dek">Skyward release notes: detailed 3D airports for any airfield, 3D flight following with look-around, the airframe panel and the earlier public radar feature set.</p>
+    <p class="page-dek">Skyward release notes: the 2D map focus, the airframe panel, verified updates and the earlier public radar feature set.</p>
   </header>
   <div class="post-body">
 <p class="note">Skyward's public downloads update in place. The app checks <code>/version.json</code> and can tell you when a newer release is available.</p>
 
 <div class="release">
+  <p class="release-date">December 22, 2026 · 2.2.2</p>
+  <h2 id="focused-on-the-2d-map">Focused on the 2D map</h2>
+  <ul>
+    <li>Skyward now keeps one flat 2D map with airport ground layouts, tracking, weather and live traffic.</li>
+    <li>Removed the 3D map view, 3D airport scenes and the iPhone AR sky view.</li>
+    <li>Airport layout data is smaller and faster because it only carries 2D geometry.</li>
+  </ul>
+</div>
+
+<div class="release">
   <p class="release-date">December 22, 2026 · 2.2.1</p>
-  <h2 id="cleaner-3d-airports">Cleaner 3D airports</h2>
+  <h2 id="airport-map-updates">Airport map updates</h2>
   <ul>
-    <li>Aprons now fill the ground around terminals, gates and bridges, so aircraft no longer park on grass.</li>
-    <li>Fixed broken light pools, paint markings and grass showing through paving in 3D.</li>
-    <li>Each gate now has one label. Stand markings are thinner and lined up with the terminal.</li>
-    <li>Jet bridges now start at the terminal wall and point out over the apron. Long bridges get a second support leg.</li>
-    <li>A softer concrete texture, lower terminal heights and an extra fill light make airports easier to read.</li>
-    <li>The airport data service now tries a faster mirror first and reads terminal and hangar height tags.</li>
-  </ul>
-</div>
-
-<div class="release">
-  <p class="release-date">December 22, 2026 · 2.2.0</p>
-  <h2 id="detailed-3d-airports-anywhere-in-the-world">Detailed 3D airports anywhere in the world</h2>
-  <ul>
-    <li>3D mode now builds detailed airports from real layout data for any airfield: runways, taxiways, concrete aprons, terminals, hangars, a control tower, jet bridges, edge lights, ground vehicles and pushback tugs.</li>
-    <li>Surfaces use distinct grass, asphalt and concrete materials, with painted runway numbers, threshold bars, dashed centerlines, yellow taxiway lines, red hold bars and apron stand outlines.</li>
-    <li>In 3D follow you can now drag to look around the aircraft and scroll or pinch to zoom. The tracked plane sits at its real altitude, and nearby traffic keeps a realistic scale beside terminals and gates.</li>
-    <li>Airport pages have a cleaner layout, and the 3D view shows a short look-around hint.</li>
-    <li>Shared links now show a new preview card on the site and every blog post.</li>
-  </ul>
-</div>
-
-<div class="release">
-  <p class="release-date">December 22, 2026 · 2.1.0</p>
-  <h2 id="full-3d-airports-city-buildings-and-live-traffic">Full 3D airports, city buildings and live traffic</h2>
-  <ul>
-    <li>3D mode now draws major airports in WebGL: runways with markings, taxiways, terminals, jet bridges, apron floodlights and gate labels.</li>
-    <li>City buildings rise around the map as 3D blocks, with a dark dusk basemap, sky and airport labels for major fields.</li>
-    <li>The tracked aircraft, nearby traffic and airport scenes all use one WebGL layer, with navigation lights and corrected model orientation.</li>
-    <li>Opening 3D with no flight selected now eases into a busy hub airport view instead of an empty street map.</li>
-    <li>The 757, 767, 777 and 747 now use the 787 model, and 737 types use the 737 model.</li>
-    <li>Lighting and labels stay sharp on high-DPI displays.</li>
+    <li>Each gate on the map now has one label instead of repeated badges.</li>
+    <li>The airport data service now tries a faster mirror first, so ground layouts load sooner.</li>
   </ul>
 </div>
 
 <div class="release">
   <p class="release-date">December 22, 2026 · 2.0.0</p>
-  <h2 id="3d-tracking-airframe-records-and-a-new-look">3D tracking, airframe records and a new look</h2>
+  <h2 id="airframe-records-and-a-new-look">Airframe records and a new look</h2>
   <ul>
-    <li>Added 3D tracking: pick a flight and follow it in a chase view with real aircraft models for the A320 family, A350, A380, 737 and 787.</li>
-    <li>The 3D models are cached on your device, so a first launch without internet still draws aircraft.</li>
     <li>Added an airframe and history panel with the registration, aircraft type, operator and ICAO24 address, plus links to the FAA registry, NTSB CAROL, FAA and EASA airworthiness directives and Planespotters.</li>
     <li>Refreshed the web and iPhone look with darker surfaces and cleaner controls.</li>
     <li>Added a Windows installer that adds Desktop and Start Menu shortcuts and keeps your saved data on update.</li>

@@ -1,7 +1,7 @@
 /* launches.js — the next rocket launches, listed on the radar sidebar.
    The backend caches Launch Library 2 (thespacedevs); the countdown is
    computed here so it ticks every second without another request. Clicking a
-   launch centres the globe on its pad. */
+   launch centres the map on its pad. */
 window.App = window.App || {};
 
 App.launches = (function () {
@@ -80,7 +80,7 @@ App.launches = (function () {
     });
   }
 
-  /* A row opens the full mission sheet and puts its pad on the globe. */
+  /* A row opens the full mission sheet and puts its pad on the map. */
   function pick(i) {
     const r = rows[i];
     if (!r) return;
@@ -95,7 +95,7 @@ App.launches = (function () {
         rows = Array.isArray(d.launches) ? d.launches : [];
         meta = { source: d.source || "", updated: d.updated || null, error: d.error || null };
         render();
-        // The globe draws the pads, so it needs every schedule refresh.
+        // The map draws the pads, so it needs every schedule refresh.
         window.dispatchEvent(new CustomEvent("skyward:launches"));
       })
       .catch(err => {

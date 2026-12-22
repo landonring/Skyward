@@ -310,7 +310,6 @@ body.content-page-wrap, body.blog-page { padding-top: 64px; }
 }
 .scene-bg img { object-position: 50% 50%; }
 .scene--radio .scene-bg img { object-position: 50% 58%; }
-.scene--tracking .scene-bg img { object-position: 50% 46%; }
 .scene::before {
   content: "";
   position: absolute;

@@ -39,8 +39,6 @@
 			</dict>
 		</dict>
 	</dict>
-	<key>NSCameraUsageDescription</key>
-	<string>Skyward uses the camera in AR mode to overlay live aircraft on the sky you are pointing at. Camera frames stay on the phone.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Skyward centres the radar on your position and can snap to the airport nearest you. Your location never leaves the phone.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

@@ -10,7 +10,6 @@ struct RadarView: View {
 
     @State private var showTraffic = false
     @State private var showFilters = false
-    @State private var showAR = false
     @State private var cameraCommand: CameraCommand?
     @State private var didCenter = false
     @State private var selectedAirport: Airport?
@@ -73,9 +72,7 @@ struct RadarView: View {
             .ignoresSafeArea()
 
             VStack(spacing: 8) {
-                MapTopBar {
-                    showAR = true
-                }
+                MapTopBar()
                 if model.showSatellites {
                     satelliteFilters
                 }
@@ -124,10 +121,6 @@ struct RadarView: View {
         }
         .sheet(isPresented: $showFilters) {
             FiltersSheet()
-                .environmentObject(model)
-        }
-        .fullScreenCover(isPresented: $showAR) {
-            ARRadarView()
                 .environmentObject(model)
         }
         .onAppear {

@@ -1,8 +1,8 @@
-/* mapgl.js — the MAP view engine: a MapLibre GL (v5) globe used by the radar
-   screen. Key-less vector styles on the sphere, live contacts drawn as GL
-   layers, a flight path for the selected contact, and the TFR/SUA overlays.
-   MapLibre is fetched on demand; the projection is (re)applied in style.load
-   so it survives every basemap switch without resetting the camera. */
+/* mapgl.js — the MAP view engine: a flat MapLibre GL (v5) 2D map used by the
+   radar screen. Key-less vector styles, live contacts drawn as GL layers, a
+   flight path for the selected contact, and the TFR/SUA overlays. MapLibre is
+   fetched on demand; the flat projection is applied in style.load so it
+   survives every basemap switch without resetting the camera. */
 window.App = window.App || {};
 
 App.mapGl = (function () {
@@ -11,7 +11,7 @@ App.mapGl = (function () {
   const ESRI = "https://services.arcgisonline.com/ArcGIS/rest/services/";
   const ESRI_CREDIT = 'Tiles &copy; <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>, Maxar, Earthstar Geographics';
   // Satellite has no key-less vector style, so the imagery is a raster source
-  // rendered on the same globe. Exact political borders and place names are
+  // rendered on the same 2D map. Exact political borders and place names are
   // layered on top from the key-less OpenMapTiles vector planet — imagery on
   // its own gives no borders, no country names and no city labels.
   const OFM_TILES = "https://tiles.openfreemap.org/planet";
@@ -181,49 +181,6 @@ App.mapGl = (function () {
       },
     ],
   };
-  // Dusk sky used only while 3D mode is on. MapLibre draws the gradient and
-  // the horizon haze in WebGL; it is cleared again when 3D is left.
-  const SKY_3D = {
-    "sky-color": "#2f3338",
-    "horizon-color": "#71767c",
-    "fog-color": "#0b0d10",
-    "sky-horizon-blend": 0.5,
-    "horizon-fog-blend": 0.66,
-    "fog-ground-blend": 0.1,
-    "atmosphere-blend": 0.5,
-  };
-  // MapLibre rejects null in setSky(), so 2D clears the sky with an invisible
-  // spec instead of throwing a validation error on every 3D exit.
-  const SKY_NONE = {
-    "sky-color": "#000000",
-    "horizon-color": "#000000",
-    "fog-color": "#000000",
-    "sky-horizon-blend": 0,
-    "horizon-fog-blend": 0,
-    "fog-ground-blend": 0,
-    "atmosphere-blend": 0,
-  };
-  // Where 3D opens when no flight is selected yet: a busy hub with cached
-  // geometry so the first 3D view has terminals, lights and labels.
-  const HUB_3D = { center: [-84.4277, 33.6420], zoom: 15.15, pitch: 66, bearing: 28 };
-  // Flat 2D layers replaced by the WebGL 3D scene.
-  const HIDE_2D_IN_3D = [
-    "globe-plane", "globe-halo", "globe-label", "globe-selected",
-    "globe-base-taxi", "globe-base-runway-casing", "globe-base-runway",
-    "globe-apt-apron", "globe-apt-taxi", "globe-apt-runway-casing", "globe-apt-runway",
-    "globe-apt-runway-label", "globe-apt-gates", "globe-apt-gate-label",
-    "globe-airport-icon", "globe-airport-label",
-    "globe-camera-live", "globe-camera-icon", "globe-track-dots",
-  ];
-  // Layers that belong to 3D mode only.
-  const SHOW_3D_ONLY = [
-    "skyward-buildings-3d", "globe-3d-gate-label",
-    "globe-3d-airport-icon", "globe-3d-airport-label",
-  ];
-  const SYMBOL_HIDE_3D = [
-    "poi_stadium", "poi_park", "roadname_minor", "roadname_sec",
-    "roadname_pri", "roadname_major", "housenumber",
-  ];
   const LIB = {
     css: "https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css",
     js: "https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js",
@@ -254,20 +211,13 @@ App.mapGl = (function () {
     '<path d="M14.6 10.6 18.2 8.9v6.1l-3.6-1.7z" fill="#dff6ff"/>' +
     '<circle cx="10.5" cy="11.8" r="1.35" fill="#67d7ff"/></svg>';
   // A launch pad is a fixed place with a mission attached, not a moving
-  // contact: an amber rocket badge marks it on the globe at every zoom.
+  // contact: an amber rocket badge marks it on the map at every zoom.
   const LAUNCH_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24">' +
     '<rect x="2.3" y="2.3" width="19.4" height="19.4" rx="5" fill="rgba(16,12,6,.9)" stroke="#ffb347" stroke-width="1.2"/>' +
     '<path d="M12 4.9c2.3 1.8 3.4 4.1 3.4 6.7 0 1.7-.5 3.2-1.5 4.5H10c-1-1.3-1.5-2.8-1.5-4.5 0-2.6 1.1-4.9 3.5-6.7z" fill="#ffdca6"/>' +
     '<circle cx="12" cy="10.1" r="1.2" fill="#16110a"/>' +
     '<path d="M9.9 15.3 8.1 18.2l2.5-.7M14.1 15.3l1.8 2.9-2.5-.7" stroke="#ffb347" stroke-width="1.1" stroke-linecap="round" fill="none"/>' +
     '<path d="M12 17.1v2.1" stroke="#ff7a45" stroke-width="1.8" stroke-linecap="round"/></svg>';
-  // White runway badge for the 3D airport labels, closer to a real chart tag.
-  const AIRPORT_3D_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24">' +
-    '<rect x="2" y="2" width="20" height="20" rx="6" fill="#f4f5f6"/>' +
-    '<g stroke="#15181c" stroke-width="2" stroke-linecap="round">' +
-    '<path d="M6.6 17.4 17.4 6.6"/><path d="M6.6 6.6 17.4 17.4"/></g>' +
-    '<g stroke="#f5b301" stroke-width="1.1" stroke-linecap="round">' +
-    '<path d="M6.6 17.4 17.4 6.6"/></g></svg>';
   const MARKER_LAYERS = ["globe-halo", "globe-plane"];
   const AIRPORT_LAYERS = ["globe-airport-icon", "globe-airport-label"];
   const CAMERA_LAYERS = ["globe-camera-icon"];
@@ -298,7 +248,6 @@ App.mapGl = (function () {
   // Layouts are cached per ident and fetched through a small queue so a pan
   // across a busy metro never sends a burst of Overpass queries.
   const layoutCache = new Map();   // ident -> GeoJSON FeatureCollection
-  const layoutRaw = new Map();     // ident -> raw layout (ways + gates) for 3D
   const layoutLoading = new Set();
   const layoutFailed = new Map();  // ident -> last failure (5 min cooldown)
   const layoutQueue = [];
@@ -526,7 +475,7 @@ App.mapGl = (function () {
     }
   }
 
-  /* Centre the globe on any point without changing the basemap — used by the
+  /* Centre the map on any point without changing the basemap — used by the
      launch board to show a pad, and available for anything else that is not an
      aircraft, airport or orbital object. */
   function focusPoint(lat, lon, zoom) {
@@ -720,12 +669,16 @@ App.mapGl = (function () {
         container,
         style: styleFor(basemap),
         center: [h.lon, h.lat],
-        zoom: 2.6,          // open on the globe, then zoom in for detail
+        zoom: 2.6,          // open on the world, then zoom in for detail
         minZoom: 1.4,
         maxZoom: 18.5,   // satellite imagery is native to z19; vectors overzoom
-        maxPitch: 80,
+        maxPitch: 0,     // flat 2D map only: no tilt or rotation
+        dragRotate: false,
+        pitchWithRotate: false,
+        touchPitch: false,
         attributionControl: { compact: true },
       });
+      try { map.touchZoomRotate.disableRotation(); } catch (e) { /* ignore */ }
       map.on("style.load", onStyleLoad);
       map.on("click", onMapClick);
       map.on("mousemove", onHover);
@@ -733,71 +686,10 @@ App.mapGl = (function () {
         if (moveCb) moveCb();
         scheduleAirports();
       });
-      // Taking the map in hand means you no longer want the 2D camera to chase.
-      // In 3D follow, MapLibre's pan/rotate handlers are paused and a drag
-      // orbits the camera around the aircraft instead, so follow stays on.
+      // Taking the map in hand means you no longer want the camera to chase.
       map.on("dragstart", () => {
         stopTracking();
       });
-
-      // 3D follow look-around: drag orbits the camera around the tracked
-      // aircraft; the wheel or a pinch zooms. Only active while following.
-      const cvs = map.getCanvas();
-      const followOn = () => mode3d && follow3d && !!(App.data && App.data.selected);
-      cvs.addEventListener("pointerdown", (e) => {
-        if (!followOn() || e.button !== 0) return;
-        orbitPointers3d.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        try { cvs.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-        if (orbitPointers3d.size === 1) {
-          orbit3d = { x: e.clientX, y: e.clientY, bearing: bearing3d, pitch: camPitch3d, zoomOff: zoomOffset3d, pinch: 0 };
-          cvs.style.cursor = "grabbing";
-        } else if (orbitPointers3d.size === 2) {
-          const pts = [...orbitPointers3d.values()];
-          orbit3d = { pinch: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1, zoomOff: zoomOffset3d };
-        }
-      });
-      cvs.addEventListener("pointermove", (e) => {
-        if (!orbitPointers3d.has(e.pointerId)) return;
-        orbitPointers3d.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        if (!orbit3d || !followOn()) return;
-        if (orbitPointers3d.size === 1 && !orbit3d.pinch) {
-          const dx = e.clientX - orbit3d.x, dy = e.clientY - orbit3d.y;
-          if (Math.abs(dx) + Math.abs(dy) < 1) return;
-          bearing3d = (orbit3d.bearing - dx * 0.32 + 360) % 360;
-          camPitch3d = Math.max(12, Math.min(80, orbit3d.pitch + dy * 0.28));
-          autoHeading3d = false;
-          looking3d = true;
-          lastOrbitDrag3d = Date.now();
-          applyFollowCamera3d();
-        } else if (orbitPointers3d.size === 2) {
-          const pts = [...orbitPointers3d.values()];
-          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
-          zoomOffset3d = Math.max(-6, Math.min(4, orbit3d.zoomOff + Math.log2(dist / orbit3d.pinch)));
-          looking3d = true;
-          lastOrbitDrag3d = Date.now();
-          applyFollowCamera3d();
-        }
-      });
-      const endOrbit3d = (e) => {
-        if (!orbitPointers3d.has(e.pointerId)) return;
-        orbitPointers3d.delete(e.pointerId);
-        if (!orbitPointers3d.size) {
-          orbit3d = null;
-          if (cvs.style.cursor === "grabbing") cvs.style.cursor = "grab";
-        } else if (orbitPointers3d.size === 1) {
-          const p = [...orbitPointers3d.values()][0];
-          orbit3d = { x: p.x, y: p.y, bearing: bearing3d, pitch: camPitch3d, zoomOff: zoomOffset3d, pinch: 0 };
-        }
-      };
-      cvs.addEventListener("pointerup", endOrbit3d);
-      cvs.addEventListener("pointercancel", endOrbit3d);
-      cvs.addEventListener("wheel", (e) => {
-        if (!followOn()) return;
-        e.preventDefault();
-        zoomOffset3d = Math.max(-6, Math.min(4, zoomOffset3d - e.deltaY * 0.0022));
-        looking3d = true;
-        applyFollowCamera3d();
-      }, { passive: false });
       // Keep the TFR/SUA overlay in step with the settings toggles.
       if (App.settings && App.settings.onChange) {
         App.settings.onChange(k => {
@@ -814,14 +706,10 @@ App.mapGl = (function () {
 
   async function onStyleLoad() {
     if (!map) return;
-    clearBase3dSaved();
-    // The 3D layer uses Mercator coordinates, so 3D mode runs on the flat
-    // projection at every zoom. 2D keeps the globe.
-    map.setProjection({ type: mode3d ? "mercator" : "globe" });
+    // Flat 2D map: Mercator projection, north up.
+    try { map.setProjection({ type: "mercator" }); } catch (e) { /* ignore */ }
     await addLayers();
     if (!map) return;
-    // 3D may have been entered or left while the layers were loading.
-    try { map.setProjection({ type: mode3d ? "mercator" : "globe" }); } catch (e) { /* ignore */ }
     if (pendingCam) {
       try { map.jumpTo(pendingCam); } catch (e) { /* ignore */ }
       pendingCam = null;
@@ -834,10 +722,6 @@ App.mapGl = (function () {
     syncLaunches();
     syncWeather();
     syncAirports(true);
-    if (mode3d) {
-      apply3dSceneState();
-      ensure3dLayer().then(apply3dSceneState).catch(() => {});
-    }
     // Style switches restore the saved camera *inside* this async handler, so
     // "style.load" alone is too early for a caller that wants to move the
     // camera; this event means the restore is done.
@@ -912,22 +796,6 @@ App.mapGl = (function () {
       };
       img.onerror = () => resolve(false);
       img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(AIRPORT_SVG);
-    });
-  }
-
-  function airport3dImage() {
-    if (!map || map.hasImage("globe-airport-3d")) return Promise.resolve(!!map);
-    return new Promise(resolve => {
-      const img = new Image();
-      img.onload = () => {
-        if (!map) return resolve(false);
-        try {
-          if (!map.hasImage("globe-airport-3d")) map.addImage("globe-airport-3d", img, { pixelRatio: 2 });
-          resolve(true);
-        } catch (e) { resolve(false); }
-      };
-      img.onerror = () => resolve(false);
-      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(AIRPORT_3D_SVG);
     });
   }
 
@@ -1042,7 +910,6 @@ App.mapGl = (function () {
     if (!map) return;
     const hasPlane = await planeImage();
     const hasAirport = await airportImage();
-    await airport3dImage();
     const hasCamera = await cameraImage();
     const hasSatellite = await satelliteImage();
     const hasLaunch = await launchImage();
@@ -1519,117 +1386,6 @@ App.mapGl = (function () {
         },
       });
     }
-    /* ---- 3D mode layers ------------------------------------------------
-       The dark basemap carries building heights in its vector tiles. A
-       fill-extrusion layer turns every footprint into a real 3D block, and
-       the 3D-only labels draw above the WebGL scene (runway tags, gate
-       badges). All of these stay hidden until 3D mode turns on. */
-    if (!map.getLayer("skyward-buildings-3d")) {
-      if (map.getSource("protomaps")) {
-        const height = ["case",
-          ["has", "height"], ["get", "height"],
-          ["has", "levels"], ["*", ["get", "levels"], 3.1],
-          ["match", ["get", "kind_detail"],
-            ["house", "detached", "garage", "garages", "shed", "hut", "roof", "greenhouse", "kiosk"], 6,
-            ["apartments", "residential", "dormitory"], 13,
-            ["commercial", "retail", "office", "hotel", "supermarket", "mall"], 12,
-            ["industrial", "warehouse", "hangar"], 11,
-            ["school", "university", "college", "hospital", "church", "cathedral"], 12,
-            8],
-        ];
-        map.addLayer({
-          id: "skyward-buildings-3d", type: "fill-extrusion", source: "protomaps",
-          "source-layer": "buildings", minzoom: 10.5,
-          layout: { visibility: "none" },
-          paint: {
-            "fill-extrusion-color": ["interpolate", ["linear"], height,
-              0, "#4b5056", 12, "#5a6067", 30, "#676d75", 70, "#7a818a", 180, "#939aa3"],
-            "fill-extrusion-height": height,
-            "fill-extrusion-base": ["coalesce", ["get", "min_height"], 0],
-            "fill-extrusion-opacity": 0.96,
-            "fill-extrusion-vertical-gradient": true,
-          },
-        });
-      } else if (map.getSource("openmaptiles")) {
-        const height = ["coalesce", ["get", "render_height"], 8];
-        map.addLayer({
-          id: "skyward-buildings-3d", type: "fill-extrusion", source: "openmaptiles",
-          "source-layer": "building", minzoom: 10.5,
-          layout: { visibility: "none" },
-          paint: {
-            "fill-extrusion-color": ["interpolate", ["linear"], height,
-              0, "#4b5056", 12, "#5a6067", 30, "#676d75", 70, "#7a818a", 180, "#939aa3"],
-            "fill-extrusion-height": height,
-            "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-            "fill-extrusion-opacity": 0.96,
-            "fill-extrusion-vertical-gradient": true,
-          },
-        });
-      }
-    }
-    if (!map.getLayer("globe-3d-gate-label")) {
-      map.addLayer({
-        id: "globe-3d-gate-label", type: "symbol", source: "globe-apt", minzoom: 14.4,
-        filter: ["==", ["get", "kind"], "gate-label"],
-        layout: {
-          visibility: "none",
-          "text-field": ["get", "label"],
-          "text-font": labelFont(),
-          "text-size": ["interpolate", ["linear"], ["zoom"], 14.4, 8.8, 16, 11, 17.5, 12.5],
-          "text-padding": 5,
-          "text-optional": true,
-          "text-allow-overlap": false,
-        },
-        paint: {
-          "text-color": "#161204",
-          "text-halo-color": "#f5b301",
-          "text-halo-width": 2.5,
-          "text-halo-blur": 0,
-        },
-      });
-    }
-    if (!map.getLayer("globe-3d-airport-icon")) {
-      map.addLayer({
-        id: "globe-3d-airport-icon", type: "symbol", source: "globe-airports", minzoom: 10.5,
-        filter: ["==", ["get", "type"], "large_airport"],
-        layout: {
-          visibility: "none",
-          "icon-image": "globe-airport-3d",
-          "icon-size": ["interpolate", ["linear"], ["zoom"], 10.5, 0.78, 15, 0.94, 17, 1.05],
-          "icon-allow-overlap": true,
-          "icon-ignore-placement": true,
-        },
-      });
-    }
-    if (!map.getLayer("globe-3d-airport-label")) {
-      map.addLayer({
-        id: "globe-3d-airport-label", type: "symbol", source: "globe-airports", minzoom: 10.5,
-        filter: ["==", ["get", "type"], "large_airport"],
-        layout: {
-          visibility: "none",
-          "text-field": ["format",
-            ["get", "name"], { "font-scale": 1.0 },
-            "\n", {},
-            ["case", ["!=", ["get", "iata"], ""], ["get", "iata"], ["get", "ident"]], { "font-scale": 0.92 },
-          ],
-          "text-font": labelFont(),
-          "text-size": ["interpolate", ["linear"], ["zoom"], 10.5, 10, 15, 12, 17, 13.5],
-          "text-max-width": 15,
-          "text-line-height": 1.05,
-          "text-offset": [0, 1.15],
-          "text-anchor": "top",
-          "text-optional": true,
-          "text-allow-overlap": true,
-          "text-ignore-placement": true,
-          "text-padding": 2,
-        },
-        paint: {
-          "text-color": "#f2f4f7",
-          "text-halo-color": "rgba(5,7,10,.94)",
-          "text-halo-width": 1.7,
-        },
-      });
-    }
     applyAirportLayouts();
     applyCameraSources();
     syncCameraCatalog();
@@ -1724,7 +1480,6 @@ App.mapGl = (function () {
     if (!ident) return;
     layoutCache.delete(ident);            // refresh LRU position
     layoutCache.set(ident, buildAirportLayout(layout, ident));
-    layoutRaw.set(String(ident).toUpperCase(), layout);
     while (layoutCache.size > LAYOUT_CACHE_MAX) {
       let victim = null;
       for (const key of layoutCache.keys()) {
@@ -1732,7 +1487,6 @@ App.mapGl = (function () {
       }
       const drop = victim || layoutCache.keys().next().value;
       layoutCache.delete(drop);
-      layoutRaw.delete(String(drop).toUpperCase());
     }
   }
 
@@ -1811,18 +1565,11 @@ App.mapGl = (function () {
     if (z >= LAYOUT_ZOOM) {
       const rank = { large_airport: 0, medium_airport: 1, small_airport: 2 };
       const c = map.getCenter();
-      const cap = mode3d ? 8 : (z >= 11.5 ? 10 : (z >= 10.4 ? 7 : 5));
+      const cap = z >= 11.5 ? 10 : (z >= 10.4 ? 7 : 5);
       const allowSmall = z >= 10.4;
-      // In 3D only major fields get the full geometric layout unless no major
-      // field is in view: a live Overpass query for a small field would hold
-      // up the hub the camera is actually over, so small strips are only a
-      // fallback (two nearest) when the view has nothing larger.
-      const hasMajor = viewAirports.some(r => r && (r.type === "large_airport" || r.type === "medium_airport"));
-      const wantSmall = allowSmall && (!mode3d || !hasMajor);
-      const smallCap = mode3d ? 2 : Infinity;
       const candidates = viewAirports
         .filter(r => r && r.ident && rank[r.type] != null
-          && (r.type !== "small_airport" || wantSmall))
+          && (r.type !== "small_airport" || allowSmall))
         .map(r => {
           const dx = ((r.lon - c.lng + 540) % 360) - 180;
           const dy = r.lat - c.lat;
@@ -1832,14 +1579,9 @@ App.mapGl = (function () {
         .sort((a, b) => rank[a.type] - rank[b.type] || a.d - b.d);
       // One id per field even if the nearby feed repeats a row.
       const seen = new Set();
-      let smallN = 0;
       for (const row of candidates) {
         if (ids.length >= cap) break;
         if (seen.has(row.ident)) continue;
-        if (mode3d && row.type === "small_airport") {
-          if (smallN >= smallCap) continue;
-          smallN++;
-        }
         seen.add(row.ident);
         ids.push(row.ident);
       }
@@ -2027,53 +1769,9 @@ App.mapGl = (function () {
     return MARKER_LAYERS.filter(id => map && map.getLayer(id));
   }
 
-  /* Hit-test the 3D scene: first the aircraft rendered by the WebGL layer,
-     then the airport label/runway tag drawn above each field. */
-  function pick3d(point) {
-    if (!mode3d || !map) return null;
-    const x = point.x, y = point.y;
-    if (layer3d && layer3d.pickAircraft) {
-      const icao = layer3d.pickAircraft(x, y);
-      if (icao) return { kind: "aircraft", icao };
-    }
-    let best = null, bestD = 1e9;
-    const seen = new Set();
-    const rank = { large_airport: 0, medium_airport: 1 };
-    for (const r of viewAirports) {
-      if (!r || r.lat == null || r.lon == null || rank[r.type] == null) continue;
-      const ident = String(r.ident || "").toUpperCase();
-      if (!ident || seen.has(ident)) continue;
-      seen.add(ident);
-      let p;
-      try { p = map.project([Number(r.lon), Number(r.lat)]); } catch (e) { continue; }
-      const dx = p.x - x, dy = p.y - y;
-      const big = r.type === "large_airport";
-      const hit = big
-        ? (dx > -70 && dx < 70 && dy > -22 && dy < 46)
-        : Math.hypot(dx, dy) < 28;
-      if (!hit) continue;
-      const d = Math.hypot(dx, dy);
-      if (d < bestD) { bestD = d; best = ident; }
-    }
-    return best ? { kind: "airport", ident: best } : null;
-  }
-
   function onMapClick(e) {
     if (!map) return;
-    if (mode3d && Date.now() - lastOrbitDrag3d < 300) return;   // end of a look-around drag
-    if (mode3d) {
-      const hit = pick3d(e.point);
-      if (hit && hit.kind === "aircraft") {
-        // The select event resets the chase camera for the new aircraft.
-        if (App.data.select) App.data.select(hit.icao);
-        return;
-      }
-      if (hit && hit.kind === "airport") {
-        if (App.radar && App.radar.selectAirport) App.radar.selectAirport(hit.ident);
-        return;
-      }
-    }
-    // Launch pads are the largest badge on the globe, so they answer first:
+    // Launch pads are the largest badge on the map, so they answer first:
     // clicking one opens that mission's sheet, not the field underneath it.
     const padLayers = LAUNCH_LAYERS.filter(id => map.getLayer(id));
     const padHit = padLayers.length ? map.queryRenderedFeatures(e.point, { layers: padLayers })[0] : null;
@@ -2105,7 +1803,6 @@ App.mapGl = (function () {
     const hit = layers.length ? map.queryRenderedFeatures(e.point, { layers })[0] : null;
     if (hit && hit.properties && hit.properties.icao) {
       App.data.select(hit.properties.icao);
-      if (mode3d) { follow3d = true; lastSeen3d = Date.now(); lastJump3d = 0; update3dUi(); return; }
       const [lon, lat] = hit.geometry.coordinates;
       map.easeTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 6), duration: 600 });
       return;
@@ -2143,12 +1840,6 @@ App.mapGl = (function () {
 
   function onHover(e) {
     if (!map) return;
-    if (mode3d) {
-      const hit = pick3d(e.point);
-      const follow = follow3d && !!App.data.selected;
-      map.getCanvas().style.cursor = hit ? "pointer" : (orbitPointers3d.size ? "grabbing" : (follow ? "grab" : ""));
-      return;
-    }
     const layers = markerLayers().concat(
       AIRPORT_LAYERS.filter(id => map.getLayer(id)),
       CAMERA_LAYERS.filter(id => map.getLayer(id)),
@@ -2164,10 +1855,7 @@ App.mapGl = (function () {
     if (!map || !key) return;
     if (key === basemap && ready) return;   // already showing it
     basemap = key;
-    pendingCam = {
-      center: map.getCenter(), zoom: map.getZoom(),
-      pitch: map.getPitch(), bearing: map.getBearing(),
-    };
+    pendingCam = { center: map.getCenter(), zoom: map.getZoom() };
     ready = false;
     map.setStyle(styleFor(key), { diff: false });
   }
@@ -2179,109 +1867,6 @@ App.mapGl = (function () {
   const TRACK_ZOOM = 11;
   let tracking = false, trackRaf = null, trackEaseUntil = 0;
   let lastTrackJump = 0, lastRegionKick = 0, lastMarkerSync = 0, lastSeen = 0;
-  // 3D tracking state (three.js custom layer + chase camera)
-  // Close chase camera, like the 3D view in flight-tracking apps. In 3D
-  // tracking the aircraft is drawn at its real altitude above the ground
-  // (wheels on the pavement when it is on the ground) and the camera pulls
-  // back to keep it in frame. Higher pitch shows the horizon and sky.
-  const TRACK3D_ZOOM = 16.65, TRACK3D_PITCH = 76, TRACK3D_VISUAL_ALT = 52;
-  const GROUND_Y_3D = 1.38;  // wheels sit just above the highest 3D pavement slab
-  const HERO_BOOST_3D = 1.9; // tracked model scale at ground level; grows as the camera pulls back
-  const TRAFFIC_CAP_3D = 125; // compressed ceiling for untracked traffic
-  const TRACK3D_CAM_K = 2.2;  // camera distance per metre of tracked altitude
-  const TRACK3D_MIN_ZOOM = 8.5, TRACK3D_MAX_ZOOM = 18.5;
-  const TRACK3D_MAX_TRAFFIC = 32, TRACK3D_TRAFFIC_KM = 22;
-  let mode3d = false, follow3d = false, raf3d = null, bearing3d = 0, sel3dLast = null;
-  let camPitch3d = TRACK3D_PITCH, zoomOffset3d = 0, autoHeading3d = true, looking3d = false;
-  let heroAlt3d = GROUND_Y_3D, heroAltInit3d = false, heroBoost3d = HERO_BOOST_3D;
-  let followCtl3d = false, orbit3d = null, lastOrbitDrag3d = 0;
-  const orbitPointers3d = new Map();
-  let lastJump3d = 0, lastSync3d = 0, lastRegion3d = 0, lastHud3d = 0, lastSeen3d = 0;
-  let layer3d = null, module3d = null, layer3dLoading = null;
-  let pre3dBasemap = null, restoreTimer3d = null;
-  let traffic3dCache = null, traffic3dAt = 0;
-
-  /* ---- 3D basemap tuning ------------------------------------------------
-     While 3D mode is on, the dark Carto basemap is pushed to a neutral dusk
-     palette (near-black ground and water, charcoal roads) so the extruded
-     buildings and airport lights carry the scene. Every changed paint or
-     layout value is saved once and restored when 3D mode ends. */
-  const base3dSaved = new Map();
-  let base3dApplied = false;
-  function clearBase3dSaved() { base3dSaved.clear(); base3dApplied = false; }
-  function saveBase3d(kind, id, prop) {
-    const key = kind + "|" + id + "|" + prop;
-    if (base3dSaved.has(key) || !map || !map.getLayer(id)) return;
-    try {
-      const value = kind === "paint" ? map.getPaintProperty(id, prop) : map.getLayoutProperty(id, prop);
-      base3dSaved.set(key, { kind, id, prop, value: value == null ? null : value });
-    } catch (e) { /* style swap in progress */ }
-  }
-  function setBase3dPaint(id, prop, value) {
-    if (!map || !map.getLayer(id)) return;
-    saveBase3d("paint", id, prop);
-    try { map.setPaintProperty(id, prop, value); } catch (e) { /* ignore */ }
-  }
-  function setBase3dLayout(id, prop, value) {
-    if (!map || !map.getLayer(id)) return;
-    saveBase3d("layout", id, prop);
-    try { map.setLayoutProperty(id, prop, value); } catch (e) { /* ignore */ }
-  }
-  function restoreBase3d() {
-    if (!map) return;
-    for (const rec of base3dSaved.values()) {
-      try {
-        if (rec.kind === "paint") map.setPaintProperty(rec.id, rec.prop, rec.value);
-        else map.setLayoutProperty(rec.id, rec.prop, rec.value);
-      } catch (e) { /* layer gone with a style swap */ }
-    }
-    base3dSaved.clear();
-    base3dApplied = false;
-  }
-
-  function apply3dBasemap(on) {
-    if (!map) return;
-    try { if (map.setSky) map.setSky(on ? SKY_3D : SKY_NONE); } catch (e) { /* sky unsupported */ }
-    if (!on) { restoreBase3d(); return; }
-    if (base3dApplied) return;
-    if (basemap !== "dark") { restoreBase3d(); return; }
-    setBase3dPaint("background", "background-color", "#06080a");
-    if (map.getLayer("waterway")) setBase3dPaint("waterway", "line-color", "#141b22");
-    if (map.getLayer("boundary_county")) setBase3dPaint("boundary_county", "line-color", "#131518");
-    if (map.getLayer("boundary_state")) setBase3dPaint("boundary_state", "line-color", "#191b1f");
-    let layers = [];
-    try { layers = map.getStyle().layers || []; } catch (e) { layers = []; }
-    // Flatten every fill layer (landcover, parks, farmland, residential, water)
-    // to the same near-black dusk palette so no pale land-use patch survives.
-    for (const l of layers) {
-      if (l.type !== "fill") continue;
-      const id = l.id;
-      if (id === "building" || id === "building-top") continue;
-      const col = id === "water" || id === "water_shadow" ? "#04060a"
-        : (/residential/.test(id) ? "#090b0d" : "#080a0c");
-      setBase3dPaint(id, "fill-color", col);
-      setBase3dPaint(id, "fill-outline-color", col);
-    }
-    for (const l of layers) {
-      const id = l.id;
-      if (l.type !== "line" || !/^(road|bridge|tunnel)_/.test(id)) continue;
-      let col = "#15171a";
-      if (/case/.test(id)) col = "#0a0b0d";
-      else if (/path/.test(id)) col = "#0d0e10";
-      else if (/service/.test(id)) col = "#0f1113";
-      else if (/mot|trunk/.test(id)) col = "#2b2e33";
-      else if (/pri/.test(id)) col = "#23262a";
-      else if (/sec/.test(id)) col = "#1b1e21";
-      else if (/minor/.test(id)) col = "#16181b";
-      else col = "#101214";
-      setBase3dPaint(id, "line-color", col);
-    }
-    for (const id of SYMBOL_HIDE_3D) if (map.getLayer(id)) setBase3dLayout(id, "visibility", "none");
-    for (const id of ["building", "building-top", "aeroway-runway", "aeroway-taxiway"]) {
-      if (map.getLayer(id)) setBase3dLayout(id, "visibility", "none");
-    }
-    base3dApplied = true;
-  }
 
   function planeLngLat(a) {
     const [lat, lon] = reckon(a);
@@ -2310,416 +1895,6 @@ App.mapGl = (function () {
       if (now - lastRegionKick > 3000) { lastRegionKick = now; if (moveCb) moveCb(); }
     }
     trackRaf = requestAnimationFrame(trackLoop);
-  }
-
-  /* ---- 3D tracking ------------------------------------------------------
-     The selected contact is drawn as a real glTF model by a MapLibre custom
-     layer (aircraft3d.js). A chase camera follows from behind and above at a
-     fixed pitch, like the 3D view in modern flight-tracking apps. Dragging
-     or scrolling orbits and zooms the camera around the aircraft; RE-CENTER
-     puts the chase camera back behind it. */
-  function current3dKey(a) {
-    if (!a) return "a320";
-    const type = a.type || a.icao_type || a.typecode || "";
-    return module3d && module3d.modelForType ? module3d.modelForType(type) : "a320";
-  }
-
-  /* Nearest known field elevation in metres. The 3D airport slabs are drawn
-     at sea level, so an aircraft's height over the modelled ground is its
-     altitude minus the elevation of the field it is over. */
-  function fieldElevationM(lat, lon) {
-    let best = 0, bestD = 0.75 * 0.75;   // within ~80 km
-    const cosLat = Math.cos(lat * Math.PI / 180) || 1;
-    for (const r of viewAirports) {
-      if (!r || r.lat == null || r.lon == null || r.elevation_ft == null) continue;
-      const dLat = r.lat - lat;
-      const dLon = ((r.lon - lon + 540) % 360) - 180;
-      const d2 = dLat * dLat + dLon * cosLat * dLon * cosLat;
-      if (d2 < bestD) { bestD = d2; best = Number(r.elevation_ft) * 0.3048; }
-    }
-    return isFinite(best) ? best : 0;
-  }
-
-  /* The tracked aircraft is drawn at its real height above the ground; on the
-     ground its wheels rest on the pavement. */
-  function heroTargetAlt3d(a) {
-    if (!a) return GROUND_Y_3D;
-    if (a.on_ground) return GROUND_Y_3D;
-    const alt = altitudeMeters(a);
-    if (alt == null) return GROUND_Y_3D + TRACK3D_VISUAL_ALT;
-    return Math.max(GROUND_Y_3D, alt - fieldElevationM(a.lat, a.lon));
-  }
-
-  function resetFollow3d(a) {
-    follow3d = true;
-    autoHeading3d = true;
-    looking3d = false;
-    camPitch3d = TRACK3D_PITCH;
-    zoomOffset3d = 0;
-    heroAltInit3d = false;
-    lastJump3d = 0;
-    bearing3d = a && Number.isFinite(Number(a.true_track))
-      ? Number(a.true_track)
-      : (map ? (map.getBearing() || 0) : 0);
-  }
-
-  function setFollowControls3d(on) {
-    on = !!on;
-    if (!map || followCtl3d === on) return;
-    followCtl3d = on;
-    const fn = on ? "disable" : "enable";
-    for (const h of [map.dragPan, map.dragRotate, map.scrollZoom, map.touchZoomRotate,
-      map.doubleClickZoom, map.boxZoom, map.keyboard]) {
-      try { if (h && h[fn]) h[fn](); } catch (e) { /* handler missing */ }
-    }
-    const c = map.getCanvas();
-    if (on) {
-      // Keep the browser from scrolling or page-zooming on touch: the canvas
-      // pointer handlers own drag and pinch while following.
-      if (c) c.style.touchAction = "none";
-    } else {
-      orbitPointers3d.clear();
-      orbit3d = null;
-      if (c) {
-        c.style.touchAction = "";
-        if (c.style.cursor === "grabbing") c.style.cursor = "";
-      }
-    }
-  }
-
-  /* Keep the tracked aircraft at the centre of the screen at its real height
-     above the ground. MapLibre orbits a ground point, so the centre moves
-     behind the aircraft by h·tan(pitch) and the zoom pulls back as it climbs. */
-  function applyFollowCamera3d() {
-    if (!map || !mode3d) return;
-    const a = App.data.selected ? App.data.byIcao.get(App.data.selected) : null;
-    if (!a) return;
-    const [lat, lon] = reckon(a);
-    const h = Math.max(0, heroAlt3d - GROUND_Y_3D);
-    const pRad = camPitch3d * Math.PI / 180;
-    const cosP = Math.max(0.12, Math.cos(pRad));
-    const H = map.getContainer().clientHeight || 800;
-    const cosLat = Math.cos(lat * Math.PI / 180) || 1;
-    const mpp0 = 40075016.686 * cosLat / (512 * Math.pow(2, TRACK3D_ZOOM));
-    const D0 = 1.5 * H * mpp0;
-    const need = TRACK3D_CAM_K * (h + 12) / cosP;
-    const D = Math.max(D0, need);
-    const autoZoom = TRACK3D_ZOOM - Math.log2(D / D0);
-    // Do not zoom in past the aircraft while looking around: the camera must
-    // stay behind the point on the view ray where the aircraft sits, or the
-    // plane would slip behind the camera at altitude.
-    const minD = h / cosP + 0.28 * D0;
-    const maxOff = Math.min(4, Math.log2(D / minD));
-    zoomOffset3d = Math.max(-6, Math.min(zoomOffset3d, maxOff));
-    const zoom = Math.max(TRACK3D_MIN_ZOOM, Math.min(TRACK3D_MAX_ZOOM, autoZoom + zoomOffset3d));
-    const Dnow = D0 * Math.pow(2, TRACK3D_ZOOM - zoom);
-    const L = Math.max(1, Dnow - h / cosP);
-    heroBoost3d = HERO_BOOST_3D * Math.max(1, Math.min(48, L / D0));
-    const shift = h * Math.tan(pRad);
-    const brg = bearing3d * Math.PI / 180;
-    // The ray from the camera to the aircraft reaches the ground beyond it,
-    // so the look-at point sits ahead of the ground point along the bearing.
-    const cLat = lat + (shift * Math.cos(brg)) / 111320;
-    const cLon = lon + (shift * Math.sin(brg)) / (111320 * cosLat);
-    map.jumpTo({ center: [cLon, cLat], zoom, pitch: camPitch3d, bearing: bearing3d });
-  }
-
-  function current3dAircraft() {
-    if (!mode3d || !map || !App.data.selected) return null;
-    const a = App.data.byIcao.get(App.data.selected);
-    if (!a) return null;
-    const [lat, lon] = reckon(a);
-    return {
-      icao: a.icao24,
-      lat, lon,
-      heading: Number.isFinite(a.true_track) ? Number(a.true_track) : bearing3d,
-      altitudeM: heroAltInit3d ? heroAlt3d : heroTargetAlt3d(a),
-      boost: heroBoost3d,
-      model: current3dKey(a),
-    };
-  }
-
-  /* Nearby traffic for the 3D scene. Rebuilt about twice a second and cached
-     so a busy sky never costs a full scan on every animation frame. */
-  function current3dTraffic() {
-    if (!mode3d || !map) return [];
-    const now = Date.now();
-    if (traffic3dCache && now - traffic3dAt < 450) return traffic3dCache;
-    traffic3dAt = now;
-    const sel = String(App.data.selected || "");
-    const filterFn = App.radar && App.radar.passesFilter;
-    // Centre the traffic search on the tracked aircraft, not the map centre:
-    // at altitude the map centre sits far behind the aircraft.
-    let cLat = map.getCenter().lat, cLon = map.getCenter().lng;
-    const selRow = sel ? App.data.byIcao.get(sel) : null;
-    if (follow3d && selRow) { const p = reckon(selRow); cLat = p[0]; cLon = p[1]; }
-    const cosLat = Math.cos(cLat * Math.PI / 180) || 1;
-    const maxD2 = Math.pow(TRACK3D_TRAFFIC_KM / 111, 2);
-    const rows = [];
-    for (const a of App.data.aircraft || []) {
-      if (!a || !a.icao24 || a.icao24 === sel) continue;
-      if (filterFn && !filterFn(a)) continue;
-      if (a.lat == null || a.lon == null) continue;
-      const [lat, lon] = reckon(a);
-      if (!isFinite(lat) || !isFinite(lon)) continue;
-      const dLat = lat - cLat;
-      const dLon = ((lon - cLon + 540) % 360) - 180;
-      const d2 = dLat * dLat + (dLon * cosLat) * (dLon * cosLat);
-      if (d2 > maxD2) continue;
-      rows.push({ a, lat, lon, d2 });
-    }
-    rows.sort((x, y) => x.d2 - y.d2);
-    const out = [];
-    for (const r of rows) {
-      if (out.length >= TRACK3D_MAX_TRAFFIC) break;
-      const a = r.a;
-      if (!a.icao24) continue;
-      let altM;
-      if (a.on_ground) altM = GROUND_Y_3D;
-      else {
-        const trueAlt = altitudeMeters(a);
-        if (trueAlt == null) {
-          altM = GROUND_Y_3D + TRACK3D_VISUAL_ALT;
-        } else {
-          const agl = Math.max(0, trueAlt - fieldElevationM(r.lat, r.lon));
-          // Low aircraft keep their true height so landings meet the runway;
-          // high cruise traffic is compressed so it stays in the hub view.
-          altM = GROUND_Y_3D + TRAFFIC_CAP_3D * (1 - Math.exp(-agl / TRAFFIC_CAP_3D));
-        }
-      }
-      out.push({
-        icao: a.icao24,
-        lat: r.lat, lon: r.lon,
-        heading: Number.isFinite(a.true_track) ? Number(a.true_track) : 0,
-        altitudeM: altM,
-        model: current3dKey(a),
-        cs: (a.callsign || "").trim(),
-        onGround: !!a.on_ground,
-      });
-    }
-    traffic3dCache = out;
-    return out;
-  }
-
-  // Raw layouts of every field currently drawn (plus a pinned one) go to the
-  // WebGL airport builder. The builder caches geometry per ident.
-  function current3dAirports() {
-    if (!mode3d) return [];
-    const ids = layoutIds.slice();
-    if (layoutSelected && !ids.includes(layoutSelected)) ids.push(layoutSelected);
-    const out = [];
-    for (const id of ids) {
-      const raw = layoutRaw.get(String(id).toUpperCase());
-      if (raw) out.push(raw);
-    }
-    return out;
-  }
-
-  function ensure3dLayer() {
-    if (!map || !ready) return Promise.resolve(false);
-    if (map.getLayer("skyward-aircraft-3d")) return Promise.resolve(true);
-    if (!layer3dLoading) {
-      layer3dLoading = import("/js/aircraft3d.js")
-        .then(m => { module3d = m; return m; })
-        .catch(err => { layer3dLoading = null; throw err; });
-    }
-    return layer3dLoading.then(() => {
-      if (!map || !ready) return false;
-      if (!layer3d) {
-        layer3d = module3d.createAircraft3dLayer({
-          getAircraft: current3dAircraft,
-          getTraffic: current3dTraffic,
-          getAirports: current3dAirports,
-        });
-      }
-      if (!map.getLayer("skyward-aircraft-3d")) {
-        try {
-          // Draw below the 3D labels so airport tags and gate badges sit on top.
-          const before = map.getLayer("globe-3d-gate-label") ? "globe-3d-gate-label" : undefined;
-          map.addLayer(layer3d, before);
-        } catch (e) { return false; }
-      }
-      return true;
-    });
-  }
-
-  // In 3D every flat map layer for traffic and airports is swapped for the
-  // WebGL scene: extruded city blocks, airport geometry, 3D models and the
-  // 3D-only labels, sky and edited basemap palette.
-  function apply3dSceneState() {
-    if (!map || !ready) return;
-    for (const id of HIDE_2D_IN_3D) {
-      if (map.getLayer(id)) {
-        try { map.setLayoutProperty(id, "visibility", mode3d ? "none" : "visible"); } catch (e) { /* ignore */ }
-      }
-    }
-    for (const id of SHOW_3D_ONLY) {
-      if (map.getLayer(id)) {
-        try { map.setLayoutProperty(id, "visibility", mode3d ? "visible" : "none"); } catch (e) { /* ignore */ }
-      }
-    }
-    apply3dBasemap(mode3d);
-    try { map.triggerRepaint(); } catch (e) { /* ignore */ }
-  }
-
-  function update3dUi() {
-    const on = mode3d;
-    const a = on && App.data.selected ? App.data.byIcao.get(App.data.selected) : null;
-    const hud = document.getElementById("track3dHud");
-    const hint = document.getElementById("track3dHint");
-    if (hint) hint.classList.toggle("hidden", !(on && !a));
-    if (!hud) return;
-    hud.classList.toggle("hidden", !a);
-    if (!a) return;
-    const q = id => document.getElementById(id);
-    const alt = altitudeMeters(a);
-    const ft = alt != null ? Math.round(alt * 3.28084) : null;
-    const kt = a.velocity != null ? Math.round(a.velocity * 1.94384) : null;
-    const vs = a.vertical_rate != null ? Math.round(a.vertical_rate * 196.85) : null;
-    const key = current3dKey(a);
-    const info = module3d && module3d.modelInfo ? module3d.modelInfo(key) : null;
-    const set = (id, text) => { const el = q(id); if (el) el.textContent = text; };
-    set("t3dCall", (a.callsign || a.icao24 || "").trim().toUpperCase() || "—");
-    set("t3dType", [a.origin_country || "AIRCRAFT", a.on_ground ? "ON GROUND" : "IN FLIGHT"].join(" · "));
-    set("t3dAlt", ft != null ? `${ft.toLocaleString()} ft` : "—");
-    set("t3dSpd", kt != null ? `${kt} kt` : "—");
-    set("t3dHdg", a.true_track != null && isFinite(Number(a.true_track)) ? `${Math.round(Number(a.true_track))}°` : "—");
-    set("t3dVs", vs != null ? `${vs > 0 ? "+" : ""}${vs.toLocaleString()} fpm` : "—");
-    set("t3dModel", `${info ? info.name : "Aircraft"} model · amvlab (CC BY 4.0) · © OpenStreetMap`);
-    const f = q("t3dFollow");
-    if (f) {
-      const chase = follow3d && !looking3d;
-      f.textContent = chase ? "FOLLOWING" : "RE-CENTER";
-      f.classList.toggle("paused", !chase);
-      f.setAttribute("aria-pressed", chase ? "true" : "false");
-    }
-  }
-
-  function loop3d() {
-    raf3d = null;
-    if (!mode3d || !map) return;
-    const now = Date.now();
-    const icao = App.data.selected;
-    const a = icao ? App.data.byIcao.get(icao) : null;
-    if (a) lastSeen3d = now;
-    setFollowControls3d(!!(a && follow3d));
-    if (a && follow3d) {
-      const target = heroTargetAlt3d(a);
-      if (!heroAltInit3d) { heroAlt3d = target; heroAltInit3d = true; }
-      else heroAlt3d += (target - heroAlt3d) * 0.08;
-      if (autoHeading3d) {
-        const targetHdg = Number.isFinite(a.true_track) ? Number(a.true_track) : bearing3d;
-        const diff = ((targetHdg - bearing3d + 540) % 360) - 180;
-        bearing3d = (bearing3d + diff * 0.14 + 360) % 360;
-      }
-      if (now - lastJump3d > 40) {
-        lastJump3d = now;
-        applyFollowCamera3d();
-        scheduleAirports();
-        if (now - lastSync3d > 1000) { lastSync3d = now; refreshTraffic(); }
-        if (now - lastRegion3d > 3000) { lastRegion3d = now; if (moveCb) moveCb(); }
-      }
-    }
-    if (now - lastHud3d > 200) { lastHud3d = now; update3dUi(); }
-    map.triggerRepaint();
-    raf3d = requestAnimationFrame(loop3d);
-  }
-
-  async function setMode3d(on) {
-    on = !!on;
-    if (on === mode3d) {
-      if (on && !raf3d && map) raf3d = requestAnimationFrame(loop3d);
-      update3dUi();
-      return mode3d;
-    }
-    if (on) {
-      if (tracking) {
-        setTracking(false);
-        document.dispatchEvent(new CustomEvent("globe:tracking", { detail: false }));
-      }
-      mode3d = true;
-      follow3d = true;
-      // Custom layers get Mercator coordinates only on the flat projection;
-      // the globe matrix would displace the 3D scene at low zoom (high planes).
-      if (map && ready) { try { map.setProjection({ type: "mercator" }); } catch (e) { /* ignore */ } }
-      traffic3dCache = null;
-      if (restoreTimer3d) { clearTimeout(restoreTimer3d); restoreTimer3d = null; }
-      // The 3D scene is authored for the dark dusk basemap. Remember the
-      // user's basemap so leaving 3D can put it back.
-      if (basemap !== "dark") { pre3dBasemap = basemap; setBasemap("dark"); }
-      document.body.classList.add("map-3d");
-      const a = App.data.selected ? App.data.byIcao.get(App.data.selected) : null;
-      sel3dLast = App.data.selected || null;
-      if (a && map && ready) {
-        resetFollow3d(a);
-        heroAlt3d = heroTargetAlt3d(a);
-        heroAltInit3d = true;
-        applyFollowCamera3d();
-      } else if (!a && map && ready) {
-        if (map.getZoom() < 12.3) {
-          // Not zoomed in on a field yet: open on a real hub so 3D starts
-          // with terminals, gate badges, lights and city blocks in view.
-          const narrow = (map.getContainer().clientWidth || 1000) < 700;
-          map.easeTo({ center: HUB_3D.center, zoom: narrow ? 14.55 : HUB_3D.zoom, pitch: HUB_3D.pitch, bearing: HUB_3D.bearing, duration: 1200 });
-        } else {
-          map.easeTo({ pitch: 64, duration: 700 });
-        }
-      }
-      apply3dSceneState();
-      try { await ensure3dLayer(); apply3dSceneState(); } catch (e) { console.warn("Skyward 3D: layer unavailable", e); }
-      if (mode3d && !raf3d && map) raf3d = requestAnimationFrame(loop3d);
-      update3dUi();
-      document.dispatchEvent(new CustomEvent("globe:3d", { detail: true }));
-      return true;
-    }
-    mode3d = false;
-    follow3d = false;
-    looking3d = false;
-    sel3dLast = null;
-    setFollowControls3d(false);
-    if (raf3d) cancelAnimationFrame(raf3d);
-    raf3d = null;
-    if (layer3d && map && map.getLayer("skyward-aircraft-3d")) {
-      try { map.removeLayer("skyward-aircraft-3d"); } catch (e) { /* ignore */ }
-    }
-    if (map && ready) { try { map.setProjection({ type: "globe" }); } catch (e) { /* ignore */ } }
-    apply3dSceneState();
-    if (map) { try { map.easeTo({ pitch: 0, bearing: 0, duration: 450 }); } catch (e) { /* ignore */ } }
-    document.body.classList.remove("map-3d");
-    traffic3dCache = null;
-    if (map && ready) syncFlights();
-    update3dUi();
-    document.dispatchEvent(new CustomEvent("globe:3d", { detail: false }));
-    const restore = pre3dBasemap;
-    if (restore && restore !== basemap) {
-      // Wait for the 2D easing to finish so the saved camera has pitch 0.
-      // Keep pre3dBasemap until the swap happens: re-entering 3D inside this
-      // window cancels the timer and still remembers the user's basemap.
-      if (restoreTimer3d) clearTimeout(restoreTimer3d);
-      restoreTimer3d = setTimeout(() => {
-        restoreTimer3d = null;
-        if (!mode3d && basemap === "dark") { pre3dBasemap = null; setBasemap(restore); }
-      }, 520);
-    } else {
-      pre3dBasemap = null;
-    }
-    return false;
-  }
-
-  // Put the camera back behind the aircraft after looking around.
-  function recenter3d() {
-    if (!mode3d) return false;
-    const a = App.data.selected ? App.data.byIcao.get(App.data.selected) : null;
-    follow3d = true;
-    autoHeading3d = true;
-    looking3d = false;
-    camPitch3d = TRACK3D_PITCH;
-    zoomOffset3d = 0;
-    lastJump3d = 0;
-    if (a && Number.isFinite(Number(a.true_track))) bearing3d = Number(a.true_track);
-    if (a) applyFollowCamera3d();
-    update3dUi();
-    return true;
   }
 
   function centreOnSelected(duration) {
@@ -2794,15 +1969,6 @@ App.mapGl = (function () {
   }
   function zoomBy(delta) {
     if (!map) return;
-    // In 3D follow the camera is re-applied every frame, so the zoom buttons
-    // change the follow zoom offset instead of a MapLibre ease.
-    if (mode3d && follow3d && App.data.selected) {
-      zoomOffset3d = Math.max(-6, Math.min(4, zoomOffset3d + delta));
-      looking3d = true;
-      applyFollowCamera3d();
-      update3dUi();
-      return;
-    }
     map.easeTo({ zoom: map.getZoom() + delta, duration: 220 });
   }
   function getBounds() {
@@ -2814,36 +1980,14 @@ App.mapGl = (function () {
 
   function refreshTraffic() {
     if (!map || !ready) return;
-    traffic3dCache = null;
-    traffic3dAt = 0;
-    // In 3D the WebGL scene reads live data directly; the 2D symbol source
-    // is hidden and does not need rebuilding until 3D is left.
-    if (mode3d) return;
     syncFlights();
   }
 
   App.data && App.data.onUpdate && App.data.onUpdate(kind => {
     if (!map || !ready) return;
-    if (kind === "aircraft" || kind === "active" || kind === "select") {
-      traffic3dCache = null;
-      traffic3dAt = 0;
-    }
-    if (kind === "aircraft" || kind === "active") { refreshTraffic(); if (mode3d) update3dUi(); }
+    if (kind === "aircraft" || kind === "active") refreshTraffic();
     if (kind === "select" || kind === "route") {
       syncTrack();
-      if (mode3d) {
-        const selId = App.data.selected || null;
-        const sel = selId ? App.data.byIcao.get(selId) : null;
-        // Route metadata can arrive after the selection while the user is
-        // already looking around; only a new selection resets the camera.
-        if (selId !== sel3dLast) {
-          sel3dLast = selId;
-          if (sel) { resetFollow3d(sel); lastSeen3d = Date.now(); }
-          else { follow3d = false; looking3d = false; }
-        }
-        apply3dSceneState();
-        update3dUi();
-      }
       // Picking a different contact while tracking moves the camera with it.
       if (tracking) centreOnSelected(700);
     }
@@ -2862,13 +2006,11 @@ App.mapGl = (function () {
     mount, preload, setBasemap, resize, flyTo, zoomBy, getBounds, loadAirspace, applyAirspace,
     syncWeather, applyWeather, isReady,
     setTracking, centreOnSelected, departureAirport, flyToAirport, focusSatellite, focusPoint, syncSatellites,
-    setMode3d, recenter3d,
     syncLaunches,
     showAirportLayout, clearAirportLayout,
     showCameras, clearCameras, focusCamera, syncCameraCatalog,
     get map() { return map; },
     get basemap() { return basemap; },
     get isTracking() { return tracking; },
-    get is3d() { return mode3d; },
   };
 })();

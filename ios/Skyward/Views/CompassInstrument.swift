@@ -187,12 +187,10 @@ struct LiveCompassChip: View {
     }
 }
 
-/// The map's top instrument bar: where the phone is pointed, and the way into
-/// the AR scope.
+/// The map's top instrument bar: where the phone is pointed.
 struct MapTopBar: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.openURL) private var openURL
-    let onAR: () -> Void
 
     var body: some View {
         HStack(spacing: 8) {
@@ -206,33 +204,6 @@ struct MapTopBar: View {
             }
 
             Spacer(minLength: 0)
-
-            Button(action: onAR) {
-                HStack(spacing: 8) {
-                    Image(systemName: "viewfinder")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(Theme.amber)
-
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("AR")
-                            .font(.mono(10, .bold))
-                            .tracking(1.3)
-                            .foregroundStyle(Theme.ink)
-                        Text("SKY VIEW")
-                            .font(.mono(5.5, .semibold))
-                            .tracking(0.7)
-                            .foregroundStyle(Theme.faint)
-                    }
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .frame(minHeight: 44)
-                .background(Capsule().fill(Theme.panel.opacity(0.94)))
-                .overlay(Capsule().strokeBorder(Theme.amber.opacity(0.42), lineWidth: 1))
-            }
-            .buttonStyle(PressableStyle())
-            .accessibilityLabel("Open AR sky view")
-            .accessibilityHint("Point your iPhone at the sky to see nearby aircraft")
         }
     }
 }

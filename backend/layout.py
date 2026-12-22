@@ -1,10 +1,7 @@
 """Airport ground layout from OpenStreetMap (Overpass API).
 
 Returns simplified aeroway geometry (runways, taxiways, aprons, terminals, …)
-for the 2D chart diagram and the data-driven 3D airport generator. The 3D
-generator also reads optional tags: width, height, heading/direction and
-aircraft (gates), plus hangars and control towers when OSM has them.
-Cached to disk per airport.
+for the 2D airport map and dashboard charts. Cached to disk per airport.
 """
 import json
 import shutil
@@ -16,15 +13,14 @@ import httpx
 from . import config
 from . import airports as airport_db
 
-# aeroway kinds we render (others ignored).
+# 2D layout kinds we render (others ignored).
 _KEEP = {
-    "runway", "taxiway", "taxilane", "apron", "terminal", "aerodrome",
-    "stopway", "helipad", "parking_position", "holding_position", "gate",
-    "hangar", "tower",
+    "runway", "taxiway", "taxilane", "apron", "terminal",
+    "parking_position", "gate",
 }
 
-LAYOUT_VERSION = 3
-_READABLE_VERSIONS = (2, 3)
+LAYOUT_VERSION = 4
+_READABLE_VERSIONS = (2, 3, 4)
 
 
 def _cache_path(ident):
@@ -97,31 +93,10 @@ def _query(lat, lon, radius=5000):
     return (
         "[out:json][timeout:25];"
         '(way["aeroway"](around:%d,%f,%f);'
-        'way["building"~"^(terminal|hangar)$"](around:%d,%f,%f);'
-        'way["man_made"="tower"]["tower:type"="control"](around:%d,%f,%f);'
-        'node["aeroway"~"gate|parking_position|holding_position|tower"](around:%d,%f,%f);'
-        'node["man_made"="tower"]["tower:type"="control"](around:%d,%f,%f);'
-        'relation["aeroway"="aerodrome"](around:%d,%f,%f););'
-        "out geom;" % ((radius, lat, lon) * 6)
+        'way["building"="terminal"](around:%d,%f,%f);'
+        'node["aeroway"~"gate|parking_position"](around:%d,%f,%f););'
+        "out geom;" % ((radius, lat, lon) * 3)
     )
-
-
-def _extra_tags(tags):
-    """Optional 3D-generator hints, kept only when OSM has them."""
-    extra = {}
-    for src, dst in (("width", "width"), ("height", "height"),
-                     ("building:levels", "levels"), ("levels", "levels")):
-        v = tags.get(src)
-        if v:
-            extra[dst] = v
-    heading = tags.get("heading") or tags.get("direction")
-    if heading:
-        extra["heading"] = heading
-    aircraft = (tags.get("aircraft") or tags.get("max_aircraft")
-                or tags.get("aircraft:size") or tags.get("size"))
-    if aircraft:
-        extra["aircraft"] = aircraft
-    return extra
 
 
 def _curl_post(host, q):
@@ -173,16 +148,12 @@ async def _fetch_overpass(q):
 
 
 def _kind(tags):
-    """Map OSM tags to one layout kind (aeroway, terminal/hangar building,
-    or a control tower)."""
+    """Map OSM tags to one 2D layout kind (aeroway or terminal building)."""
     kind = tags.get("aeroway")
-    if tags.get("man_made") == "tower" and tags.get("tower:type") == "control":
-        return "tower"
     if kind in _KEEP:
         return kind
-    bld = tags.get("building")
-    if bld in ("terminal", "hangar"):
-        return bld
+    if tags.get("building") == "terminal":
+        return "terminal"
     return kind
 
 
@@ -204,18 +175,7 @@ def _simplify(data):
                     "terminal": tags.get("terminal") or tags.get("concourse"),
                     "lat": el["lat"], "lon": el["lon"],
                 }
-                g.update(_extra_tags(tags))
                 gates.append(g)
-            elif kind in ("holding_position", "tower"):
-                w = {
-                    "aeroway": kind,
-                    "ref": tags.get("ref"),
-                    "name": tags.get("name"),
-                    "surface": None,
-                    "coords": [[el["lon"], el["lat"]]],
-                }
-                w.update(_extra_tags(tags))
-                ways.append(w)
             continue
         if el.get("type") != "way" or kind not in _KEEP:
             continue
@@ -230,10 +190,25 @@ def _simplify(data):
             "surface": tags.get("surface"),
             "coords": coords,
         }
-        w.update(_extra_tags(tags))
         ways.append(w)
     gates.sort(key=lambda g: (g["ref"] or "zzz", g["kind"]))
     return ways, gates[:1200]
+
+
+_OLD_EXTRA_KEYS = ("height", "width", "levels", "heading", "aircraft")
+
+
+def _clean_layout(result):
+    """Drop old extra tags and geometry from cached layouts."""
+    if not isinstance(result, dict):
+        return result
+
+    def clean(item):
+        return {k: v for k, v in item.items() if k not in _OLD_EXTRA_KEYS}
+
+    ways = [clean(w) for w in result.get("ways", []) if w.get("aeroway") in _KEEP]
+    gates = [clean(g) for g in result.get("gates", [])]
+    return {**result, "ways": ways, "gates": gates}
 
 
 async def get_layout(ident):
@@ -251,11 +226,11 @@ async def get_layout(ident):
     cached = read_disk()
     # Layouts written before gates were collected have no version marker and
     # no gate list; refetch those so every field gets the new geometry. Older
-    # v2 layouts stay readable (the 3D generator derives what they lack).
+    # layouts stay readable, with extra fields stripped on read.
     if cached is not None and cached.get("v") in _READABLE_VERSIONS:
         if cached.get("v") != LAYOUT_VERSION:
             _schedule_refresh(ident)
-        return cached
+        return _clean_layout(cached)
 
     ap = await airport_db.get(ident)
     if not ap:
@@ -267,7 +242,7 @@ async def get_layout(ident):
         if cached is not None and cached.get("v") in _READABLE_VERSIONS:
             if cached.get("v") != LAYOUT_VERSION:
                 _schedule_refresh(ident)
-            return cached
+            return _clean_layout(cached)
         fb = _fallback.get(ident)
         if fb and time.time() - fb[0] < _FALLBACK_TTL:
             return fb[1]

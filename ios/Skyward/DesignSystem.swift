@@ -254,7 +254,7 @@ enum DistanceUnit: String, CaseIterable, Identifiable {
 // MARK: - Traffic colors
 
 extension Aircraft.Kind {
-    /// Traffic color used by map glyphs, AR targets and filter chips.
+    /// Traffic color used by map glyphs and filter chips.
     var tint: Color {
         switch self {
         case .airliner: return Theme.cyan
