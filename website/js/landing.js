@@ -3,6 +3,10 @@
   "use strict";
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const onMediaChange = (mq, fn) => {
+    if (mq.addEventListener) mq.addEventListener("change", fn);
+    else if (mq.addListener) mq.addListener(fn);
+  };
   const nav = document.getElementById("nav");
   const sheet = document.getElementById("navSheet");
   const toggle = nav ? nav.querySelector(".nav-toggle") : null;
@@ -82,6 +86,42 @@
     revealEls.forEach((el) => el.classList.add("is-in"));
   }
 
+  /* ----------------------------------------------------------- photo drift */
+  const heroImg = document.querySelector(".hero-photo img");
+  const driftImgs = Array.from(document.querySelectorAll(".chapter-bg img, .night-photo img, .cta-photo img"));
+  if (heroImg || driftImgs.length) {
+    let ticking = false;
+    const clearParallax = () => {
+      if (heroImg) heroImg.style.removeProperty("--py");
+      driftImgs.forEach((img) => img.style.removeProperty("--py"));
+    };
+    const updateParallax = () => {
+      ticking = false;
+      if (reduceMotion.matches) return;
+      const vh = window.innerHeight;
+      if (heroImg && window.scrollY < vh * 1.2) {
+        heroImg.style.setProperty("--py", `${(Math.min(window.scrollY, vh) * 0.05).toFixed(1)}px`);
+      }
+      for (const img of driftImgs) {
+        const rect = img.parentElement.getBoundingClientRect();
+        if (rect.bottom < -80 || rect.top > vh + 80) continue;
+        const progress = (rect.top + rect.height / 2 - vh / 2) / (vh / 2 + rect.height / 2);
+        img.style.setProperty("--py", `${(-progress * 22).toFixed(1)}px`);
+      }
+    };
+    const requestParallax = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(updateParallax);
+    };
+    if (reduceMotion.matches) clearParallax(); else updateParallax();
+    window.addEventListener("scroll", requestParallax, { passive: true });
+    window.addEventListener("resize", requestParallax);
+    onMediaChange(reduceMotion, () => {
+      if (reduceMotion.matches) clearParallax(); else requestParallax();
+    });
+  }
+
   /* --------------------------------------------------- ACARS typing demo */
   const consoleEl = document.querySelector(".console");
   if (consoleEl) {
@@ -154,7 +194,7 @@
       } else {
         start();
       }
-      reduceMotion.addEventListener("change", () => {
+      onMediaChange(reduceMotion, () => {
         if (reduceMotion.matches) { stop(); index = 0; paint(); }
       });
     }
