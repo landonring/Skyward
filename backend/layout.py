@@ -1,7 +1,10 @@
 """Airport ground layout from OpenStreetMap (Overpass API).
 
 Returns simplified aeroway geometry (runways, taxiways, aprons, terminals, …)
-for rendering the green ATC-chart-style diagram. Cached to disk per airport.
+for the 2D chart diagram and the data-driven 3D airport generator. The 3D
+generator also reads optional tags: width, height, heading/direction and
+aircraft (gates), plus hangars and control towers when OSM has them.
+Cached to disk per airport.
 """
 import json
 import shutil
@@ -17,7 +20,11 @@ from . import airports as airport_db
 _KEEP = {
     "runway", "taxiway", "taxilane", "apron", "terminal", "aerodrome",
     "stopway", "helipad", "parking_position", "holding_position", "gate",
+    "hangar", "tower",
 }
+
+LAYOUT_VERSION = 3
+_READABLE_VERSIONS = (2, 3)
 
 
 def _cache_path(ident):
@@ -30,6 +37,8 @@ def _cache_path(ident):
 _locks = {}
 _fallback = {}       # ident -> (fetched_at, result)
 _FALLBACK_TTL = 300
+_refreshing = set()  # idents whose old v2 cache is being refreshed in background
+_bg_tasks = set()
 
 
 def _lock_for(ident):
@@ -39,14 +48,79 @@ def _lock_for(ident):
     return lock
 
 
+async def _refresh_old_cache(ident):
+    """Refetch an old-version cache in the background so new layout fields
+    (terminals, hangars, towers, hold bars) arrive without blocking the first
+    response. Failures are silent: the old cache stays valid."""
+    try:
+        ap = await airport_db.get(ident)
+        if not ap:
+            return
+        async with _lock_for(ident):
+            cp = _cache_path(ident)
+            try:
+                cur = json.loads(cp.read_text()) if cp.exists() else None
+            except Exception:  # noqa: BLE001
+                cur = None
+            if cur is not None and cur.get("v") == LAYOUT_VERSION:
+                return
+            raw = await asyncio.wait_for(
+                _fetch_overpass(_query(ap["lat"], ap["lon"])), timeout=150.0
+            )
+            ways, gates = _simplify(raw)
+            if not any(w["aeroway"] == "runway" for w in ways):
+                ways = _runway_fallback(ap) + ways
+            result = {"v": LAYOUT_VERSION, "center": [ap["lon"], ap["lat"]], "ways": ways,
+                      "gates": gates, "name": ap["name"], "ident": ident, "source": "osm"}
+            config.CACHE_DIR.mkdir(parents=True, exist_ok=True)
+            cp.write_text(json.dumps(result))
+    except Exception:  # noqa: BLE001
+        pass
+    finally:
+        _refreshing.discard(ident)
+
+
+def _schedule_refresh(ident):
+    if ident in _refreshing:
+        return
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return
+    _refreshing.add(ident)
+    task = loop.create_task(_refresh_old_cache(ident))
+    _bg_tasks.add(task)
+    task.add_done_callback(_bg_tasks.discard)
+
+
 def _query(lat, lon, radius=5000):
     return (
         "[out:json][timeout:25];"
         '(way["aeroway"](around:%d,%f,%f);'
-        'node["aeroway"~"gate|parking_position"](around:%d,%f,%f);'
+        'way["building"~"^(terminal|hangar)$"](around:%d,%f,%f);'
+        'way["man_made"="tower"]["tower:type"="control"](around:%d,%f,%f);'
+        'node["aeroway"~"gate|parking_position|holding_position|tower"](around:%d,%f,%f);'
+        'node["man_made"="tower"]["tower:type"="control"](around:%d,%f,%f);'
         'relation["aeroway"="aerodrome"](around:%d,%f,%f););'
-        "out geom;" % (radius, lat, lon, radius, lat, lon, radius, lat, lon)
+        "out geom;" % ((radius, lat, lon) * 6)
     )
+
+
+def _extra_tags(tags):
+    """Optional 3D-generator hints, kept only when OSM has them."""
+    extra = {}
+    for src, dst in (("width", "width"), ("height", "height")):
+        v = tags.get(src)
+        if v:
+            extra[dst] = v
+    heading = tags.get("heading") or tags.get("direction")
+    if heading:
+        extra["heading"] = heading
+    aircraft = (tags.get("aircraft") or tags.get("max_aircraft")
+                or tags.get("aircraft:size") or tags.get("size"))
+    if aircraft:
+        extra["aircraft"] = aircraft
+    return extra
 
 
 def _curl_post(host, q):
@@ -97,21 +171,50 @@ async def _fetch_overpass(q):
     raise RuntimeError("Overpass unavailable (%s)" % (last or "no response"))
 
 
+def _kind(tags):
+    """Map OSM tags to one layout kind (aeroway, terminal/hangar building,
+    or a control tower)."""
+    kind = tags.get("aeroway")
+    if tags.get("man_made") == "tower" and tags.get("tower:type") == "control":
+        return "tower"
+    if kind in _KEEP:
+        return kind
+    bld = tags.get("building")
+    if bld in ("terminal", "hangar"):
+        return bld
+    return kind
+
+
 def _simplify(data):
     ways, gates = [], []
     for el in data.get("elements", []):
         tags = el.get("tags", {})
-        kind = tags.get("aeroway")
+        kind = _kind(tags)
         if el.get("type") == "node":
-            # Gates and stand positions are nodes, not ways: keep them as points
-            # so the scope can label where each aircraft is parked.
-            if kind in ("gate", "parking_position") and el.get("lat") is not None:
-                gates.append({
+            # Gates and stand positions are nodes: keep them as points so the
+            # scope can label where each aircraft is parked. Holding-position
+            # and control-tower nodes become single-point layout features.
+            if el.get("lat") is None:
+                continue
+            if kind in ("gate", "parking_position"):
+                g = {
                     "kind": kind,
                     "ref": tags.get("ref") or tags.get("name") or "",
                     "terminal": tags.get("terminal") or tags.get("concourse"),
                     "lat": el["lat"], "lon": el["lon"],
-                })
+                }
+                g.update(_extra_tags(tags))
+                gates.append(g)
+            elif kind in ("holding_position", "tower"):
+                w = {
+                    "aeroway": kind,
+                    "ref": tags.get("ref"),
+                    "name": tags.get("name"),
+                    "surface": None,
+                    "coords": [[el["lon"], el["lat"]]],
+                }
+                w.update(_extra_tags(tags))
+                ways.append(w)
             continue
         if el.get("type") != "way" or kind not in _KEEP:
             continue
@@ -119,13 +222,15 @@ def _simplify(data):
         coords = [[p["lon"], p["lat"]] for p in geom]
         if len(coords) < 2:
             continue
-        ways.append({
+        w = {
             "aeroway": kind,
             "ref": tags.get("ref"),
             "name": tags.get("name"),
             "surface": tags.get("surface"),
             "coords": coords,
-        })
+        }
+        w.update(_extra_tags(tags))
+        ways.append(w)
     gates.sort(key=lambda g: (g["ref"] or "zzz", g["kind"]))
     return ways, gates[:1200]
 
@@ -144,8 +249,11 @@ async def get_layout(ident):
 
     cached = read_disk()
     # Layouts written before gates were collected have no version marker and
-    # no gate list; refetch those so every field gets the new geometry.
-    if cached is not None and cached.get("v") == 2:
+    # no gate list; refetch those so every field gets the new geometry. Older
+    # v2 layouts stay readable (the 3D generator derives what they lack).
+    if cached is not None and cached.get("v") in _READABLE_VERSIONS:
+        if cached.get("v") != LAYOUT_VERSION:
+            _schedule_refresh(ident)
         return cached
 
     ap = await airport_db.get(ident)
@@ -155,7 +263,9 @@ async def get_layout(ident):
     async with _lock_for(ident):
         # Re-check after waiting: another request may have filled the cache.
         cached = read_disk()
-        if cached is not None and cached.get("v") == 2:
+        if cached is not None and cached.get("v") in _READABLE_VERSIONS:
+            if cached.get("v") != LAYOUT_VERSION:
+                _schedule_refresh(ident)
             return cached
         fb = _fallback.get(ident)
         if fb and time.time() - fb[0] < _FALLBACK_TTL:
@@ -169,7 +279,7 @@ async def get_layout(ident):
         except Exception as e:  # noqa: BLE001
             # Fall back to runway centerlines from OurAirports if OSM fails.
             ways, gates = _runway_fallback(ap), []
-            result = {"v": 2, "center": [ap["lon"], ap["lat"]], "ways": ways,
+            result = {"v": LAYOUT_VERSION, "center": [ap["lon"], ap["lat"]], "ways": ways,
                       "gates": gates,
                       "name": ap["name"], "ident": ident, "source": "ourairports",
                       "error": str(e)}
@@ -180,7 +290,7 @@ async def get_layout(ident):
         if not any(w["aeroway"] == "runway" for w in ways):
             ways = _runway_fallback(ap) + ways
 
-        result = {"v": 2, "center": [ap["lon"], ap["lat"]], "ways": ways,
+        result = {"v": LAYOUT_VERSION, "center": [ap["lon"], ap["lat"]], "ways": ways,
                   "gates": gates,
                   "name": ap["name"], "ident": ident, "source": "osm"}
         _fallback.pop(ident, None)

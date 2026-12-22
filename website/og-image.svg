@@ -1,61 +1,79 @@
 <svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <radialGradient id="glowBlue" cx="82%" cy="-10%" r="75%">
-      <stop offset="0%" stop-color="#2f9bff" stop-opacity="0.30"/>
-      <stop offset="60%" stop-color="#2f9bff" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="glowAmber" cx="4%" cy="8%" r="65%">
-      <stop offset="0%" stop-color="#ffb020" stop-opacity="0.14"/>
-      <stop offset="55%" stop-color="#ffb020" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="sweepFade" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#4dffa0" stop-opacity="0.55"/>
-      <stop offset="100%" stop-color="#4dffa0" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="titleGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="100%" stop-color="#6fb0ff"/>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Inter+Tight:wght@600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap");
+      .sans { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .display { font-family: "Inter Tight", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .mono { font-family: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+    </style>
+
+    <linearGradient id="shadeLeft" x1="0" y1="0" x2="1200" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#02040a" stop-opacity=".94"/>
+      <stop offset=".38" stop-color="#02040a" stop-opacity=".80"/>
+      <stop offset=".58" stop-color="#02040a" stop-opacity=".42"/>
+      <stop offset=".78" stop-color="#02040a" stop-opacity=".06"/>
+      <stop offset="1" stop-color="#02040a" stop-opacity="0"/>
     </linearGradient>
-    <clipPath id="scopeClip">
-      <circle cx="900" cy="315" r="230"/>
-    </clipPath>
+    <linearGradient id="shadeBottom" x1="0" y1="360" x2="0" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#000" stop-opacity="0"/>
+      <stop offset=".62" stop-color="#000" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".82"/>
+    </linearGradient>
+    <linearGradient id="shadeTop" x1="0" y1="0" x2="0" y2="190" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#000" stop-opacity=".62"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="inkFade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#d7e6ff"/>
+    </linearGradient>
+    <filter id="textShadow" x="-10%" y="-20%" width="120%" height="150%">
+      <feDropShadow dx="0" dy="3" stdDeviation="12" flood-color="#000000" flood-opacity=".62"/>
+    </filter>
+    <filter id="chipShadow" x="-10%" y="-30%" width="120%" height="170%">
+      <feDropShadow dx="0" dy="10" stdDeviation="18" flood-color="#000000" flood-opacity=".55"/>
+    </filter>
+    <filter id="dotGlow" x="-200%" y="-200%" width="500%" height="500%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="frame"><rect width="1200" height="630"/></clipPath>
   </defs>
 
-  <!-- background -->
-  <rect width="1200" height="630" fill="#04070c"/>
-  <rect width="1200" height="630" fill="url(#glowBlue)"/>
-  <rect width="1200" height="630" fill="url(#glowAmber)"/>
+  <g clip-path="url(#frame)">
+    <!-- Hero photo: an airliner on short final at night, with the tower on the right. -->
+    <image href="assets/photos/hero-approach.jpg" x="0" y="-9" width="1200" height="648" preserveAspectRatio="none"/>
+    <rect width="1200" height="630" fill="url(#shadeLeft)"/>
+    <rect x="0" y="360" width="1200" height="270" fill="url(#shadeBottom)"/>
+    <rect width="1200" height="190" fill="url(#shadeTop)"/>
 
-  <!-- radar scope, right side -->
-  <g clip-path="url(#scopeClip)">
-    <circle cx="900" cy="315" r="230" fill="#070c14"/>
-    <circle cx="900" cy="315" r="172" fill="none" stroke="#172231" stroke-width="1.5"/>
-    <circle cx="900" cy="315" r="114" fill="none" stroke="#172231" stroke-width="1.5"/>
-    <circle cx="900" cy="315" r="56" fill="none" stroke="#172231" stroke-width="1.5"/>
-    <line x1="670" y1="315" x2="1130" y2="315" stroke="#172231" stroke-width="1.5"/>
-    <line x1="900" y1="85" x2="900" y2="545" stroke="#172231" stroke-width="1.5"/>
-    <path d="M900 315 L900 85 A230 230 0 0 1 1099 200 Z" fill="url(#sweepFade)"/>
-    <circle cx="980" cy="230" r="4" fill="#4dc9ff"/>
-    <circle cx="820" cy="260" r="4" fill="#4dc9ff"/>
-    <circle cx="1000" cy="380" r="4" fill="#4dc9ff"/>
-    <circle cx="850" cy="420" r="4" fill="#ffb020"/>
-    <circle cx="960" cy="410" r="4" fill="#4dc9ff"/>
-    <circle cx="900" cy="315" r="3" fill="#4dffa0"/>
+    <!-- Brand -->
+    <g>
+      <rect x="72" y="64" width="46" height="46" rx="13" fill="rgba(255,255,255,.07)" stroke="rgba(255,255,255,.22)" stroke-width="1"/>
+      <g transform="translate(82.8, 74.8) scale(0.45)">
+        <path d="M32 8.5c1.5 0 2.6 1.2 2.6 2.7v8.2l15 9.4v3.6l-15-4.6v9.6l4.4 3.3v3.2L32 42.6l-7 2.3v-3.2l4.4-3.3v-9.6l-15 4.6v-3.6l15-9.4v-8.2c0-1.5 1.1-2.7 2.6-2.7z" fill="#ffb020"/>
+      </g>
+      <text x="134" y="88" class="sans" font-size="25" font-weight="600" letter-spacing="-.02em" fill="#ffffff">Skyward</text>
+      <text x="134" y="106" class="mono" font-size="10.5" font-weight="500" letter-spacing=".22em" fill="#ffb020" fill-opacity=".92">LIVE AIR TRAFFIC</text>
+    </g>
+
+    <!-- Headline -->
+    <g filter="url(#textShadow)">
+      <text x="70" y="264" class="display" font-size="92" font-weight="600" letter-spacing="-.045em" fill="#ffffff">The whole sky,</text>
+      <text x="70" y="352" class="display" font-size="92" font-weight="600" letter-spacing="-.045em" fill="url(#inkFade)">one scope<tspan fill="#ffb020">.</tspan></text>
+    </g>
+
+    <!-- Supporting line -->
+    <g filter="url(#textShadow)">
+      <text x="74" y="404" class="sans" font-size="21" font-weight="500" letter-spacing="-.005em" fill="#ffffff" fill-opacity=".86">Radar · 85,000+ airports · tower audio · 3D flight tracking</text>
+      <text x="74" y="436" class="sans" font-size="18" font-weight="400" letter-spacing="0" fill="#ffffff" fill-opacity=".62">Free on your Mac or PC. No account.</text>
+    </g>
+
+    <!-- URL chip -->
+    <g filter="url(#chipShadow)">
+      <rect x="72" y="514" width="398" height="52" rx="26" fill="rgba(6,10,16,.66)" stroke="rgba(255,255,255,.2)" stroke-width="1"/>
+      <circle cx="100" cy="540" r="4.5" fill="#3ddc97" filter="url(#dotGlow)"/>
+      <text x="117" y="546" class="mono" font-size="15.5" font-weight="500" letter-spacing="-.01em" fill="#e4eefc">skyward.landonringeisen.workers.dev</text>
+    </g>
   </g>
-  <circle cx="900" cy="315" r="230" fill="none" stroke="#2a3a4d" stroke-width="1.5"/>
-
-  <!-- wordmark -->
-  <text x="90" y="230" font-family="SFMono-Regular, ui-monospace, Menlo, monospace" font-size="26" letter-spacing="6" fill="#ffb020">▲ SKYWARD</text>
-
-  <!-- headline -->
-  <text x="86" y="310" font-family="-apple-system, Helvetica, Arial, sans-serif" font-weight="800" font-size="64" fill="#ffffff" letter-spacing="-1.5">The control tower,</text>
-  <text x="86" y="382" font-family="-apple-system, Helvetica, Arial, sans-serif" font-weight="800" font-size="64" fill="url(#titleGrad)" letter-spacing="-1.5">in your browser.</text>
-
-  <!-- subhead -->
-  <text x="88" y="440" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="21" fill="#7789a0">Live radar &#183; ATC audio &#183; AI transcripts</text>
-  <text x="88" y="470" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="21" fill="#7789a0">85,000+ airport ground charts &#183; free, no account</text>
-
-  <!-- bottom rule + url -->
-  <rect x="88" y="524" width="1024" height="1" fill="#172231"/>
-  <text x="88" y="562" font-family="SFMono-Regular, ui-monospace, Menlo, monospace" font-size="17" letter-spacing="1" fill="#4dc9ff">skyward.landonringeisen.workers.dev</text>
 </svg>

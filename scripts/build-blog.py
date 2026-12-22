@@ -19,7 +19,11 @@ BLOG_CONTENT = CONTENT / "blog"
 TEMPLATES = Path(__file__).resolve().parent / "templates"
 WEBSITE = ROOT / "website"
 BASE = "https://skyward.landonringeisen.workers.dev"
-OG_IMAGE = BASE + "/og-image.png"
+OG_IMAGE = BASE + "/og-image.jpg"
+OG_IMAGE_ALT = (
+    "Skyward share card: an airliner on final approach at night beside a control tower, "
+    "with the headline The whole sky, one scope."
+)
 MIN_WORDS = 700
 MAX_WORDS = 1100
 
@@ -171,6 +175,8 @@ def base_page(
         OG_TYPE=og_type,
         OG_TITLE=html.escape(title),
         OG_DESCRIPTION=html.escape(description),
+        OG_IMAGE=OG_IMAGE,
+        OG_IMAGE_ALT=html.escape(OG_IMAGE_ALT),
         SCHEMA=json.dumps(schema, ensure_ascii=False, separators=(",", ":")),
         BODY=body,
         BODY_CLASS=body_class,

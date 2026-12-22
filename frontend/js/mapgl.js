@@ -733,11 +733,71 @@ App.mapGl = (function () {
         if (moveCb) moveCb();
         scheduleAirports();
       });
-      // Taking the map in hand means you no longer want the camera to chase.
+      // Taking the map in hand means you no longer want the 2D camera to chase.
+      // In 3D follow, MapLibre's pan/rotate handlers are paused and a drag
+      // orbits the camera around the aircraft instead, so follow stays on.
       map.on("dragstart", () => {
         stopTracking();
-        if (mode3d && follow3d) { follow3d = false; update3dUi(); }
       });
+
+      // 3D follow look-around: drag orbits the camera around the tracked
+      // aircraft; the wheel or a pinch zooms. Only active while following.
+      const cvs = map.getCanvas();
+      const followOn = () => mode3d && follow3d && !!(App.data && App.data.selected);
+      cvs.addEventListener("pointerdown", (e) => {
+        if (!followOn() || e.button !== 0) return;
+        orbitPointers3d.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        try { cvs.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+        if (orbitPointers3d.size === 1) {
+          orbit3d = { x: e.clientX, y: e.clientY, bearing: bearing3d, pitch: camPitch3d, zoomOff: zoomOffset3d, pinch: 0 };
+          cvs.style.cursor = "grabbing";
+        } else if (orbitPointers3d.size === 2) {
+          const pts = [...orbitPointers3d.values()];
+          orbit3d = { pinch: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1, zoomOff: zoomOffset3d };
+        }
+      });
+      cvs.addEventListener("pointermove", (e) => {
+        if (!orbitPointers3d.has(e.pointerId)) return;
+        orbitPointers3d.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (!orbit3d || !followOn()) return;
+        if (orbitPointers3d.size === 1 && !orbit3d.pinch) {
+          const dx = e.clientX - orbit3d.x, dy = e.clientY - orbit3d.y;
+          if (Math.abs(dx) + Math.abs(dy) < 1) return;
+          bearing3d = (orbit3d.bearing - dx * 0.32 + 360) % 360;
+          camPitch3d = Math.max(12, Math.min(80, orbit3d.pitch + dy * 0.28));
+          autoHeading3d = false;
+          looking3d = true;
+          lastOrbitDrag3d = Date.now();
+          applyFollowCamera3d();
+        } else if (orbitPointers3d.size === 2) {
+          const pts = [...orbitPointers3d.values()];
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+          zoomOffset3d = Math.max(-6, Math.min(4, orbit3d.zoomOff + Math.log2(dist / orbit3d.pinch)));
+          looking3d = true;
+          lastOrbitDrag3d = Date.now();
+          applyFollowCamera3d();
+        }
+      });
+      const endOrbit3d = (e) => {
+        if (!orbitPointers3d.has(e.pointerId)) return;
+        orbitPointers3d.delete(e.pointerId);
+        if (!orbitPointers3d.size) {
+          orbit3d = null;
+          if (cvs.style.cursor === "grabbing") cvs.style.cursor = "grab";
+        } else if (orbitPointers3d.size === 1) {
+          const p = [...orbitPointers3d.values()][0];
+          orbit3d = { x: p.x, y: p.y, bearing: bearing3d, pitch: camPitch3d, zoomOff: zoomOffset3d, pinch: 0 };
+        }
+      };
+      cvs.addEventListener("pointerup", endOrbit3d);
+      cvs.addEventListener("pointercancel", endOrbit3d);
+      cvs.addEventListener("wheel", (e) => {
+        if (!followOn()) return;
+        e.preventDefault();
+        zoomOffset3d = Math.max(-6, Math.min(4, zoomOffset3d - e.deltaY * 0.0022));
+        looking3d = true;
+        applyFollowCamera3d();
+      }, { passive: false });
       // Keep the TFR/SUA overlay in step with the settings toggles.
       if (App.settings && App.settings.onChange) {
         App.settings.onChange(k => {
@@ -755,9 +815,13 @@ App.mapGl = (function () {
   async function onStyleLoad() {
     if (!map) return;
     clearBase3dSaved();
-    map.setProjection({ type: "globe" });
+    // The 3D layer uses Mercator coordinates, so 3D mode runs on the flat
+    // projection at every zoom. 2D keeps the globe.
+    map.setProjection({ type: mode3d ? "mercator" : "globe" });
     await addLayers();
     if (!map) return;
+    // 3D may have been entered or left while the layers were loading.
+    try { map.setProjection({ type: mode3d ? "mercator" : "globe" }); } catch (e) { /* ignore */ }
     if (pendingCam) {
       try { map.jumpTo(pendingCam); } catch (e) { /* ignore */ }
       pendingCam = null;
@@ -1976,14 +2040,12 @@ App.mapGl = (function () {
 
   function onMapClick(e) {
     if (!map) return;
+    if (mode3d && Date.now() - lastOrbitDrag3d < 300) return;   // end of a look-around drag
     if (mode3d) {
       const hit = pick3d(e.point);
       if (hit && hit.kind === "aircraft") {
+        // The select event resets the chase camera for the new aircraft.
         if (App.data.select) App.data.select(hit.icao);
-        follow3d = true;
-        lastSeen3d = Date.now();
-        lastJump3d = 0;
-        update3dUi();
         return;
       }
       if (hit && hit.kind === "airport") {
@@ -2062,7 +2124,9 @@ App.mapGl = (function () {
   function onHover(e) {
     if (!map) return;
     if (mode3d) {
-      map.getCanvas().style.cursor = pick3d(e.point) ? "pointer" : "";
+      const hit = pick3d(e.point);
+      const follow = follow3d && !!App.data.selected;
+      map.getCanvas().style.cursor = hit ? "pointer" : (orbitPointers3d.size ? "grabbing" : (follow ? "grab" : ""));
       return;
     }
     const layers = markerLayers().concat(
@@ -2096,16 +2160,22 @@ App.mapGl = (function () {
   let tracking = false, trackRaf = null, trackEaseUntil = 0;
   let lastTrackJump = 0, lastRegionKick = 0, lastMarkerSync = 0, lastSeen = 0;
   // 3D tracking state (three.js custom layer + chase camera)
-  // Close chase camera, like the 3D view in flight-tracking apps. The model
-  // sits at a fixed visual height above the map so it stays in frame at any
-  // real flight level; the HUD shows the true altitude.
-  // Higher pitch shows the horizon, the dusk sky and the city depth like a
-  // real chase camera; the aircraft sits at a visual height so the city stays
-  // readable while the HUD keeps the true altitude.
+  // Close chase camera, like the 3D view in flight-tracking apps. In 3D
+  // tracking the aircraft is drawn at its real altitude above the ground
+  // (wheels on the pavement when it is on the ground) and the camera pulls
+  // back to keep it in frame. Higher pitch shows the horizon and sky.
   const TRACK3D_ZOOM = 16.65, TRACK3D_PITCH = 76, TRACK3D_VISUAL_ALT = 52;
-  const GROUND_Y_3D = 1.6;   // wheels sit on top of the 3D pavement slabs
+  const GROUND_Y_3D = 1.2;   // wheels sit on top of the 3D pavement slabs
+  const HERO_BOOST_3D = 1.9; // tracked model scale at ground level; grows as the camera pulls back
+  const TRAFFIC_CAP_3D = 125; // compressed ceiling for untracked traffic
+  const TRACK3D_CAM_K = 2.2;  // camera distance per metre of tracked altitude
+  const TRACK3D_MIN_ZOOM = 8.5, TRACK3D_MAX_ZOOM = 18.5;
   const TRACK3D_MAX_TRAFFIC = 32, TRACK3D_TRAFFIC_KM = 22;
-  let mode3d = false, follow3d = false, raf3d = null, bearing3d = 0;
+  let mode3d = false, follow3d = false, raf3d = null, bearing3d = 0, sel3dLast = null;
+  let camPitch3d = TRACK3D_PITCH, zoomOffset3d = 0, autoHeading3d = true, looking3d = false;
+  let heroAlt3d = GROUND_Y_3D, heroAltInit3d = false, heroBoost3d = HERO_BOOST_3D;
+  let followCtl3d = false, orbit3d = null, lastOrbitDrag3d = 0;
+  const orbitPointers3d = new Map();
   let lastJump3d = 0, lastSync3d = 0, lastRegion3d = 0, lastHud3d = 0, lastSeen3d = 0;
   let layer3d = null, module3d = null, layer3dLoading = null;
   let pre3dBasemap = null, restoreTimer3d = null;
@@ -2226,11 +2296,112 @@ App.mapGl = (function () {
      The selected contact is drawn as a real glTF model by a MapLibre custom
      layer (aircraft3d.js). A chase camera follows from behind and above at a
      fixed pitch, like the 3D view in modern flight-tracking apps. Dragging
-     pauses the chase; picking a contact (or RE-CENTER) resumes it. */
+     or scrolling orbits and zooms the camera around the aircraft; RE-CENTER
+     puts the chase camera back behind it. */
   function current3dKey(a) {
     if (!a) return "a320";
     const type = a.type || a.icao_type || a.typecode || "";
     return module3d && module3d.modelForType ? module3d.modelForType(type) : "a320";
+  }
+
+  /* Nearest known field elevation in metres. The 3D airport slabs are drawn
+     at sea level, so an aircraft's height over the modelled ground is its
+     altitude minus the elevation of the field it is over. */
+  function fieldElevationM(lat, lon) {
+    let best = 0, bestD = 0.75 * 0.75;   // within ~80 km
+    const cosLat = Math.cos(lat * Math.PI / 180) || 1;
+    for (const r of viewAirports) {
+      if (!r || r.lat == null || r.lon == null || r.elevation_ft == null) continue;
+      const dLat = r.lat - lat;
+      const dLon = ((r.lon - lon + 540) % 360) - 180;
+      const d2 = dLat * dLat + dLon * cosLat * dLon * cosLat;
+      if (d2 < bestD) { bestD = d2; best = Number(r.elevation_ft) * 0.3048; }
+    }
+    return isFinite(best) ? best : 0;
+  }
+
+  /* The tracked aircraft is drawn at its real height above the ground; on the
+     ground its wheels rest on the pavement. */
+  function heroTargetAlt3d(a) {
+    if (!a) return GROUND_Y_3D;
+    if (a.on_ground) return GROUND_Y_3D;
+    const alt = altitudeMeters(a);
+    if (alt == null) return GROUND_Y_3D + TRACK3D_VISUAL_ALT;
+    return Math.max(GROUND_Y_3D, alt - fieldElevationM(a.lat, a.lon));
+  }
+
+  function resetFollow3d(a) {
+    follow3d = true;
+    autoHeading3d = true;
+    looking3d = false;
+    camPitch3d = TRACK3D_PITCH;
+    zoomOffset3d = 0;
+    heroAltInit3d = false;
+    lastJump3d = 0;
+    bearing3d = a && Number.isFinite(Number(a.true_track))
+      ? Number(a.true_track)
+      : (map ? (map.getBearing() || 0) : 0);
+  }
+
+  function setFollowControls3d(on) {
+    on = !!on;
+    if (!map || followCtl3d === on) return;
+    followCtl3d = on;
+    const fn = on ? "disable" : "enable";
+    for (const h of [map.dragPan, map.dragRotate, map.scrollZoom, map.touchZoomRotate,
+      map.doubleClickZoom, map.boxZoom, map.keyboard]) {
+      try { if (h && h[fn]) h[fn](); } catch (e) { /* handler missing */ }
+    }
+    const c = map.getCanvas();
+    if (on) {
+      // Keep the browser from scrolling or page-zooming on touch: the canvas
+      // pointer handlers own drag and pinch while following.
+      if (c) c.style.touchAction = "none";
+    } else {
+      orbitPointers3d.clear();
+      orbit3d = null;
+      if (c) {
+        c.style.touchAction = "";
+        if (c.style.cursor === "grabbing") c.style.cursor = "";
+      }
+    }
+  }
+
+  /* Keep the tracked aircraft at the centre of the screen at its real height
+     above the ground. MapLibre orbits a ground point, so the centre moves
+     behind the aircraft by h·tan(pitch) and the zoom pulls back as it climbs. */
+  function applyFollowCamera3d() {
+    if (!map || !mode3d) return;
+    const a = App.data.selected ? App.data.byIcao.get(App.data.selected) : null;
+    if (!a) return;
+    const [lat, lon] = reckon(a);
+    const h = Math.max(0, heroAlt3d - GROUND_Y_3D);
+    const pRad = camPitch3d * Math.PI / 180;
+    const cosP = Math.max(0.12, Math.cos(pRad));
+    const H = map.getContainer().clientHeight || 800;
+    const cosLat = Math.cos(lat * Math.PI / 180) || 1;
+    const mpp0 = 40075016.686 * cosLat / (512 * Math.pow(2, TRACK3D_ZOOM));
+    const D0 = 1.5 * H * mpp0;
+    const need = TRACK3D_CAM_K * (h + 12) / cosP;
+    const D = Math.max(D0, need);
+    const autoZoom = TRACK3D_ZOOM - Math.log2(D / D0);
+    // Do not zoom in past the aircraft while looking around: the camera must
+    // stay behind the point on the view ray where the aircraft sits, or the
+    // plane would slip behind the camera at altitude.
+    const minD = h / cosP + 0.28 * D0;
+    const maxOff = Math.min(4, Math.log2(D / minD));
+    zoomOffset3d = Math.max(-6, Math.min(zoomOffset3d, maxOff));
+    const zoom = Math.max(TRACK3D_MIN_ZOOM, Math.min(TRACK3D_MAX_ZOOM, autoZoom + zoomOffset3d));
+    const Dnow = D0 * Math.pow(2, TRACK3D_ZOOM - zoom);
+    const L = Math.max(1, Dnow - h / cosP);
+    heroBoost3d = HERO_BOOST_3D * Math.max(1, Math.min(48, L / D0));
+    const shift = h * Math.tan(pRad);
+    const brg = bearing3d * Math.PI / 180;
+    // The ray from the camera to the aircraft reaches the ground beyond it,
+    // so the look-at point sits ahead of the ground point along the bearing.
+    const cLat = lat + (shift * Math.cos(brg)) / 111320;
+    const cLon = lon + (shift * Math.sin(brg)) / (111320 * cosLat);
+    map.jumpTo({ center: [cLon, cLat], zoom, pitch: camPitch3d, bearing: bearing3d });
   }
 
   function current3dAircraft() {
@@ -2242,7 +2413,8 @@ App.mapGl = (function () {
       icao: a.icao24,
       lat, lon,
       heading: Number.isFinite(a.true_track) ? Number(a.true_track) : bearing3d,
-      altitudeM: a.on_ground ? GROUND_Y_3D : TRACK3D_VISUAL_ALT,
+      altitudeM: heroAltInit3d ? heroAlt3d : heroTargetAlt3d(a),
+      boost: heroBoost3d,
       model: current3dKey(a),
     };
   }
@@ -2256,8 +2428,12 @@ App.mapGl = (function () {
     traffic3dAt = now;
     const sel = String(App.data.selected || "");
     const filterFn = App.radar && App.radar.passesFilter;
-    const c = map.getCenter();
-    const cosLat = Math.cos(c.lat * Math.PI / 180) || 1;
+    // Centre the traffic search on the tracked aircraft, not the map centre:
+    // at altitude the map centre sits far behind the aircraft.
+    let cLat = map.getCenter().lat, cLon = map.getCenter().lng;
+    const selRow = sel ? App.data.byIcao.get(sel) : null;
+    if (follow3d && selRow) { const p = reckon(selRow); cLat = p[0]; cLon = p[1]; }
+    const cosLat = Math.cos(cLat * Math.PI / 180) || 1;
     const maxD2 = Math.pow(TRACK3D_TRAFFIC_KM / 111, 2);
     const rows = [];
     for (const a of App.data.aircraft || []) {
@@ -2266,8 +2442,8 @@ App.mapGl = (function () {
       if (a.lat == null || a.lon == null) continue;
       const [lat, lon] = reckon(a);
       if (!isFinite(lat) || !isFinite(lon)) continue;
-      const dLat = lat - c.lat;
-      const dLon = ((lon - c.lng + 540) % 360) - 180;
+      const dLat = lat - cLat;
+      const dLon = ((lon - cLon + 540) % 360) - 180;
       const d2 = dLat * dLat + (dLon * cosLat) * (dLon * cosLat);
       if (d2 > maxD2) continue;
       rows.push({ a, lat, lon, d2 });
@@ -2282,9 +2458,14 @@ App.mapGl = (function () {
       if (a.on_ground) altM = GROUND_Y_3D;
       else {
         const trueAlt = altitudeMeters(a);
-        altM = trueAlt == null
-          ? TRACK3D_VISUAL_ALT
-          : Math.min(TRACK3D_VISUAL_ALT * 2.4, Math.max(TRACK3D_VISUAL_ALT * 0.75, trueAlt * 0.07));
+        if (trueAlt == null) {
+          altM = GROUND_Y_3D + TRACK3D_VISUAL_ALT;
+        } else {
+          const agl = Math.max(0, trueAlt - fieldElevationM(r.lat, r.lon));
+          // Low aircraft keep their true height so landings meet the runway;
+          // high cruise traffic is compressed so it stays in the hub view.
+          altM = GROUND_Y_3D + TRAFFIC_CAP_3D * (1 - Math.exp(-agl / TRAFFIC_CAP_3D));
+        }
       }
       out.push({
         icao: a.icao24,
@@ -2387,9 +2568,10 @@ App.mapGl = (function () {
     set("t3dModel", `${info ? info.name : "Aircraft"} model · amvlab (CC BY 4.0) · © OpenStreetMap`);
     const f = q("t3dFollow");
     if (f) {
-      f.textContent = follow3d ? "FOLLOWING" : "RE-CENTER";
-      f.classList.toggle("paused", !follow3d);
-      f.setAttribute("aria-pressed", follow3d ? "true" : "false");
+      const chase = follow3d && !looking3d;
+      f.textContent = chase ? "FOLLOWING" : "RE-CENTER";
+      f.classList.toggle("paused", !chase);
+      f.setAttribute("aria-pressed", chase ? "true" : "false");
     }
   }
 
@@ -2400,21 +2582,23 @@ App.mapGl = (function () {
     const icao = App.data.selected;
     const a = icao ? App.data.byIcao.get(icao) : null;
     if (a) lastSeen3d = now;
-    if (a && follow3d && now - lastJump3d > 50) {
-      lastJump3d = now;
-      const [lat, lon] = reckon(a);
-      const target = Number.isFinite(a.true_track) ? Number(a.true_track) : bearing3d;
-      const diff = ((target - bearing3d + 540) % 360) - 180;
-      bearing3d = (bearing3d + diff * 0.14 + 360) % 360;
-      map.jumpTo({
-        center: [lon, lat],
-        zoom: Math.max(map.getZoom(), TRACK3D_ZOOM),
-        pitch: TRACK3D_PITCH,
-        bearing: bearing3d,
-      });
-      scheduleAirports();
-      if (now - lastSync3d > 1000) { lastSync3d = now; refreshTraffic(); }
-      if (now - lastRegion3d > 3000) { lastRegion3d = now; if (moveCb) moveCb(); }
+    setFollowControls3d(!!(a && follow3d));
+    if (a && follow3d) {
+      const target = heroTargetAlt3d(a);
+      if (!heroAltInit3d) { heroAlt3d = target; heroAltInit3d = true; }
+      else heroAlt3d += (target - heroAlt3d) * 0.08;
+      if (autoHeading3d) {
+        const targetHdg = Number.isFinite(a.true_track) ? Number(a.true_track) : bearing3d;
+        const diff = ((targetHdg - bearing3d + 540) % 360) - 180;
+        bearing3d = (bearing3d + diff * 0.14 + 360) % 360;
+      }
+      if (now - lastJump3d > 40) {
+        lastJump3d = now;
+        applyFollowCamera3d();
+        scheduleAirports();
+        if (now - lastSync3d > 1000) { lastSync3d = now; refreshTraffic(); }
+        if (now - lastRegion3d > 3000) { lastRegion3d = now; if (moveCb) moveCb(); }
+      }
     }
     if (now - lastHud3d > 200) { lastHud3d = now; update3dUi(); }
     map.triggerRepaint();
@@ -2435,6 +2619,9 @@ App.mapGl = (function () {
       }
       mode3d = true;
       follow3d = true;
+      // Custom layers get Mercator coordinates only on the flat projection;
+      // the globe matrix would displace the 3D scene at low zoom (high planes).
+      if (map && ready) { try { map.setProjection({ type: "mercator" }); } catch (e) { /* ignore */ } }
       traffic3dCache = null;
       if (restoreTimer3d) { clearTimeout(restoreTimer3d); restoreTimer3d = null; }
       // The 3D scene is authored for the dark dusk basemap. Remember the
@@ -2442,15 +2629,12 @@ App.mapGl = (function () {
       if (basemap !== "dark") { pre3dBasemap = basemap; setBasemap("dark"); }
       document.body.classList.add("map-3d");
       const a = App.data.selected ? App.data.byIcao.get(App.data.selected) : null;
+      sel3dLast = App.data.selected || null;
       if (a && map && ready) {
-        const [lat, lon] = reckon(a);
-        bearing3d = Number.isFinite(a.true_track) ? Number(a.true_track) : (map.getBearing() || 0);
-        map.jumpTo({
-          center: [lon, lat],
-          zoom: Math.max(map.getZoom(), TRACK3D_ZOOM),
-          pitch: TRACK3D_PITCH,
-          bearing: bearing3d,
-        });
+        resetFollow3d(a);
+        heroAlt3d = heroTargetAlt3d(a);
+        heroAltInit3d = true;
+        applyFollowCamera3d();
       } else if (!a && map && ready) {
         if (map.getZoom() < 12.3) {
           // Not zoomed in on a field yet: open on a real hub so 3D starts
@@ -2470,11 +2654,15 @@ App.mapGl = (function () {
     }
     mode3d = false;
     follow3d = false;
+    looking3d = false;
+    sel3dLast = null;
+    setFollowControls3d(false);
     if (raf3d) cancelAnimationFrame(raf3d);
     raf3d = null;
     if (layer3d && map && map.getLayer("skyward-aircraft-3d")) {
       try { map.removeLayer("skyward-aircraft-3d"); } catch (e) { /* ignore */ }
     }
+    if (map && ready) { try { map.setProjection({ type: "globe" }); } catch (e) { /* ignore */ } }
     apply3dSceneState();
     if (map) { try { map.easeTo({ pitch: 0, bearing: 0, duration: 450 }); } catch (e) { /* ignore */ } }
     document.body.classList.remove("map-3d");
@@ -2498,13 +2686,18 @@ App.mapGl = (function () {
     return false;
   }
 
-  // Resume the chase camera after a drag or a tap on RE-CENTER.
+  // Put the camera back behind the aircraft after looking around.
   function recenter3d() {
     if (!mode3d) return false;
-    follow3d = true;
-    lastJump3d = 0;
     const a = App.data.selected ? App.data.byIcao.get(App.data.selected) : null;
-    if (a && Number.isFinite(a.true_track)) bearing3d = Number(a.true_track);
+    follow3d = true;
+    autoHeading3d = true;
+    looking3d = false;
+    camPitch3d = TRACK3D_PITCH;
+    zoomOffset3d = 0;
+    lastJump3d = 0;
+    if (a && Number.isFinite(Number(a.true_track))) bearing3d = Number(a.true_track);
+    if (a) applyFollowCamera3d();
     update3dUi();
     return true;
   }
@@ -2581,6 +2774,15 @@ App.mapGl = (function () {
   }
   function zoomBy(delta) {
     if (!map) return;
+    // In 3D follow the camera is re-applied every frame, so the zoom buttons
+    // change the follow zoom offset instead of a MapLibre ease.
+    if (mode3d && follow3d && App.data.selected) {
+      zoomOffset3d = Math.max(-6, Math.min(4, zoomOffset3d + delta));
+      looking3d = true;
+      applyFollowCamera3d();
+      update3dUi();
+      return;
+    }
     map.easeTo({ zoom: map.getZoom() + delta, duration: 220 });
   }
   function getBounds() {
@@ -2610,8 +2812,15 @@ App.mapGl = (function () {
     if (kind === "select" || kind === "route") {
       syncTrack();
       if (mode3d) {
-        const sel = App.data.selected ? App.data.byIcao.get(App.data.selected) : null;
-        if (sel) { follow3d = true; lastSeen3d = Date.now(); lastJump3d = 0; }
+        const selId = App.data.selected || null;
+        const sel = selId ? App.data.byIcao.get(selId) : null;
+        // Route metadata can arrive after the selection while the user is
+        // already looking around; only a new selection resets the camera.
+        if (selId !== sel3dLast) {
+          sel3dLast = selId;
+          if (sel) { resetFollow3d(sel); lastSeen3d = Date.now(); }
+          else { follow3d = false; looking3d = false; }
+        }
         apply3dSceneState();
         update3dUi();
       }

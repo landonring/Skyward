@@ -19,8 +19,8 @@ const MODELS = {
   b787: { url: "/models/b787.glb", length: 62.81, name: "787" },
 };
 
-const HERO_BOOST = 4.2;      // selected aircraft: large enough to read at chase zoom
-const TRAFFIC_BOOST = 2.2;   // nearby traffic: clear but not oversized
+const HERO_BOOST = 1.9;      // selected aircraft at ground level; grows as the camera pulls back
+const TRAFFIC_BOOST = 1.15;  // nearby traffic: close to real scale beside terminals and gates
 const RAD = Math.PI / 180;
 const ROT_X = new THREE.Matrix4().makeRotationX(Math.PI / 2);
 
@@ -215,7 +215,7 @@ export function createAircraft3dLayer(opts) {
     if (!tpl) { ensureModel(key); heroRig.visible = false; return; }
     if (key !== "a320") ensureModel(key);
     setHeroModel(tpl);
-    heroRig.matrix.copy(aircraftMatrix(st.lat, st.lon, st.altitudeM, st.heading, HERO_BOOST));
+    heroRig.matrix.copy(aircraftMatrix(st.lat, st.lon, st.altitudeM, st.heading, st.boost || HERO_BOOST));
     heroRig.matrixWorldNeedsUpdate = true;
     heroRig.visible = true;
   }
@@ -331,7 +331,7 @@ export function createAircraft3dLayer(opts) {
     };
     if (hero) {
       const key = MODELS[hero.model] ? hero.model : "a320";
-      add(hero.icao, hero.lat, hero.lon, hero.altitudeM, templates.get(key) || templates.get("a320"), HERO_BOOST, 1);
+      add(hero.icao, hero.lat, hero.lon, hero.altitudeM, templates.get(key) || templates.get("a320"), hero.boost || HERO_BOOST, 1);
     }
     for (const t of traffic || []) {
       const key = MODELS[t.model] ? t.model : "a320";
