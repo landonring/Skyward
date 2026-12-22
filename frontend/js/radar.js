@@ -20,6 +20,7 @@ App.radar = (function () {
   const aptPhotoCache = new Map();
   const passCache = new Map();   // satellite NORAD -> {at, home, rows}
   let passSeq = 0;
+  let recordsSeq = 0;            // guards late record fetches after the panel moved on
 
   /* ---- contact classification (airliner / private / military / heli) ----
      Heuristic, not authoritative: OpenSky/ADS-B doesn't label aircraft type,
@@ -773,7 +774,6 @@ App.radar = (function () {
       <div class="sp-section-title">AIRFRAME &amp; HISTORY<span class="sp-divider"></span></div>
       <div id="spRecords" class="sp-records"><div class="dim">loading public records…</div></div>`;
     renderHistory(icao);
-    renderRecords(icao, a, null);
 
     const trackBtn = document.getElementById("spTrack");
     if (trackBtn) trackBtn.addEventListener("click", () => {
@@ -815,43 +815,194 @@ App.radar = (function () {
       if (hero) hero.textContent = [ac.registration, ac.type].filter(Boolean).join(" · ") || hero.textContent;
       loadPhoto(icao, ac.type, ac.registration, ac.manufacturer);
       renderRecords(icao, a, ac);
-    } catch (e) { loadPhoto(icao); renderRecords(icao, a, null); /* still try the airframe photo */ }
+    } catch (e) {
+      if (App.data.selected !== icao) return;   // selection changed while fetching
+      loadPhoto(icao); renderRecords(icao, a, null); /* still try the airframe photo */
+    }
     renderAcars(icao);
   }
 
-  // Public airframe records. Damage reports, repair work and maintenance logs
-  // are private records, so the panel links to the official public sources
-  // (registry, accident database, airworthiness directives, photo history).
+  // Public airframe records are fetched server-side and shown inline: FAA
+  // registration, NTSB accident history, FAA and EASA airworthiness
+  // directives. Damage reports, repair work and maintenance logs are private
+  // records and stay out of the panel.
+  const REC_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function recDate(value) {
+    const s = String(value == null ? "" : value).trim();
+    if (!s) return "";
+    let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+    if (m) return `${+m[3]} ${REC_MONTHS[+m[2] - 1]} ${m[1]}`;
+    m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);   // FAA dates are MM/DD/YYYY
+    if (m) return `${+m[2]} ${REC_MONTHS[+m[1] - 1]} ${m[3]}`;
+    return s;
+  }
+  function recSafeUrl(url) {
+    try {
+      const u = new URL(String(url || ""), location.href);
+      return u.protocol === "http:" || u.protocol === "https:" ? u.href : "";
+    } catch (e) { return ""; }
+  }
+  function recBlock(title, source, href, body) {
+    const safe = recSafeUrl(href);
+    const src = safe
+      ? `<a class="rec-src" href="${escapeHtml(safe)}" target="_blank" rel="noopener">${escapeHtml(source)} ↗</a>`
+      : `<span class="rec-src">${escapeHtml(source)}</span>`;
+    return `<div class="rec-block"><div class="rec-block-head"><b>${escapeHtml(title)}</b>${src}</div>${body}</div>`;
+  }
+  function recRegistryBlock(r) {
+    if (!r || r.applicable === false) return "";
+    const href = "https://registry.faa.gov/aircraftinquiry/";
+    if (!r.available) {
+      return recBlock("FAA REGISTRY", "FAA", href,
+        `<div class="rec-empty">${escapeHtml(r.error || "No FAA registry record found for this registration.")}</div>`);
+    }
+    const loc = [r.owner_city, r.owner_state, r.owner_country].filter(Boolean).join(", ");
+    const pairs = [
+      ["SERIAL NUMBER", r.serial],
+      ["YEAR BUILT", r.year],
+      ["STATUS", r.status],
+      ["REGISTERED AS", r.owner_type],
+      ["CERTIFICATE ISSUED", recDate(r.cert_issue)],
+      ["EXPIRES", recDate(r.cert_expire)],
+      ["CATEGORY", [r.category, r.classification].filter(Boolean).join(" · ")],
+      ["AIRCRAFT TYPE", r.type_aircraft],
+      ["ENGINE", [r.engine_make, r.engine_model].filter(Boolean).join(" ")],
+      ["AIRWORTHINESS DATE", recDate(r.airworthiness_date)],
+    ].filter(([, v]) => v != null && v !== "");
+    const owner = r.owner
+      ? `<div class="rec-owner"><b>${escapeHtml(r.owner)}</b>${loc ? `<span>${escapeHtml(loc)}</span>` : ""}</div>`
+      : "";
+    return recBlock("FAA REGISTRY", "FAA", href,
+      owner + `<div class="rec-kv">${pairs.map(([k, v]) => `<div><span>${escapeHtml(k)}</span><b>${escapeHtml(String(v))}</b></div>`).join("")}</div>`);
+  }
+  function recAdsBlock(title, source, href, block, emptyText, countText) {
+    if (!block || block.applicable === false) return "";
+    let body;
+    if (!block.available) {
+      body = `<div class="rec-empty">${escapeHtml(block.error || "Lookup is unavailable right now.")}</div>`;
+    } else if (!block.items || !block.items.length) {
+      body = `<div class="rec-empty">${escapeHtml(emptyText)}</div>`;
+    } else {
+      const total = block.total || block.items.length;
+      const sub = block.note || (countText ? countText(total, block) : "");
+      body = sub ? `<div class="rec-sub">${escapeHtml(sub)}</div>` : "";
+      body += block.items.map(item => {
+        const url = recSafeUrl(item.url);
+        const label = item.ad_number ? `AD ${item.ad_number}` : "";
+        const id = !label ? "" : (url
+          ? `<a class="rec-num" href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(label)}</a>`
+          : `<span class="rec-num">${escapeHtml(label)}</span>`);
+        const meta = [
+          recDate(item.date),
+          item.effective ? "effective " + recDate(item.effective) : "",
+          item.match ? item.match + " matched" : "",
+        ].filter(Boolean).join(" · ");
+        const sub = item.subject && item.summary ? item.subject : "";
+        const text = item.summary || item.title || item.subject || "";
+        return `<div class="rec-item">
+          <div class="rec-item-top">${id}<span class="rec-meta">${escapeHtml(meta)}</span></div>
+          ${sub ? `<div class="rec-title">${escapeHtml(sub)}</div>` : ""}
+          ${text ? `<div class="rec-text">${escapeHtml(text)}</div>` : ""}
+        </div>`;
+      }).join("");
+      if (countText && !block.partial && total > block.items.length) body += `<div class="rec-more">Showing the newest ${block.items.length} of ${total}.</div>`;
+    }
+    return recBlock(title, source, href, body);
+  }
+  function recNtsbBlock(n) {
+    if (!n || n.applicable === false) return "";
+    let body;
+    if (!n.available) {
+      body = `<div class="rec-empty">${escapeHtml(n.error || "NTSB lookup is unavailable right now.")}</div>`;
+    } else if (!n.cases || !n.cases.length) {
+      body = `<div class="rec-empty">No NTSB accident or incident reports found for this registration.</div>`;
+    } else {
+      body = n.cases.map(c => {
+        const label = c.ntsb_no || "NTSB case";
+        const url = c.ntsb_no ? recSafeUrl("https://data.ntsb.gov/Docket/?NTSBNumber=" + encodeURIComponent(c.ntsb_no)) : "";
+        const id = url
+          ? `<a class="rec-num" href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(label)}</a>`
+          : `<span class="rec-num">${escapeHtml(label)}</span>`;
+        const meta = [
+          recDate(c.date),
+          c.event_type,
+          c.highest_injury ? "highest injury: " + c.highest_injury : "",
+          c.report_type,
+        ].filter(Boolean).join(" · ");
+        const place = [c.city, c.state].filter(Boolean).join(", ");
+        const where = [place, [c.make, c.model].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
+        const status = c.status && c.status.toLowerCase() !== "completed" ? c.status : "";
+        const line = [where, status].filter(Boolean).join(" · ");
+        return `<div class="rec-item">
+          <div class="rec-item-top">${id}<span class="rec-meta">${escapeHtml(meta)}</span></div>
+          ${line ? `<div class="rec-text">${escapeHtml(line)}</div>` : ""}
+        </div>`;
+      }).join("");
+    }
+    return recBlock("NTSB ACCIDENTS & INCIDENTS", "NTSB", "https://carol.ntsb.gov/",
+      body + `<div class="rec-more">NTSB records cover US investigations.</div>`);
+  }
   function renderRecords(icao, a, ac) {
     const host = document.getElementById("spRecords");
     if (!host || !a) return;
     ac = ac || {};
-    const reg = String(ac.registration || "").trim();
+    const reg = String(ac.registration || a.registration || "").trim().toUpperCase();
     const type = String(ac.type || a.type || "").trim();
-    const maker = String(ac.manufacturer || "").trim();
+    const maker = String(ac.manufacturer || a.manufacturer || "").trim();
     const operator = String(ac.operator || "").trim();
-    const hex = String(a.icao24 || "").toUpperCase();
+    const hex = String(a.icao24 || icao || "").toUpperCase();
     const facts = [
       ["REGISTRATION", reg || "Not in public lookup"],
       ["AIRFRAME", [maker, type].filter(Boolean).join(" ") || "Not in public lookup"],
       ["OPERATOR", operator || "Not in public lookup"],
       ["ICAO24 ADDRESS", hex || "—"],
     ];
-    const isUS = /^N/.test(reg.toUpperCase());
-    const query = encodeURIComponent(reg || a.callsign || hex);
-    const links = [
-      isUS
-        ? { label: "FAA Aircraft Registry", note: "Owner, registration and airworthiness records", href: "https://registry.faa.gov/aircraftinquiry/Search/NNumberInquiry?NNumberTxt=" + encodeURIComponent(reg) }
-        : { label: "FAA Aircraft Registry", note: "US N-number records · non-US marks use their national registry", href: "https://registry.faa.gov/aircraftinquiry/" },
-      { label: "NTSB investigation database (CAROL)", note: "US accident and incident reports by registration or operator", href: "https://carol.ntsb.gov/" },
-      { label: "FAA Airworthiness Directives", note: "Required inspections, repairs and modifications by aircraft type", href: "https://www.faa.gov/regulations_policies/airworthiness_directives" },
-      { label: "EASA Airworthiness Directives", note: "European ADs for Airbus, Boeing and other types", href: "https://ad.easa.europa.eu/" },
-      { label: "Planespotters airframe history", note: "Owner history, photos and sightings for this registration", href: "https://www.planespotters.net/search?q=" + query },
-    ];
-    host.innerHTML = `
-      <div class="rec-facts">${facts.map(([k, v]) => `<div><span>${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></div>`).join("")}</div>
-      <div class="rec-note"><b>Public records only.</b> Damage reports, repair work and maintenance logs are private records. They are not in public flight data, so Skyward cannot show them. Use the official sources below for airworthiness directives, accident reports, registration and airframe history.</div>
-      <div class="rec-links">${links.map(l => `<a class="rec-link" href="${l.href}" target="_blank" rel="noopener"><span>${escapeHtml(l.label)}</span><small>${escapeHtml(l.note)}</small><i aria-hidden="true">↗</i></a>`).join("")}</div>`;
+    const factsHtml = `<div class="rec-facts">${facts.map(([k, v]) => `<div><span>${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></div>`).join("")}</div>`;
+    host.innerHTML = factsHtml + `<div class="rec-block"><div class="rec-empty">Loading public records…</div></div>`;
+    const q = new URLSearchParams();
+    if (reg) q.set("registration", reg);
+    if (type) q.set("type", type);
+    if (maker) q.set("manufacturer", maker);
+    const mine = ++recordsSeq;
+    fetch(`/api/aircraft/${encodeURIComponent(icao)}/records?${q}`)
+      .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(data => {
+        if (mine !== recordsSeq || App.data.selected !== icao) return;
+        const el = document.getElementById("spRecords");
+        if (!el) return;
+        const faa = data.faa_ads || {};
+        const faaSource = faa.source || "FAA AD library";
+        const faaLabel = faaSource === "Federal Register" ? "Federal Register"
+          : faaSource === "FAA AD library + Federal Register" ? "FAA + Federal Register"
+          : "FAA AD library";
+        const faaHref = faaSource === "FAA AD library"
+          ? "https://www.faa.gov/regulations_policies/airworthiness_directives"
+          : "https://www.federalregister.gov/agencies/federal-aviation-administration";
+        const blocks = [
+          recRegistryBlock(data.registry),
+          recAdsBlock(
+            "FAA AIRWORTHINESS DIRECTIVES",
+            faaLabel,
+            faaHref,
+            faa,
+            "No FAA airworthiness directives found for this aircraft.",
+            (total, block) => block.source === "Federal Register"
+              ? `Newest FAA final rules that name ${block.query || "this type"}.`
+              : `${total} active directive${total === 1 ? "" : "s"} matched to this airframe, engine or equipment.`),
+          recAdsBlock("EASA AIRWORTHINESS DIRECTIVES", "EASA", "https://ad.easa.europa.eu/",
+            data.easa_ads, "No EASA airworthiness directives found for this model.", null),
+          recNtsbBlock(data.ntsb),
+        ].filter(Boolean).join("");
+        const none = blocks ? "" : `<div class="rec-block"><div class="rec-empty">No registration or aircraft type is known for this contact, so no public records can be looked up.</div></div>`;
+        const foot = `<div class="rec-foot">Damage reports, repair work and maintenance logs are private records and are not shown. Public records come from the FAA, NTSB and EASA.</div>`;
+        el.innerHTML = factsHtml + none + blocks + foot;
+      })
+      .catch(() => {
+        if (mine !== recordsSeq || App.data.selected !== icao) return;
+        const el = document.getElementById("spRecords");
+        if (!el) return;
+        el.innerHTML = factsHtml + `<div class="rec-block"><div class="rec-empty">Public records are unavailable right now.</div></div>`;
+      });
   }
 
   /* Orbital objects use the same sheet as contacts, but their "position" is

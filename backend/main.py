@@ -16,7 +16,7 @@ from .version import __version__
 from . import (
     enrich, airspace, feeds, airports, layout, transcribe, chat, acars, photos,
     history, news, ai, airportops, weather, weather_radar, flight, cameras,
-    providers, satellites, events, launches, updates,
+    providers, satellites, events, launches, updates, records,
 )
 
 app = FastAPI(title="Skyward")
@@ -268,6 +268,24 @@ async def flight_lookup(flight_number: str):
     if not flight.valid(flight_number):
         raise HTTPException(status_code=400, detail="invalid flight number")
     return await flight.lookup(flight_number)
+
+
+@app.get("/api/aircraft/{icao24}/records")
+async def aircraft_records(
+    icao24: str,
+    registration: str = Query(""),
+    type: str = Query(""),
+    manufacturer: str = Query(""),
+):
+    """Public airframe records: FAA registry, NTSB cases, FAA and EASA ADs."""
+    if not _HEX_RE.match(icao24 or ""):
+        raise HTTPException(status_code=400, detail="invalid ICAO24 hex code")
+    return await records.for_aircraft(
+        icao24.lower(),
+        registration=_text(registration, 16),
+        type_name=_text(type, 40),
+        manufacturer=_text(manufacturer, 40),
+    )
 
 
 @app.get("/api/aircraft/{icao24}/photo")

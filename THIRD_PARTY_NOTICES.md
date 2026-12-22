@@ -12,5 +12,7 @@ Source: https://github.com/maplibre/maplibre-gl-js
 ## Data sources
 
 See the Data sources section of [README.md](README.md) for OpenSky, adsb.lol,
-AviationWeather.gov, FAA, OpenStreetMap, LiveATC, RainViewer, CelesTrak and
-other providers.
+AviationWeather.gov, FAA (registry, airworthiness directives, NAS status),
+NTSB CAROL, EASA Safety Publications, AerScheduler's public AD library, the
+Federal Register, OpenStreetMap, LiveATC, RainViewer, CelesTrak and other
+providers.

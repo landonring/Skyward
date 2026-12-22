@@ -198,6 +198,10 @@ Skyward is a viewer, not a data provider. Thanks to:
 - **Audio** — [LiveATC.net](https://www.liveatc.net)
 - **Aircraft data and photos** — hexdb.io, adsbdb.com, Planespotters,
   Wikimedia Commons
+- **Public records** — FAA Aircraft Registry, NTSB CAROL, FAA airworthiness
+  directives via the [AD library](https://www.aerscheduler.com/airworthiness-directives)
+  and the [Federal Register](https://www.federalregister.gov), and EASA Safety
+  Publications
 - **Space** — [Launch Library 2](https://thespacedevs.com/llapi) (The Space Devs),
   [CelesTrak](https://celestrak.org) TLEs
 - **Basemaps** — Mapbox (optional token) or OpenFreeMap; Esri/Maxar imagery
