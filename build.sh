@@ -8,7 +8,8 @@
 # URLs to everyone):
 #
 #   git tag v1.1.0 && git push origin v1.1.0
-#   gh release create v1.1.0 dist/Skyward-1.1.0.zip dist/SHA256SUMS dist/install.sh
+#   gh release create v1.1.0 dist/Skyward-1.1.0.zip dist/Skyward-windows.zip \
+#     dist/SHA256SUMS dist/install.sh dist/install-windows.ps1
 #
 # Or just push the tag and let .github/workflows/release.yml do it.
 set -euo pipefail
@@ -53,12 +54,19 @@ rm -f "$ZIP"
 # ditto keeps the bundle structure, permissions and signature intact.
 ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"
 
-step "Writing SHA256SUMS"
-( cd "$DIST" && shasum -a 256 "Skyward-$VERSION.zip" > SHA256SUMS )
-( cd "$DIST" && shasum -a 256 -c SHA256SUMS >/dev/null ) || fail "SHA256SUMS does not match the archive."
+step "Packaging Skyward-windows.zip"
+WINZIP="$DIST/Skyward-windows.zip"
+"$ROOT/scripts/package-windows.sh" "$WINZIP"
+WIN_ROOT="$(unzip -l "$WINZIP" 2>/dev/null | awk 'NR==4 {print $4}')"
+[ "$WIN_ROOT" = "Skyward/" ] || fail "The Windows archive root should be Skyward/, found '$WIN_ROOT'."
 
-step "Staging the installer"
+step "Writing SHA256SUMS"
+( cd "$DIST" && shasum -a 256 "Skyward-$VERSION.zip" "Skyward-windows.zip" > SHA256SUMS )
+( cd "$DIST" && shasum -a 256 -c SHA256SUMS >/dev/null ) || fail "SHA256SUMS does not match the archives."
+
+step "Staging the installers"
 cp "$ROOT/install.sh" "$DIST/install.sh"
+cp "$ROOT/install-windows.ps1" "$DIST/install-windows.ps1"
 chmod +x "$DIST/install.sh"
 
 ROOT_LISTING="$(unzip -l "$ZIP" 2>/dev/null | awk 'NR==4 {print $4}')"
@@ -66,8 +74,10 @@ ROOT_LISTING="$(unzip -l "$ZIP" 2>/dev/null | awk 'NR==4 {print $4}')"
 
 printf '\n  Release ready in dist/\n\n'
 step "Skyward-$VERSION.zip   $(du -h "$ZIP" | cut -f1)"
+step "Skyward-windows.zip   $(du -h "$WINZIP" | cut -f1)"
 step "SHA256SUMS"
 step "install.sh"
+step "install-windows.ps1"
 printf '\n  Publish it:\n\n'
 printf '    git tag v%s && git push origin v%s\n' "$VERSION" "$VERSION"
-printf '    gh release create v%s dist/Skyward-%s.zip dist/SHA256SUMS dist/install.sh\n\n' "$VERSION" "$VERSION"
+printf '    gh release create v%s dist/Skyward-%s.zip dist/Skyward-windows.zip dist/SHA256SUMS dist/install.sh dist/install-windows.ps1\n\n' "$VERSION" "$VERSION"

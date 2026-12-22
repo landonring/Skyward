@@ -2,29 +2,43 @@ SKYWARD — Windows
 =================
 
 RUN IT
-  1. Unzip the download (right-click the .zip → Extract All).
-  2. Double-click Skyward.bat.
-  3. If Windows shows "Windows protected your PC", click **More info** →
-     **Run anyway**. That message appears because the app has no paid
-     Microsoft code-signing certificate — it is not a virus warning.
-  4. Your browser opens the radar at http://127.0.0.1:8000/radar
-  5. Keep the black Skyward window open while you use it.
-     Close it (or press Ctrl-C) to stop Skyward.
+  Easiest — PowerShell:
+    Open PowerShell, paste this line and press Enter:
+
+      irm https://github.com/landonring/Skyward/releases/latest/download/install-windows.ps1 | iex
+
+    It downloads Skyward-windows.zip, checks it against the release's
+    SHA256SUMS, installs to %LOCALAPPDATA%\Programs\Skyward, adds Desktop and
+    Start Menu shortcuts and opens the app. No admin rights are needed.
+    Run the same line again to update — your saved data stays.
+
+  From this folder:
+    1. Double-click Skyward.bat.
+    2. Your browser opens the radar at http://127.0.0.1:8000/radar
+       once the server is ready.
+    3. Keep the black Skyward window open while you use it.
+       Close it (or press Ctrl-C) to stop Skyward.
+    4. If Windows shows "Windows protected your PC", click **More info** →
+       **Run anyway**. That message appears because the app has no paid
+       Microsoft code-signing certificate — it is not a virus warning.
 
 WHAT IT NEEDS
   Python 3.9 or newer. If it's missing, Skyward opens the download page for you;
   during the Python installer, tick "Add python.exe to PATH".
   Everything else installs itself on first launch (a few minutes, needs internet).
+  If the speech-to-text package can't install, Skyward still runs and simply
+  leaves live ATC transcripts off.
 
 WINDOWS DEFENDER / SMARTSCREEN
   If Defender offers "Keep anyway" or "Run anyway", choose it. Nothing is
   downloaded except the Python packages Skyward runs on.
 
 WHERE THINGS LIVE
-  Everything stays in the folder you unzipped:
-    .venv\        Python environment (created on first run)
-    backend\cache\playback history
-  Delete the folder to remove Skyward completely.
+  Installed copy:  %LOCALAPPDATA%\Programs\Skyward (Desktop and Start Menu shortcuts)
+  This folder:     .venv\        Python environment (created on first run)
+                   backend\cache\playback history
+  Uninstall an installed copy (also removes saved history):
+    powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Programs\Skyward\install-windows.ps1" -Uninstall
 
 NOTES
   • Live tracking uses the free OpenSky network; a free account in Settings

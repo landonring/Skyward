@@ -356,7 +356,7 @@ App.airportview = (function () {
     if (metaCtrl) { metaCtrl.abort(); metaCtrl = null; }
 
     showDashboard();
-    if (el.ident) el.ident.textContent = ident;
+    setIdentTiles(ident);
     if (el.iata) el.iata.textContent = "";
     if (el.name) el.name.textContent = "Loading airport…";
     if (el.meta) el.meta.textContent = "Fetching live operations and airport data…";
@@ -498,10 +498,18 @@ App.airportview = (function () {
   }
 
   /* ===================== header / status ===================== */
+  // Each letter of the ICAO code sits in its own big rounded tile.
+  function setIdentTiles(ident) {
+    if (!el.ident) return;
+    const code = String(ident || "—").toUpperCase();
+    el.ident.innerHTML = code.split("").map(ch => `<span class="apt-tile">${App.esc(ch)}</span>`).join("");
+    el.ident.setAttribute("aria-label", code);
+  }
+
   function renderHeader() {
     if (!airport) return;
-    if (el.ident) el.ident.textContent = airport.ident || "—";
-    if (el.iata) el.iata.textContent = airport.iata ? `/ ${airport.iata}` : "";
+    setIdentTiles(airport.ident || "—");
+    if (el.iata) el.iata.textContent = airport.iata || "";
     if (el.name) el.name.textContent = airport.name || airport.ident || "Airport";
     if (el.meta) {
       const bits = [
@@ -945,12 +953,28 @@ App.airportview = (function () {
     }
     if (el.wxSub) el.wxSub.textContent = w.station || "METAR";
     const cat = String(w.flight_category || "").toUpperCase();
+    const catCls = weatherCategoryClass(cat);
     const clouds = (w.clouds || []).length
       ? w.clouds.map(c => `${c.cover} ${fmtNumber(c.base_ft)} ft`).join(" · ")
-      : "no significant cloud";
-    const wind = w.wind_dir == null
-      ? (w.wind_speed_kt == null ? "—" : `${fmtNumber(w.wind_speed_kt)} kt variable`)
-      : `${fmtNumber(w.wind_dir)}° ${fmtNumber(w.wind_speed_kt)} kt${w.wind_gust_kt ? ` gusting ${fmtNumber(w.wind_gust_kt)}` : ""}`;
+      : "No significant cloud";
+    const tempC = w.temperature_c != null && isFinite(Number(w.temperature_c)) ? Number(w.temperature_c) : null;
+    const tempF = tempC != null ? Math.round(tempC * 9 / 5 + 32) : null;
+    const condition = wxCondition(w);
+    const gusts = w.wind_gust_kt ? fmtNumber(w.wind_gust_kt) : null;
+    const dirText = w.wind_dir == null
+      ? (w.wind_speed_kt ? "Variable direction" : "Calm")
+      : `From the ${compass16(Number(w.wind_dir))}`;
+    const windSub = `${dirText}${gusts ? ` · gusts ${gusts} kt` : ""}`;
+    // METAR visibility can arrive as "10+" (more than 10 SM) — parse the number
+    // for the description but show the real report.
+    const visRaw = w.visibility_sm != null ? String(w.visibility_sm).trim() : "";
+    const visParsed = visRaw ? parseFloat(visRaw) : NaN;
+    const vis = isFinite(visParsed) ? visParsed : null;
+    const visLabel = vis == null ? "" : (visRaw.endsWith("+") ? visRaw : fmtNumber(vis));
+    const visText = vis == null ? "No visibility report"
+      : vis >= 10 ? "Clear view" : vis >= 6 ? "Good visibility"
+      : vis >= 3 ? "Moderate visibility" : vis >= 1 ? "Low visibility" : "Very low visibility";
+    const catText = ({ VFR: "Clear for visual flying", MVFR: "Marginal visual conditions", IFR: "Instrument conditions", LIFR: "Low instrument conditions" })[cat] || "Flight category";
     const taf = w.taf;
     const periods = taf && taf.periods && taf.periods.length
       ? `<div class="apt-taf-periods">${taf.periods.slice(0, 4).map(p => `
@@ -965,23 +989,89 @@ App.airportview = (function () {
           <code>${App.esc(taf.raw)}</code>${periods}</details>`
       : "";
     el.weather.innerHTML = `
-      <div class="apt-wx-top">
-        <span class="apt-wx-cat ${weatherCategoryClass(cat)}">${App.esc(cat || "WX")}</span>
-        <span class="apt-wx-observed">Observed ${App.esc(fmtTime(w.observed_at))}</span>
-        ${w.stale ? `<span class="apt-wx-stale">CACHED</span>` : ""}
+      <div class="wx-hero">
+        <div class="wx-temp">${tempF != null ? `${tempF}°` : "—"}</div>
+        <div class="wx-hero-copy">
+          <b>${App.esc(condition)}</b>
+          <span>${tempC != null ? `${fmtNumber(tempC, 1)}°C` : ""}${w.dewpoint_c != null ? ` · dew ${fmtNumber(w.dewpoint_c, 1)}°C` : ""}</span>
+        </div>
+        <span class="apt-wx-cat ${catCls}">${App.esc(cat || "WX")}</span>
       </div>
-      <div class="apt-wx-wind"><b>${App.esc(wind)}</b><span>wind</span></div>
-      <div class="apt-wx-grid">
-        <div><span>VISIBILITY</span><b>${App.esc(w.visibility_sm != null ? `${w.visibility_sm} SM` : "—")}</b></div>
+      <div class="wx-cards">
+        <div class="wx-card wx-wind-card">
+          <span class="wx-label">Wind</span>
+          ${windCompass(w.wind_dir, w.wind_speed_kt)}
+          <small class="wx-sub">${App.esc(windSub)}</small>
+        </div>
+        <div class="wx-card">
+          <span class="wx-label">Visibility</span>
+          <b class="wx-big">${visLabel ? `${App.esc(visLabel)} <small>mi</small>` : "—"}</b>
+          <small class="wx-sub">${App.esc(visText)}</small>
+        </div>
+        <div class="wx-card">
+          <span class="wx-label">Pressure</span>
+          <b class="wx-big">${w.altimeter_inhg != null ? w.altimeter_inhg.toFixed(2) : "—"}${w.altimeter_inhg != null ? " <small>inHg</small>" : ""}</b>
+          <small class="wx-sub">Altimeter setting</small>
+        </div>
+        <div class="wx-card">
+          <span class="wx-label">Flight rules</span>
+          <b class="wx-big ${catCls ? `wx-cat-${catCls}` : ""}">${App.esc(cat || "—")}</b>
+          <small class="wx-sub">${App.esc(catText)}</small>
+        </div>
+      </div>
+      <div class="wx-meta-row">
         <div><span>CEILING</span><b>${w.ceiling_ft != null ? `${fmtNumber(w.ceiling_ft)} ft` : "Unlimited"}</b></div>
-        <div><span>TEMP / DEW</span><b>${w.temperature_c != null ? `${fmtNumber(w.temperature_c, 1)}° / ${fmtNumber(w.dewpoint_c, 1)}°C` : "—"}</b></div>
-        <div><span>ALTIMETER</span><b>${w.altimeter_inhg != null ? `${w.altimeter_inhg.toFixed(2)} inHg` : "—"}</b></div>
+        <div><span>CLOUDS</span><b>${App.esc(clouds)}</b></div>
+        <div><span>OBSERVED</span><b>${App.esc(fmtTime(w.observed_at))}${w.stale ? " · cached" : ""}</b></div>
       </div>
-      <div class="apt-wx-clouds">${App.esc(clouds)}${w.weather ? ` · ${App.esc(w.weather)}` : ""}</div>
       <details class="apt-raw"><summary>Raw METAR</summary><code>${App.esc(w.raw || "—")}</code></details>
       ${tafBlock}
       <div class="apt-wx-source">${App.esc(w.source || "AviationWeather.gov")} · station ${App.esc(w.station || "—")}</div>`;
     if (el.wxSub) el.wxSub.textContent = w.station || "METAR";
+  }
+
+  function compass16(deg) {
+    const names = ["north", "NNE", "NE", "ENE", "east", "ESE", "SE", "SSE", "south", "SSW", "SW", "WSW", "west", "WNW", "NW", "NNW"];
+    const d = ((deg % 360) + 360) % 360;
+    return names[Math.round(d / 22.5) % 16];
+  }
+
+  function wxCondition(w) {
+    const raw = String(w.weather || "").trim();
+    if (raw) {
+      const map = {
+        "-RA": "Light rain", "RA": "Rain", "+RA": "Heavy rain",
+        "-SHRA": "Light rain showers", "SHRA": "Rain showers", "+SHRA": "Heavy rain showers",
+        "-SN": "Light snow", "SN": "Snow", "+SN": "Heavy snow",
+        "-TSRA": "Thunderstorms, light rain", "TSRA": "Thunderstorms, rain", "+TSRA": "Thunderstorms, heavy rain",
+        "BR": "Mist", "FG": "Fog", "HZ": "Haze", "DZ": "Drizzle", "-DZ": "Light drizzle",
+        "-FZRA": "Freezing rain", "FZRA": "Freezing rain", "FZDZ": "Freezing drizzle",
+      };
+      return map[raw.toUpperCase()] || raw.toUpperCase();
+    }
+    const cover = String(((w.clouds || [])[0] || {}).cover || "").toUpperCase();
+    return ({ CLR: "Clear skies", SKC: "Clear skies", NSC: "Clear skies", NCD: "Clear skies",
+      FEW: "Mostly clear", SCT: "Partly cloudy", BKN: "Mostly cloudy", OVC: "Overcast" })[cover] || "—";
+  }
+
+  // Wind compass dial: N/E/S/W marks, an arrow on the side the wind comes
+  // from, and the speed in the centre — the FlightDeck-style card.
+  function windCompass(dir, speed) {
+    const hasDir = dir != null && isFinite(Number(dir));
+    const rot = hasDir ? Number(dir) : 0;
+    const value = speed != null && isFinite(Number(speed)) ? fmtNumber(Number(speed)) : "—";
+    return `<div class="wx-dial" aria-hidden="true"><svg viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="54" class="wx-dial-ring"/>
+      <circle cx="60" cy="60" r="40" class="wx-dial-inner"/>
+      ${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<line x1="60" y1="7" x2="60" y2="12" class="wx-dial-tick" transform="rotate(${a} 60 60)"/>`).join("")}
+      <text x="60" y="25" text-anchor="middle" class="wx-dial-card">N</text>
+      <text x="103" y="64" text-anchor="middle" class="wx-dial-card">E</text>
+      <text x="60" y="107" text-anchor="middle" class="wx-dial-card">S</text>
+      <text x="17" y="64" text-anchor="middle" class="wx-dial-card">W</text>
+      <g transform="rotate(${rot} 60 60)"><path d="M60 31 L64.5 43 L60 40.5 L55.5 43 Z" class="wx-dial-arrow"/></g>
+      <text x="60" y="63" text-anchor="middle" class="wx-dial-val">${App.esc(value)}</text>
+      <text x="60" y="76" text-anchor="middle" class="wx-dial-unit">kt</text>
+    </svg></div>`;
   }
 
   /* ===================== FAA delays ===================== */

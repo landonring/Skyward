@@ -1,7 +1,8 @@
 {
   "name": "skyward-desktop",
   "version": "1.0.0",
-  "description": "Skyward desktop shell — opens the live Skyward site in a native window",
+  "description": "Skyward desktop shell \u2014 opens the live Skyward site in a native window",
+  "license": "AGPL-3.0-only",
   "main": "main.js",
   "private": true,
   "scripts": {

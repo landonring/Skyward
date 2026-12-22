@@ -7,7 +7,7 @@
   <title>Skyward — live ATC radar</title>
   <meta name="description" content="Skyward — a live air-traffic radar, airport operations dashboards and radio companion." />
   <meta name="color-scheme" content="dark" />
-  <meta name="theme-color" content="#070a0f" />
+  <meta name="theme-color" content="#050607" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -78,6 +78,10 @@
               <button id="mapZoomOut" type="button" title="Zoom out" aria-label="Zoom out">−</button>
               <button id="mapHome" type="button" title="Jump to home field" aria-label="Jump to home field">⌂</button>
             </div>
+            <div id="dimToggle" class="dim-toggle" role="group" aria-label="Map view mode">
+              <button id="dim2d" type="button" class="active" title="2D map">2D</button>
+              <button id="dim3d" type="button" title="3D tracking view">3D</button>
+            </div>
             <div id="weatherLegend" class="weather-legend hidden">
               RADAR · <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>
             </div>
@@ -114,6 +118,24 @@
             <div class="hud-line dim hud-source">SOURCE <b id="hudSource">—</b></div>
           </div>
 
+          <!-- 3D tracking HUD: rides the selected aircraft in 3D view -->
+          <aside id="track3dHud" class="track3d-hud hidden" aria-live="polite">
+            <div class="t3d-kicker"><i aria-hidden="true"></i>3D TRACKING</div>
+            <div class="t3d-top"><b id="t3dCall">—</b><span id="t3dType">—</span></div>
+            <div class="t3d-grid">
+              <div><span>ALTITUDE</span><b id="t3dAlt">—</b></div>
+              <div><span>GROUND SPEED</span><b id="t3dSpd">—</b></div>
+              <div><span>HEADING</span><b id="t3dHdg">—</b></div>
+              <div><span>VERTICAL SPEED</span><b id="t3dVs">—</b></div>
+            </div>
+            <div class="t3d-credit" id="t3dModel">3D model · amvlab (CC BY 4.0)</div>
+            <div class="t3d-actions">
+              <button id="t3dFollow" type="button" class="t3d-follow">FOLLOWING</button>
+              <button id="t3dExit" type="button" class="t3d-exit">EXIT 3D</button>
+            </div>
+          </aside>
+          <div id="track3dHint" class="track3d-hint hidden">Tap a flight on the map to follow it in 3D</div>
+
           <!-- PLAYBACK: rewind 1 h / 12 h / 24 h / 7 d of recorded traffic -->
           <div id="pbBar" class="pb-bar hidden">
             <div class="pb-ranges">
@@ -137,6 +159,7 @@
             <span class="rc-label">VIEW</span>
             <button id="modeScope" class="mode active">SCOPE</button>
             <button id="modeMap" class="mode">MAP</button>
+            <button id="mode3d" class="mode mode-3d" title="3D tracking view: follow a flight with a real 3D aircraft model">3D TRACK</button>
             <span id="rangeControls" class="range-group">
               <span class="rc-sep"></span>
               <span class="rc-label">RANGE</span>
@@ -340,10 +363,34 @@
               <div class="apt-head-main">
                 <a class="apt-back" href="/airport" data-route>← All airports</a>
                 <div class="apt-title-row">
-                  <div class="apt-code-wrap"><span id="aptIdent">—</span><span id="aptIata"></span></div>
+                  <div class="apt-code-wrap"><span id="aptIdent" class="apt-code-tiles">—</span><span id="aptIata"></span></div>
                   <div class="apt-name-wrap">
                     <h1 id="aptName">Airport</h1>
                     <div id="aptMeta" class="apt-meta">Loading airport data…</div>
+                  </div>
+                  <div class="apt-tower" aria-hidden="true">
+                    <svg viewBox="0 0 132 210" fill="none">
+                      <defs>
+                        <linearGradient id="twrShaft" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0" stop-color="#3a414a"/><stop offset=".55" stop-color="#1e2329"/><stop offset="1" stop-color="#0c0e11"/>
+                        </linearGradient>
+                        <linearGradient id="twrCab" x1="0" y1="0" x2="1" y2="0">
+                          <stop offset="0" stop-color="#454d57"/><stop offset="1" stop-color="#14171c"/>
+                        </linearGradient>
+                      </defs>
+                      <path d="M66 0v14" stroke="#4b535d" stroke-width="2"/>
+                      <path d="M50 16h32l-4 10H54z" fill="#2b3138"/>
+                      <path d="M40 28h52l8 44H32z" fill="url(#twrCab)"/>
+                      <path d="M37 36h58l2 10H35z" fill="#f5f8fb" opacity=".94"/>
+                      <rect x="37" y="53" width="12" height="13" fill="#e6edf4" opacity=".9"/>
+                      <rect x="53" y="53" width="12" height="13" fill="#dce5ee" opacity=".84"/>
+                      <rect x="69" y="53" width="12" height="13" fill="#d2dde8" opacity=".78"/>
+                      <rect x="85" y="53" width="10" height="13" fill="#c8d4e0" opacity=".68"/>
+                      <path d="M44 72h44l6 22H38z" fill="#191d22"/>
+                      <path d="M42 94h48l14 116H28z" fill="url(#twrShaft)"/>
+                      <path d="M55 116h22v92H55z" fill="#0a0c0f" opacity=".55"/>
+                      <path d="M16 210h100" stroke="#2c323a" stroke-width="2"/>
+                    </svg>
                   </div>
                 </div>
               </div>
@@ -475,6 +522,7 @@
   <button id="immersiveExit" class="immersive-exit hidden" type="button">Exit immersive ✕</button>
 
   <!-- runtime config from .env (optional), served by the backend -->
+  <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js" } }</script>
   <script src="/config.js"></script>
   <script src="/js/data.js"></script>
   <script src="/js/settings.js"></script>

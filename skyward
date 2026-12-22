@@ -9,12 +9,13 @@
 #
 # Optional environment variables:
 #   PORT=9000            start on a different port (default 8000, auto-advances)
+#   HOST=0.0.0.0         listen on all interfaces (phones on the same Wi-Fi)
 #   SKYWARD_NO_OPEN=1    don't open a browser (useful on a headless machine)
 set -uo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 
-HOST="127.0.0.1"
+HOST="${HOST:-127.0.0.1}"
 PORT="${PORT:-8000}"
 [ "$PORT" = "0" ] && PORT=8000
 NO_OPEN="${SKYWARD_NO_OPEN:-0}"

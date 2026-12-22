@@ -25,7 +25,7 @@
     "faq": [
       {
         "q": "Is Skyward free?",
-        "a": "Yes. The radar, airport diagrams, live ATC audio, local transcript, playback and flight details are free, with no account or subscription. Skyward is intended for personal, non-commercial use."
+        "a": "Yes. The radar, airport diagrams, live ATC audio, local transcript, playback and flight details are free, with no account or subscription. Skyward is free and open-source software under the AGPL-3.0-only license."
       },
       {
         "q": "Do I need an account or API key?",
@@ -61,7 +61,7 @@
       },
       {
         "q": "Can I use Skyward commercially?",
-        "a": "Skyward is free for personal, non-commercial use. Contact the project before using it in a commercial product or operation, and respect the terms of the underlying data providers."
+        "a": "Yes. The AGPL-3.0 license permits commercial use. If you distribute Skyward or run a modified copy as a network service, you must follow the AGPL terms: share the source code, keep the license and attribution, and do not imply endorsement. Respect the terms of the underlying data providers too."
       }
     ]
   },
@@ -85,7 +85,7 @@
     "slug": "terms",
     "title": "Terms of Use",
     "kicker": "The fine print",
-    "description": "The terms for using Skyward: personal and non-commercial use, data limitations, third-party services and the important operational disclaimer.",
+    "description": "The terms for using Skyward: open-source AGPL-3.0 license, data limitations, third-party services and the important operational disclaimer.",
     "body": "terms.html",
     "schema_type": "WebPage"
   },

@@ -85,13 +85,15 @@ docker run -p 8000:8000 -e PREFER_FREE_SOURCES=true atc-scope
 ## Shipping a release
 
 Installed copies update from **GitHub releases**, not from the website. A release
-is a tag plus exactly three assets:
+is a tag plus exactly five assets:
 
 | Asset | Purpose |
 |---|---|
-| `Skyward-X.Y.Z.zip` | The signed app; archive root is `Skyward.app`. |
-| `SHA256SUMS` | `shasum -a 256` output for that zip. The installer and the in-app updater both refuse to continue without a matching entry. |
-| `install.sh` | The installer. Re-upload it **every** release, even unchanged — it's served from the release it installs, so a stale copy ships old URLs. |
+| `Skyward-X.Y.Z.zip` | The signed Mac app; archive root is `Skyward.app`. |
+| `Skyward-windows.zip` | The Windows package; archive root is `Skyward/`. |
+| `SHA256SUMS` | `shasum -a 256` output for both zips. The installers and the in-app updater both refuse to continue without a matching entry. |
+| `install.sh` | The Mac installer. Re-upload it **every** release, even unchanged — it's served from the release it installs, so a stale copy ships old URLs. |
+| `install-windows.ps1` | The Windows installer. Re-upload it **every** release too. |
 
 ```bash
 # 1. bump the version
@@ -109,11 +111,12 @@ git tag v1.1.1 && git push origin main --tags
 Build and publish by hand — there is no CI, the app is built on this Mac:
 
 ```bash
-gh release create v1.1.1 dist/Skyward-1.1.1.zip dist/SHA256SUMS dist/install.sh
+gh release create v1.1.1 dist/Skyward-1.1.1.zip dist/Skyward-windows.zip \
+  dist/SHA256SUMS dist/install.sh dist/install-windows.ps1
 ```
 
 No `gh`? Use GitHub → **Releases → Draft a new release**, create the tag
-`v1.1.1`, and attach those three files from `dist/`.
+`v1.1.1`, and attach those five files from `dist/`.
 
 Two things that bite: the tag must be the version from `backend/version.py`
 (`v1.1.1`, not a name — the updater compares it numerically), and **no new tag

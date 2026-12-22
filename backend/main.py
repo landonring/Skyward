@@ -6,6 +6,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 
 import asyncio
 import json
+import mimetypes
 import re
 import time
 from urllib.parse import urlsplit
@@ -18,6 +19,9 @@ from . import (
     history, news, ai, airportops, weather, weather_radar, flight, cameras,
     providers, satellites, events, launches, updates,
 )
+
+# 3D aircraft models are glTF binary (.glb); teach mimetypes if the OS lacks it.
+mimetypes.add_type("model/gltf-binary", ".glb")
 
 app = FastAPI(title="Skyward")
 # The map is served every aircraft on the planet in one payload; gzip keeps
@@ -702,6 +706,10 @@ app.mount("/css", StaticFiles(directory=str(FRONTEND_DIR / "css")), name="css")
 app.mount("/js", StaticFiles(directory=str(FRONTEND_DIR / "js")), name="js")
 app.mount("/data", StaticFiles(directory=str(FRONTEND_DIR / "data")), name="data")
 app.mount("/icons", StaticFiles(directory=str(FRONTEND_DIR / "icons")), name="icons")
+# 3D tracking assets: local glTF aircraft models (amvlab, CC BY 4.0) and the
+# vendored three.js modules imported by /js/aircraft3d.js.
+app.mount("/models", StaticFiles(directory=str(FRONTEND_DIR / "models")), name="models")
+app.mount("/vendor", StaticFiles(directory=str(FRONTEND_DIR / "vendor")), name="vendor")
 
 
 @app.get("/trainer")

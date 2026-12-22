@@ -101,13 +101,19 @@ async def _release(client):
         name = asset.get("name")
         if name:
             assets[name] = asset.get("browser_download_url")
-    zip_name = next(
-        (n for n in assets if n.startswith("Skyward-") and n.endswith(".zip")),
-        None,
-    )
+    latest = (data.get("tag_name") or "").lstrip("vV")
+    # The Mac app is Skyward-<version>.zip; never pick Skyward-windows.zip
+    # when both zips are attached to the release.
+    zip_name = ("Skyward-%s.zip" % latest) if latest else None
+    if zip_name not in assets:
+        zip_name = next(
+            (n for n in assets if n.startswith("Skyward-") and n.endswith(".zip")
+             and not n.lower().endswith("-windows.zip")),
+            None,
+        )
     return {
         "tag": data.get("tag_name") or "",
-        "latest": (data.get("tag_name") or "").lstrip("vV"),
+        "latest": latest,
         "notes": (data.get("body") or "").strip()[:4000],
         "url": data.get("html_url") or RELEASES_PAGE,
         "published_at": data.get("published_at"),

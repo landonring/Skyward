@@ -28,9 +28,11 @@ desktop/dist/
 # --- OS junk ---------------------------------------------------------------
 .DS_Store
 
+# --- Xcode user state ------------------------------------------------------
+xcuserdata/
+*.xcuserstate
+
 # --- packaged downloads & review artefacts ---------------------------------
 website/downloads/*.zip
-website-shots/
 screenshots/
-website-preview-hero.png
 .tools/

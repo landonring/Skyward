@@ -683,7 +683,10 @@ App.mapGl = (function () {
         scheduleAirports();
       });
       // Taking the map in hand means you no longer want the camera to chase.
-      map.on("dragstart", stopTracking);
+      map.on("dragstart", () => {
+        stopTracking();
+        if (mode3d && follow3d) { follow3d = false; update3dUi(); }
+      });
       // Keep the TFR/SUA overlay in step with the settings toggles.
       if (App.settings && App.settings.onChange) {
         App.settings.onChange(k => {
@@ -715,6 +718,10 @@ App.mapGl = (function () {
     syncLaunches();
     syncWeather();
     syncAirports(true);
+    if (mode3d) {
+      apply3dSceneState();
+      ensure3dLayer().then(apply3dSceneState).catch(() => {});
+    }
     // Style switches restore the saved camera *inside* this async handler, so
     // "style.load" alone is too early for a caller that wants to move the
     // camera; this event means the restore is done.
@@ -1772,6 +1779,7 @@ App.mapGl = (function () {
     const hit = layers.length ? map.queryRenderedFeatures(e.point, { layers })[0] : null;
     if (hit && hit.properties && hit.properties.icao) {
       App.data.select(hit.properties.icao);
+      if (mode3d) { follow3d = true; lastSeen3d = Date.now(); lastJump3d = 0; update3dUi(); return; }
       const [lon, lat] = hit.geometry.coordinates;
       map.easeTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 6), duration: 600 });
       return;
@@ -1839,6 +1847,14 @@ App.mapGl = (function () {
   const TRACK_ZOOM = 11;
   let tracking = false, trackRaf = null, trackEaseUntil = 0;
   let lastTrackJump = 0, lastRegionKick = 0, lastMarkerSync = 0, lastSeen = 0;
+  // 3D tracking state (three.js custom layer + chase camera)
+  // Close chase camera, like the 3D view in flight-tracking apps. The model
+  // sits at a fixed visual height above the map so it stays in frame at any
+  // real flight level; the HUD shows the true altitude.
+  const TRACK3D_ZOOM = 16.0, TRACK3D_PITCH = 60, TRACK3D_VISUAL_ALT = 70;
+  let mode3d = false, follow3d = false, raf3d = null, bearing3d = 0;
+  let lastJump3d = 0, lastSync3d = 0, lastRegion3d = 0, lastHud3d = 0, lastSeen3d = 0;
+  let layer3d = null, module3d = null, layer3dLoading = null;
 
   function planeLngLat(a) {
     const [lat, lon] = reckon(a);
@@ -1867,6 +1883,185 @@ App.mapGl = (function () {
       if (now - lastRegionKick > 3000) { lastRegionKick = now; if (moveCb) moveCb(); }
     }
     trackRaf = requestAnimationFrame(trackLoop);
+  }
+
+  /* ---- 3D tracking ------------------------------------------------------
+     The selected contact is drawn as a real glTF model by a MapLibre custom
+     layer (aircraft3d.js). A chase camera follows from behind and above at a
+     fixed pitch, like the 3D view in modern flight-tracking apps. Dragging
+     pauses the chase; picking a contact (or RE-CENTER) resumes it. */
+  function current3dKey(a) {
+    if (!a) return "a320";
+    const type = a.type || a.icao_type || a.typecode || "";
+    return module3d && module3d.modelForType ? module3d.modelForType(type) : "a320";
+  }
+
+  function current3dAircraft() {
+    if (!mode3d || !map || !App.data.selected) return null;
+    const a = App.data.byIcao.get(App.data.selected);
+    if (!a) return null;
+    const [lat, lon] = reckon(a);
+    return {
+      icao: a.icao24,
+      lat, lon,
+      heading: Number.isFinite(a.true_track) ? Number(a.true_track) : bearing3d,
+      altitudeM: a.on_ground ? 0 : TRACK3D_VISUAL_ALT,
+      model: current3dKey(a),
+    };
+  }
+
+  function ensure3dLayer() {
+    if (!map || !ready) return Promise.resolve(false);
+    if (map.getLayer("skyward-aircraft-3d")) return Promise.resolve(true);
+    if (!layer3dLoading) {
+      layer3dLoading = import("/js/aircraft3d.js")
+        .then(m => { module3d = m; return m; })
+        .catch(err => { layer3dLoading = null; throw err; });
+    }
+    return layer3dLoading.then(() => {
+      if (!map || !ready) return false;
+      if (!layer3d) layer3d = module3d.createAircraft3dLayer({ getAircraft: current3dAircraft });
+      if (!map.getLayer("skyward-aircraft-3d")) {
+        try { map.addLayer(layer3d); } catch (e) { return false; }
+      }
+      return true;
+    });
+  }
+
+  // In 3D the model replaces the flat icon and ring of the selected contact,
+  // and callsign labels are hidden so the close-up view stays readable.
+  function apply3dSceneState() {
+    if (!map || !ready) return;
+    const sel = mode3d ? String(App.data.selected || "") : "";
+    const filter = mode3d && sel
+      ? ["all", ["has", "icao"], ["!=", ["get", "icao"], sel]]
+      : ["has", "icao"];
+    try {
+      if (map.getLayer("globe-selected")) map.setLayoutProperty("globe-selected", "visibility", mode3d ? "none" : "visible");
+      if (map.getLayer("globe-label")) map.setLayoutProperty("globe-label", "visibility", mode3d ? "none" : "visible");
+      if (map.getLayer("globe-plane")) map.setFilter("globe-plane", filter);
+      if (map.getLayer("globe-halo")) map.setFilter("globe-halo", filter);
+    } catch (e) { /* style swap in progress */ }
+  }
+
+  function update3dUi() {
+    const on = mode3d;
+    const a = on && App.data.selected ? App.data.byIcao.get(App.data.selected) : null;
+    const hud = document.getElementById("track3dHud");
+    const hint = document.getElementById("track3dHint");
+    if (hint) hint.classList.toggle("hidden", !(on && !a));
+    if (!hud) return;
+    hud.classList.toggle("hidden", !a);
+    if (!a) return;
+    const q = id => document.getElementById(id);
+    const alt = altitudeMeters(a);
+    const ft = alt != null ? Math.round(alt * 3.28084) : null;
+    const kt = a.velocity != null ? Math.round(a.velocity * 1.94384) : null;
+    const vs = a.vertical_rate != null ? Math.round(a.vertical_rate * 196.85) : null;
+    const key = current3dKey(a);
+    const info = module3d && module3d.modelInfo ? module3d.modelInfo(key) : null;
+    const set = (id, text) => { const el = q(id); if (el) el.textContent = text; };
+    set("t3dCall", (a.callsign || a.icao24 || "").trim().toUpperCase() || "—");
+    set("t3dType", [a.origin_country || "AIRCRAFT", a.on_ground ? "ON GROUND" : "IN FLIGHT"].join(" · "));
+    set("t3dAlt", ft != null ? `${ft.toLocaleString()} ft` : "—");
+    set("t3dSpd", kt != null ? `${kt} kt` : "—");
+    set("t3dHdg", a.true_track != null && isFinite(Number(a.true_track)) ? `${Math.round(Number(a.true_track))}°` : "—");
+    set("t3dVs", vs != null ? `${vs > 0 ? "+" : ""}${vs.toLocaleString()} fpm` : "—");
+    set("t3dModel", `${info ? info.name : "Aircraft"} 3D model · amvlab (CC BY 4.0)`);
+    const f = q("t3dFollow");
+    if (f) {
+      f.textContent = follow3d ? "FOLLOWING" : "RE-CENTER";
+      f.classList.toggle("paused", !follow3d);
+      f.setAttribute("aria-pressed", follow3d ? "true" : "false");
+    }
+  }
+
+  function loop3d() {
+    raf3d = null;
+    if (!mode3d || !map) return;
+    const now = Date.now();
+    const icao = App.data.selected;
+    const a = icao ? App.data.byIcao.get(icao) : null;
+    if (a) lastSeen3d = now;
+    if (a && follow3d && now - lastJump3d > 50) {
+      lastJump3d = now;
+      const [lat, lon] = reckon(a);
+      const target = Number.isFinite(a.true_track) ? Number(a.true_track) : bearing3d;
+      const diff = ((target - bearing3d + 540) % 360) - 180;
+      bearing3d = (bearing3d + diff * 0.14 + 360) % 360;
+      map.jumpTo({
+        center: [lon, lat],
+        zoom: Math.max(map.getZoom(), TRACK3D_ZOOM),
+        pitch: TRACK3D_PITCH,
+        bearing: bearing3d,
+      });
+      if (now - lastSync3d > 1000) { lastSync3d = now; refreshTraffic(); }
+      if (now - lastRegion3d > 3000) { lastRegion3d = now; if (moveCb) moveCb(); }
+    }
+    if (now - lastHud3d > 200) { lastHud3d = now; update3dUi(); }
+    map.triggerRepaint();
+    raf3d = requestAnimationFrame(loop3d);
+  }
+
+  async function setMode3d(on) {
+    on = !!on;
+    if (on === mode3d) {
+      if (on && !raf3d && map) raf3d = requestAnimationFrame(loop3d);
+      update3dUi();
+      return mode3d;
+    }
+    if (on) {
+      if (tracking) {
+        setTracking(false);
+        document.dispatchEvent(new CustomEvent("globe:tracking", { detail: false }));
+      }
+      mode3d = true;
+      follow3d = true;
+      document.body.classList.add("map-3d");
+      const a = App.data.selected ? App.data.byIcao.get(App.data.selected) : null;
+      if (a && map && ready) {
+        const [lat, lon] = reckon(a);
+        bearing3d = Number.isFinite(a.true_track) ? Number(a.true_track) : (map.getBearing() || 0);
+        map.jumpTo({
+          center: [lon, lat],
+          zoom: Math.max(map.getZoom(), TRACK3D_ZOOM),
+          pitch: TRACK3D_PITCH,
+          bearing: bearing3d,
+        });
+      } else if (map && ready) {
+        map.easeTo({ pitch: 55, zoom: Math.max(map.getZoom(), 9.5), duration: 700 });
+      }
+      apply3dSceneState();
+      try { await ensure3dLayer(); apply3dSceneState(); } catch (e) { console.warn("Skyward 3D: layer unavailable", e); }
+      if (mode3d && !raf3d && map) raf3d = requestAnimationFrame(loop3d);
+      update3dUi();
+      document.dispatchEvent(new CustomEvent("globe:3d", { detail: true }));
+      return true;
+    }
+    mode3d = false;
+    follow3d = false;
+    if (raf3d) cancelAnimationFrame(raf3d);
+    raf3d = null;
+    if (layer3d && map && map.getLayer("skyward-aircraft-3d")) {
+      try { map.removeLayer("skyward-aircraft-3d"); } catch (e) { /* ignore */ }
+    }
+    apply3dSceneState();
+    if (map) { try { map.easeTo({ pitch: 0, bearing: 0, duration: 450 }); } catch (e) { /* ignore */ } }
+    document.body.classList.remove("map-3d");
+    update3dUi();
+    document.dispatchEvent(new CustomEvent("globe:3d", { detail: false }));
+    return false;
+  }
+
+  // Resume the chase camera after a drag or a tap on RE-CENTER.
+  function recenter3d() {
+    if (!mode3d) return false;
+    follow3d = true;
+    lastJump3d = 0;
+    const a = App.data.selected ? App.data.byIcao.get(App.data.selected) : null;
+    if (a && Number.isFinite(a.true_track)) bearing3d = Number(a.true_track);
+    update3dUi();
+    return true;
   }
 
   function centreOnSelected(duration) {
@@ -1957,9 +2152,15 @@ App.mapGl = (function () {
 
   App.data && App.data.onUpdate && App.data.onUpdate(kind => {
     if (!map || !ready) return;
-    if (kind === "aircraft" || kind === "active") refreshTraffic();
+    if (kind === "aircraft" || kind === "active") { refreshTraffic(); if (mode3d) update3dUi(); }
     if (kind === "select" || kind === "route") {
       syncTrack();
+      if (mode3d) {
+        const sel = App.data.selected ? App.data.byIcao.get(App.data.selected) : null;
+        if (sel) { follow3d = true; lastSeen3d = Date.now(); lastJump3d = 0; }
+        apply3dSceneState();
+        update3dUi();
+      }
       // Picking a different contact while tracking moves the camera with it.
       if (tracking) centreOnSelected(700);
     }
@@ -1978,11 +2179,13 @@ App.mapGl = (function () {
     mount, preload, setBasemap, resize, flyTo, zoomBy, getBounds, loadAirspace, applyAirspace,
     syncWeather, applyWeather, isReady,
     setTracking, centreOnSelected, departureAirport, flyToAirport, focusSatellite, focusPoint, syncSatellites,
+    setMode3d, recenter3d,
     syncLaunches,
     showAirportLayout, clearAirportLayout,
     showCameras, clearCameras, focusCamera, syncCameraCatalog,
     get map() { return map; },
     get basemap() { return basemap; },
     get isTracking() { return tracking; },
+    get is3d() { return mode3d; },
   };
 })();

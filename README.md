@@ -6,13 +6,14 @@
 
 **A live air-traffic workstation that runs on your own computer.**
 
-Radar, a 3D globe, 85,000+ airports, tower audio, satellite passes and upcoming
-rocket launches — in one local app. No account, no API keys, nothing uploaded.
+Radar with a 3D tracking view, a 3D globe, 85,000+ airports, tower audio,
+satellite passes and upcoming rocket launches — in one local app. No account,
+no API keys, nothing uploaded.
 
 <a href="https://github.com/landonring/Skyward/releases/latest"><img src="https://img.shields.io/github/v/release/landonring/Skyward?style=flat-square&color=2ea043&label=release" alt="Latest release"></a>
 <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-1f6feb?style=flat-square" alt="Platforms">
 <img src="https://img.shields.io/badge/python-3.9%2B-3776ab?style=flat-square" alt="Python 3.9+">
-<img src="https://img.shields.io/badge/license-source--available-d29922?style=flat-square" alt="License">
+<img src="https://img.shields.io/badge/license-AGPL--3.0-3ddc97?style=flat-square" alt="License: AGPL-3.0">
 
 </div>
 
@@ -31,9 +32,21 @@ release's `SHA256SUMS`, and opens it. Because `curl` never quarantines the file,
 there's no "unidentified developer" prompt. Updating later is the same command,
 or **Settings → Check for updates** inside the app.
 
-**Windows** — download `Skyward-windows.zip` from
-[Releases](https://github.com/landonring/Skyward/releases), unzip it and
-double-click `Skyward.bat`.
+**Windows** — one command in PowerShell:
+
+```powershell
+irm https://github.com/landonring/Skyward/releases/latest/download/install-windows.ps1 | iex
+```
+
+It downloads `Skyward-windows.zip`, checks it against the release's
+`SHA256SUMS`, installs it to `%LOCALAPPDATA%\Programs\Skyward`, adds Desktop and
+Start Menu shortcuts, and opens it. No admin rights are needed. Updating later is
+the same command, and your saved data stays.
+
+Prefer a plain zip? Download `Skyward-windows.zip` from
+[Releases](https://github.com/landonring/Skyward/releases), unzip it, and
+double-click `Skyward.bat`. Python 3.9 or newer is required; the launcher opens
+the download page if it is missing.
 
 **Any platform, from source:**
 
@@ -62,6 +75,17 @@ installs the dependencies, picks a free port and opens
 |---|---|
 | ![Traffic dashboard](docs/img/dashboard.jpg) | ![KATL airport dashboard](docs/img/airport.jpg) |
 | **The picture at a glance** — nearby traffic, airborne totals, emergencies, TFRs and FAA status. | **Any of 85,000+ airports** — arrivals, departures, gates, METAR/TAF, delays, runways and ATC audio. |
+
+### On your phone
+
+Skyward on iPhone: radar, the worldwide view, airport diagrams, tower audio and
+live transcripts. The desktop app also runs in a phone browser — see **Everywhere**
+below.
+
+| Radar | The world | Airport diagram | Tower audio |
+|---|---|---|---|
+| ![Skyward radar on iPhone](docs/img/mobile-radar.png) | ![Worldwide traffic on iPhone](docs/img/mobile-world.png) | ![Airport diagram with live aircraft on iPhone](docs/img/mobile-airport.png) | ![Tower audio and live transcript on iPhone](docs/img/mobile-audio.png) |
+| **Live radar** — contacts, range ring and feed status. | **The world** — thousands of aircraft on a dark globe. | **Airport diagrams** — live aircraft on runways and taxiways. | **Tower audio** — listen and follow the live transcript. |
 
 ## What you get
 
@@ -110,8 +134,9 @@ bundle's signature, swaps itself in place and reopens. Your data lives outside
 the bundle, so settings and recorded history survive.
 
 Folder checkouts have no bundle to replace, so they're pointed at the release
-page instead. Only a new tag (`v1.2.3`) counts — rebuilding the same version never
-prompts.
+page instead. On Windows, run the PowerShell install command again to update;
+your saved data stays. Only a new tag (`v1.2.3`) counts — rebuilding the same
+version never prompts.
 
 ## Configuration
 
@@ -195,10 +220,21 @@ endorsed by any of them.
 
 ## License
 
-Skyward is **source-available, not open source**. Download it, run it, change it
-for yourself — but you may not redistribute it: no reposts, public forks,
-repackaged builds, app-store uploads, bundled copies or resale, and no hosting it
-as a service for other people. See [LICENSE](LICENSE) for the exact terms.
+Skyward is free software under the **GNU Affero General Public License,
+version 3** (AGPL-3.0-only). You may run it, study it, change it and share it
+under the terms of that license. If you run a modified copy as a network
+service, the AGPL requires you to offer users the source code of your modified
+version. See [LICENSE](LICENSE) for the full license text.
+
+Copyright © 2026 Blue Hour Studio.
+
+## Credits and third-party work
+
+- **3D aircraft models** — `frontend/models/*.glb` are lightweight A320, A350,
+  A380, B737 and B787 models by **amvlab** (Copyright © 2026 amvlab), used
+  under **CC BY 4.0**. Source: <https://github.com/amvlab/aircraft-models>.
+- **three.js** (r160, MIT) renders the 3D models; **MapLibre GL JS** (BSD-3-Clause)
+  draws the map. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Disclaimer
 

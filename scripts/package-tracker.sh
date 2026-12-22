@@ -49,12 +49,7 @@ cp "$ROOT/RUN-MAC.txt" "$MAC_SHIP/READ-ME-FIRST.txt"
 rm -rf "$MAC_DIR" "$MAC_SHIP"
 
 # --- Windows package ---
-WIN_DIR="$STAGE/Skyward"
-copy_common "$WIN_DIR"
-cp Skyward.bat "$WIN_DIR/"
-cp "$ROOT/RUN-WINDOWS.txt" "$WIN_DIR/READ-ME-FIRST.txt"
-( cd "$STAGE" && zip -q -r "$ROOT/$OUT/Skyward-windows.zip" Skyward )
-rm -rf "$WIN_DIR"
+"$ROOT/scripts/package-windows.sh" "$ROOT/$OUT/Skyward-windows.zip"
 
 rm -rf "$STAGE"
 

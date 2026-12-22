@@ -138,6 +138,18 @@ App.radar = (function () {
       b.addEventListener("click", () => setRange(+b.dataset.range, b)));
     document.getElementById("modeScope").addEventListener("click", () => setMode("scope"));
     document.getElementById("modeMap").addEventListener("click", () => setMode("map"));
+    const m3btn = document.getElementById("mode3d");
+    if (m3btn) m3btn.addEventListener("click", toggle3d);
+    const dim2d = document.getElementById("dim2d");
+    if (dim2d) dim2d.addEventListener("click", () => set3d(false));
+    const dim3d = document.getElementById("dim3d");
+    if (dim3d) dim3d.addEventListener("click", () => set3d(true));
+    const t3dExit = document.getElementById("t3dExit");
+    if (t3dExit) t3dExit.addEventListener("click", () => set3d(false));
+    const t3dFollow = document.getElementById("t3dFollow");
+    if (t3dFollow) t3dFollow.addEventListener("click", () => { if (App.mapGl && App.mapGl.recenter3d) App.mapGl.recenter3d(); });
+    document.addEventListener("globe:3d", sync3dUi);
+    sync3dUi();
     // Dragging the map ends tracking from the map side — keep the panel in step.
     document.addEventListener("globe:tracking", () => { if (active) syncTrackBtn(); });
     // Orbital positions refresh every 10s; keep the open satellite sheet live.
@@ -208,10 +220,36 @@ App.radar = (function () {
     });
   }
 
+  // 3D view: turn it on from either the scope toolbar or the map's 2D/3D pill.
+  function set3d(on) {
+    if (!App.mapGl) return;
+    on = !!on;
+    if (on) {
+      if (mode !== "map") {
+        setMode("map");
+        setTimeout(() => { if (App.mapGl) App.mapGl.setMode3d(true); }, 420);
+      } else {
+        ensureMap().then(() => { if (App.mapGl) App.mapGl.setMode3d(true); }).catch(() => {});
+      }
+    } else {
+      App.mapGl.setMode3d(false);
+    }
+  }
+  function toggle3d() { set3d(!(App.mapGl && App.mapGl.is3d)); }
+  function sync3dUi() {
+    const on = !!(App.mapGl && App.mapGl.is3d);
+    const b = document.getElementById("mode3d");
+    if (b) { b.classList.toggle("active", on); b.textContent = on ? "3D ON" : "3D TRACK"; }
+    const d2 = document.getElementById("dim2d"), d3 = document.getElementById("dim3d");
+    if (d2) d2.classList.toggle("active", !on);
+    if (d3) d3.classList.toggle("active", on);
+  }
+
   function setMode(m) {
     if (m === mode && active) return;
     // Leaving the map hides the camera it was following.
     if (m !== "map" && App.mapGl && App.mapGl.isTracking) App.mapGl.setTracking(false);
+    if (m !== "map" && App.mapGl && App.mapGl.is3d) App.mapGl.setMode3d(false);
     mode = m;
     if (active) applyMode();
   }
@@ -271,6 +309,8 @@ App.radar = (function () {
     if (App.playback && App.playback.isActive()) App.playback.close();
     // Stop video when leaving the screen; keep the selection for when it returns.
     if (App.cameras) App.cameras.close();
+    // 3D tracking belongs to the radar screen; release the chase camera too.
+    if (App.mapGl && App.mapGl.is3d) App.mapGl.setMode3d(false);
   }
 
   function customPlaneColor() {
@@ -597,6 +637,7 @@ App.radar = (function () {
   function drawContacts() {
     const list = App.data.aircraft, sel = App.data.selected;
     blips = []; ctx.font = `${9.5 * dpr}px monospace`;
+    const tags = [];
     for (const a of list) {
       if (!passesFilter(a)) continue;
       const p = paintedPosition(a);
@@ -619,23 +660,42 @@ App.radar = (function () {
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(lx, ly);
         ctx.strokeStyle = col; ctx.globalAlpha = 0.5; ctx.lineWidth = 1 * dpr; ctx.stroke(); ctx.globalAlpha = 1;
       }
-      const dimTalk = talking && !App.blinkOn();
-      if (dimTalk) ctx.globalAlpha = 0.25;
+      if (talking && !App.blinkOn()) ctx.globalAlpha = 0.3;
       drawTri(ctx, x, y, hdg, col, isSel, a);
+      ctx.globalAlpha = 1;
       const alt = a.geo_altitude != null ? a.geo_altitude : a.baro_altitude;
       const fl = alt != null ? "FL" + String(Math.round(alt * 3.28084 / 100)).padStart(3, "0") : "----";
       const spd = a.velocity != null ? Math.round(a.velocity * 1.94384) : "---";
       const cs = (a.callsign || a.icao24).trim();
+      tags.push({
+        x, y, cs, fl, spd, spdNum: a.velocity != null ? a.velocity : -1,
+        isSel, talking, emergency: !!a.emergency,
+        priority: isSel ? 0 : a.emergency ? 1 : talking ? 2 : a.on_ground ? 4 : 3,
+      });
+    }
+    // Declutter: place data tags in priority order and skip any tag that would
+    // overlap one already placed. Blips and velocity leaders always stay.
+    tags.sort((a, b) => a.priority - b.priority || b.spdNum - a.spdNum);
+    const placed = [];
+    for (const t of tags) {
+      const tagW = Math.max(t.cs.length, 9) * 6.2 * dpr + 8 * dpr;
+      const rect = {
+        x1: t.x + 8 * dpr, x2: t.x + 10 * dpr + tagW,
+        y1: t.y - 17 * dpr, y2: t.y + 11 * dpr,
+      };
+      if (!t.isSel && placed.some(o => !(rect.x2 < o.x1 || rect.x1 > o.x2 || rect.y2 < o.y1 || rect.y1 > o.y2))) continue;
+      placed.push(rect);
       ctx.textAlign = "left";
-      if (isSel) {
+      if (t.isSel) {
         ctx.fillStyle = "rgba(255,216,77,.12)";
-        ctx.fillRect(x + 7 * dpr, y - 16 * dpr, (Math.max(cs.length, 9)) * 6.2 * dpr + 6 * dpr, 26 * dpr);
+        ctx.fillRect(t.x + 7 * dpr, t.y - 16 * dpr, Math.max(t.cs.length, 9) * 6.2 * dpr + 6 * dpr, 26 * dpr);
       }
-      ctx.fillStyle = a.emergency ? "#ff6b73" : talking ? "#7cc4ff" : (isSel ? "#ffe08a" : "#cfe6d8");
-      ctx.fillText(cs, x + 10 * dpr, y - 5 * dpr);
-      ctx.fillStyle = a.emergency ? "#ff6b73" : talking ? "#7cc4ff" : (isSel ? "#ffe08a" : "rgba(180,214,196,.7)");
-      ctx.fillText(`${fl} ${spd}`, x + 10 * dpr, y + 6 * dpr);
-      if (dimTalk) ctx.globalAlpha = 1;
+      ctx.globalAlpha = t.talking && !App.blinkOn() ? 0.4 : 1;
+      ctx.fillStyle = t.emergency ? "#ff6b73" : t.talking ? "#7cc4ff" : (t.isSel ? "#ffe08a" : "#cfe6d8");
+      ctx.fillText(t.cs, t.x + 10 * dpr, t.y - 5 * dpr);
+      ctx.fillStyle = t.emergency ? "#ff6b73" : t.talking ? "#7cc4ff" : (t.isSel ? "#ffe08a" : "rgba(180,214,196,.7)");
+      ctx.fillText(`${t.fl} ${t.spd}`, t.x + 10 * dpr, t.y + 6 * dpr);
+      ctx.globalAlpha = 1;
     }
     // Drop paint state for contacts that have left the region.
     if (paint.size > blips.length + 100) {
@@ -749,8 +809,11 @@ App.radar = (function () {
       <div class="sp-section-title">TRACK HISTORY<span class="sp-divider"></span></div>
       <div id="spHist" class="sp-hist"></div>
       <div class="sp-section-title">ACARS<span class="sp-divider"></span></div>
-      <div id="spAcars" class="sp-acars"><div class="dim">loading…</div></div>`;
+      <div id="spAcars" class="sp-acars"><div class="dim">loading…</div></div>
+      <div class="sp-section-title">AIRFRAME &amp; HISTORY<span class="sp-divider"></span></div>
+      <div id="spRecords" class="sp-records"><div class="dim">loading public records…</div></div>`;
     renderHistory(icao);
+    renderRecords(icao, a, null);
 
     const trackBtn = document.getElementById("spTrack");
     if (trackBtn) trackBtn.addEventListener("click", () => {
@@ -758,6 +821,7 @@ App.radar = (function () {
       // Tracking is a map behaviour, so switch there first if needed.
       const onMap = mode === "map";
       if (want && !onMap) setMode("map");
+      if (want && App.mapGl && App.mapGl.is3d) App.mapGl.setMode3d(false);
       setTimeout(() => {
         App.mapGl.setTracking(want);
         syncTrackBtn();
@@ -791,8 +855,44 @@ App.radar = (function () {
       const hero = document.getElementById("spHeroLabel");
       if (hero) hero.textContent = [ac.registration, ac.type].filter(Boolean).join(" · ") || hero.textContent;
       loadPhoto(icao, ac.type, ac.registration, ac.manufacturer);
-    } catch (e) { loadPhoto(icao); /* still try the airframe photo */ }
+      renderRecords(icao, a, ac);
+    } catch (e) { loadPhoto(icao); renderRecords(icao, a, null); /* still try the airframe photo */ }
     renderAcars(icao);
+  }
+
+  // Public airframe records. Damage reports, repair work and maintenance logs
+  // are private records, so the panel links to the official public sources
+  // (registry, accident database, airworthiness directives, photo history).
+  function renderRecords(icao, a, ac) {
+    const host = document.getElementById("spRecords");
+    if (!host || !a) return;
+    ac = ac || {};
+    const reg = String(ac.registration || "").trim();
+    const type = String(ac.type || a.type || "").trim();
+    const maker = String(ac.manufacturer || "").trim();
+    const operator = String(ac.operator || "").trim();
+    const hex = String(a.icao24 || "").toUpperCase();
+    const facts = [
+      ["REGISTRATION", reg || "Not in public lookup"],
+      ["AIRFRAME", [maker, type].filter(Boolean).join(" ") || "Not in public lookup"],
+      ["OPERATOR", operator || "Not in public lookup"],
+      ["ICAO24 ADDRESS", hex || "—"],
+    ];
+    const isUS = /^N/.test(reg.toUpperCase());
+    const query = encodeURIComponent(reg || a.callsign || hex);
+    const links = [
+      isUS
+        ? { label: "FAA Aircraft Registry", note: "Owner, registration and airworthiness records", href: "https://registry.faa.gov/aircraftinquiry/Search/NNumberInquiry?NNumberTxt=" + encodeURIComponent(reg) }
+        : { label: "FAA Aircraft Registry", note: "US N-number records · non-US marks use their national registry", href: "https://registry.faa.gov/aircraftinquiry/" },
+      { label: "NTSB investigation database (CAROL)", note: "US accident and incident reports by registration or operator", href: "https://carol.ntsb.gov/" },
+      { label: "FAA Airworthiness Directives", note: "Required inspections, repairs and modifications by aircraft type", href: "https://www.faa.gov/regulations_policies/airworthiness_directives" },
+      { label: "EASA Airworthiness Directives", note: "European ADs for Airbus, Boeing and other types", href: "https://ad.easa.europa.eu/" },
+      { label: "Planespotters airframe history", note: "Owner history, photos and sightings for this registration", href: "https://www.planespotters.net/search?q=" + query },
+    ];
+    host.innerHTML = `
+      <div class="rec-facts">${facts.map(([k, v]) => `<div><span>${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></div>`).join("")}</div>
+      <div class="rec-note"><b>Public records only.</b> Damage reports, repair work and maintenance logs are private records. They are not in public flight data, so Skyward cannot show them. Use the official sources below for airworthiness directives, accident reports, registration and airframe history.</div>
+      <div class="rec-links">${links.map(l => `<a class="rec-link" href="${l.href}" target="_blank" rel="noopener"><span>${escapeHtml(l.label)}</span><small>${escapeHtml(l.note)}</small><i aria-hidden="true">↗</i></a>`).join("")}</div>`;
   }
 
   /* Orbital objects use the same sheet as contacts, but their "position" is
@@ -1046,6 +1146,7 @@ App.radar = (function () {
     if (mode !== "map") setMode("map");
     ensureMap().then(() => {
       if (!App.mapGl) return;
+      if (App.mapGl.is3d) App.mapGl.setMode3d(false);
       App.mapGl.flyTo(tracked.lat, tracked.lon, 9);
       App.mapGl.setTracking(true);
       document.dispatchEvent(new CustomEvent("globe:tracking", { detail: true }));

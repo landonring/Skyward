@@ -82,7 +82,9 @@ if [ "$(uname -s)" != "Darwin" ]; then
   This installer is for the macOS app.
 
     Linux:   clone the repository and run ./skyward
-    Windows: download Skyward-windows.zip and double-click Skyward.bat
+    Windows: in PowerShell, run:
+               irm https://github.com/landonring/Skyward/releases/latest/download/install-windows.ps1 | iex
+             or download Skyward-windows.zip and double-click Skyward.bat
 
   https://github.com/landonring/Skyward
 
