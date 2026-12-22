@@ -51,7 +51,7 @@ function makeCanvasTexture(w, h, draw) {
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = 8;
   return t;
 }
 
@@ -117,35 +117,36 @@ function textures() {
   });
 
   const concrete = makeCanvasTexture(512, 512, (g, w, h) => {
-    noiseFill(g, w, h, rng, [136, 138, 141], 6);
-    const slab = w / 2;
-    for (let sy = 0; sy < 2; sy++) {
-      for (let sx = 0; sx < 2; sx++) {
-        g.fillStyle = rng() < 0.5 ? "rgba(255,255,255,.035)" : "rgba(0,0,0,.045)";
-        g.fillRect(sx * slab, sy * slab, slab, slab);
-      }
-    }
-    for (let i = 0; i < 24; i++) {
-      const x = rng() * w, y = rng() * h, r = 8 + rng() * 30;
+    noiseFill(g, w, h, rng, [133, 135, 137], 5);
+    // Soft weathering patches: poured apron, not a checkerboard of tiles.
+    for (let i = 0; i < 34; i++) {
+      const x = rng() * w, y = rng() * h, r = 26 + rng() * 70;
       const rad = g.createRadialGradient(x, y, 0, x, y, r);
-      rad.addColorStop(0, `rgba(38,40,44,${0.08 + rng() * 0.1})`);
+      const dark = rng() < 0.55;
+      rad.addColorStop(0, dark ? `rgba(44,46,50,${0.05 + rng() * 0.07})` : `rgba(206,208,210,${0.04 + rng() * 0.05})`);
       rad.addColorStop(1, "rgba(0,0,0,0)");
       g.fillStyle = rad; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
     }
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 700; i++) {
+      const x = rng() * w, y = rng() * h;
+      g.fillStyle = rng() < 0.5 ? "rgba(64,66,70,.14)" : "rgba(214,216,218,.11)";
+      g.fillRect(x, y, 1 + rng() * 1.6, 1 + rng() * 1.6);
+    }
+    for (let i = 0; i < 8; i++) {
       let x = rng() * w, y = rng() * h;
-      g.strokeStyle = "rgba(48,50,54,.35)"; g.lineWidth = 0.8;
+      g.strokeStyle = `rgba(58,60,64,${0.16 + rng() * 0.12})`; g.lineWidth = 0.8;
       g.beginPath(); g.moveTo(x, y);
-      for (let k = 0; k < 5; k++) { x += (rng() - 0.5) * 36; y += (rng() - 0.5) * 36; g.lineTo(x, y); }
+      for (let k = 0; k < 4; k++) { x += (rng() - 0.5) * 26; y += (rng() - 0.5) * 26; g.lineTo(x, y); }
       g.stroke();
     }
-    g.strokeStyle = "rgba(54,58,62,.55)"; g.lineWidth = 3;
-    for (const v of [0.5, 1.0]) {
-      g.beginPath(); g.moveTo(w * v, 0); g.lineTo(w * v, h); g.stroke();
-      g.beginPath(); g.moveTo(0, h * v); g.lineTo(w, h * v); g.stroke();
+    // Faint poured-slab joints with a thin highlight beside them.
+    for (const v of [0.25, 0.75]) {
+      const p = Math.round(w * v) + 0.5;
+      g.strokeStyle = "rgba(70,73,77,.24)"; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(p, 0); g.lineTo(p, h); g.moveTo(0, p); g.lineTo(w, p); g.stroke();
+      g.strokeStyle = "rgba(222,224,226,.15)"; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(p + 2.5, 0); g.lineTo(p + 2.5, h); g.moveTo(0, p + 2.5); g.lineTo(w, p + 2.5); g.stroke();
     }
-    g.strokeStyle = "rgba(62,66,70,.45)"; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(0, 1.5); g.lineTo(w, 1.5); g.moveTo(1.5, 0); g.lineTo(1.5, h); g.stroke();
   });
 
   const roof = makeCanvasTexture(256, 256, (g, w, h) => {
@@ -293,19 +294,23 @@ function mats() {
   const std = o => new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true }, o));
   const side = THREE.DoubleSide;
   shared = {
-    terrain: std({ map: t.grass, side, roughness: 1, metalness: 0, emissive: 0x1d2a22, emissiveIntensity: 0.42, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
-    concrete: std({ map: t.concrete, side, roughness: 0.88, metalness: 0.02, emissive: 0x242628, emissiveIntensity: 0.34, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
-    asphalt: std({ map: t.asphalt, side, roughness: 0.93, metalness: 0.03, emissive: 0x1c1e22, emissiveIntensity: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 }),
-    paint: std({ roughness: 0.82, metalness: 0, side, emissive: 0x1f2226, emissiveIntensity: 0.3, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -6 }),
-    roofs: std({ map: t.roof, roughness: 0.48, metalness: 0.5, side, emissive: 0x2a323c, emissiveIntensity: 0.36 }),
-    cladding: std({ map: t.cladding, roughness: 0.68, metalness: 0.25, side, emissive: 0x2a323c, emissiveIntensity: 0.38 }),
-    glass: std({ map: t.glass, roughness: 0.24, metalness: 0.4, side, emissive: 0x1f3244, emissiveIntensity: 0.3 }),
-    corrugated: std({ map: t.corrugated, roughness: 0.55, metalness: 0.42, side, emissive: 0x2a323c, emissiveIntensity: 0.36 }),
-    metal: std({ roughness: 0.45, metalness: 0.5, side, emissive: 0x2a323c, emissiveIntensity: 0.34 }),
+    // Ground layers skip the depth buffer and draw in fixed renderOrder
+    // (terrain → skirt → concrete → asphalt → paint). MapLibre's depth range
+    // is too coarse at 3D zoom for 10-50 cm height offsets; depth testing
+    // made grass poke through aprons and turned paint and pools into shards.
+    terrain: std({ map: t.grass, side, roughness: 1, metalness: 0, emissive: 0x1d2a22, emissiveIntensity: 0.42, depthTest: false, depthWrite: false }),
+    concrete: std({ map: t.concrete, side, roughness: 0.88, metalness: 0.02, emissive: 0x242628, emissiveIntensity: 0.34, depthTest: false, depthWrite: false }),
+    asphalt: std({ map: t.asphalt, side, roughness: 0.93, metalness: 0.03, emissive: 0x1c1e22, emissiveIntensity: 0.4, depthTest: false, depthWrite: false }),
+    paint: std({ roughness: 0.82, metalness: 0, side, emissive: 0x1f2226, emissiveIntensity: 0.3, depthTest: false, depthWrite: false }),
+    roofs: std({ map: t.roof, roughness: 0.62, metalness: 0.2, side, emissive: 0x2a323c, emissiveIntensity: 0.38 }),
+    cladding: std({ map: t.cladding, roughness: 0.74, metalness: 0.12, side, emissive: 0x2a323c, emissiveIntensity: 0.4 }),
+    glass: std({ map: t.glass, roughness: 0.28, metalness: 0.22, side, emissive: 0x1f3244, emissiveIntensity: 0.36 }),
+    corrugated: std({ map: t.corrugated, roughness: 0.64, metalness: 0.18, side, emissive: 0x2a323c, emissiveIntensity: 0.36 }),
+    metal: std({ roughness: 0.55, metalness: 0.25, side, emissive: 0x2a323c, emissiveIntensity: 0.36 }),
     pools: new THREE.MeshBasicMaterial({
-      map: t.pool, vertexColors: true, transparent: true, opacity: 0.72,
+      map: t.pool, vertexColors: true, transparent: true, opacity: 0.55,
       depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-      polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -8,
+      polygonOffset: true, polygonOffsetFactor: -10, polygonOffsetUnits: -20,
     }),
   };
   return shared;
@@ -488,7 +493,7 @@ function convexHull(points) {
 function createBuilder() {
   const nb = withUV => ({ pos: [], col: [], uv: withUV ? [] : null });
   const B = {
-    terrain: nb(true), concrete: nb(true), asphalt: nb(true), paint: nb(false),
+    terrain: nb(true), skirt: nb(true), concrete: nb(true), asphalt: nb(true), paint: nb(false),
     roofs: nb(true), cladding: nb(true), glass: nb(true), corrugated: nb(true),
     metal: nb(false), pools: nb(true),
   };
@@ -839,11 +844,14 @@ export function buildAirport3d(input) {
   group.matrixAutoUpdate = false;
 
   /* ---- vertical layering (metres above the local ground plane) ---- */
+  // Ground buckets draw in fixed renderOrder without depth test; these
+  // offsets keep them clear of the depth-tested props (light pools, runway
+  // numbers, aircraft, lamps) instead of fighting over depth-buffer precision.
   const Y = {
-    terrain: 0.12, grass: 0.5, shoulder: 0.68,
-    apron: 0.98, taxilane: 1.0, runway: 1.04, taxiway: 1.03,
+    terrain: 0.15, grass: 0.55, shoulder: 0.78,
+    apron: 1.0, pad: 0.9, taxilane: 1.22, runway: 1.28, taxiway: 1.26, pool: 1.74,
   };
-  const markY = base => base + 0.06;
+  const markY = base => base + 0.16;
 
   /* ---- convert normalized layout to local metres ---- */
   const runways = [];
@@ -892,8 +900,8 @@ export function buildAirport3d(input) {
     if (pts.length < 3) continue;
     const area = Math.abs(ringArea(pts));
     if (area < 140) continue;
-    let h = t.heightM != null && isFinite(t.heightM) ? t.heightM : (15 + Math.min(1, area / 42000) * 8 + rng() * 2.2);
-    h = Math.round(clamp(h, 8, 42) * 2) / 2;
+    let h = t.heightM != null && isFinite(t.heightM) ? t.heightM : (10 + Math.min(1, area / 32000) * 6 + rng() * 1.6);
+    h = Math.round(clamp(h, 8, 34) * 2) / 2;
     const c = polyCentroid(pts);
     terms.push({ pts, area, name: t.name || "", height: h, centroid: c, bb: ringBBox(pts) });
     termRings.push({ pts, ...ringBBox(pts) });
@@ -962,7 +970,7 @@ export function buildAirport3d(input) {
   /* ---- 2. helipads ---- */
   for (const h of helipads) {
     if (!h.pts) continue;
-    b.fillPolygon(B.concrete, h.pts, Y.apron, T.apron, 12);
+    b.fillPolygon(B.concrete, h.pts, Y.apron, T.apron, 24);
     const r = clamp(Math.sqrt(h.area) * 0.32, 3.5, 9);
     const cx = h.centroid[0], cz = h.centroid[1], y = markY(Y.apron);
     b.strip(B.paint, [cx - r * 0.45, cz - r * 0.7], [cx - r * 0.45, cz + r * 0.7], 1.1, y, C.white);
@@ -972,7 +980,7 @@ export function buildAirport3d(input) {
 
   /* ---- 3. aprons: light concrete slabs ---- */
   for (const ap of aprons) {
-    b.fillPolygon(B.concrete, ap.pts, Y.apron, tint(T.apron, 0.95 + rng() * 0.07), 12);
+    b.fillPolygon(B.concrete, ap.pts, Y.apron, tint(T.apron, 0.95 + rng() * 0.07), 24);
   }
 
   /* ---- 4. runways and grass strips ---- */
@@ -993,9 +1001,9 @@ export function buildAirport3d(input) {
     }
     r.paved = true;
     r.width = clamp(r.widthM || (L > 1500 ? 45 : (L > 900 ? 32 : 22)), 16, 62);
-    b.ribbon(B.asphalt, pts, r.width + 10, Y.shoulder, T.shoulder, 10);
-    if (concrete) b.ribbon(B.concrete, pts, r.width, Y.runway, tint(T.apron, 0.8), 12);
-    else b.ribbon(B.asphalt, pts, r.width, Y.runway, T.runway, 10);
+    b.ribbon(B.asphalt, pts, r.width + 10, Y.shoulder, T.shoulder, 16);
+    if (concrete) b.ribbon(B.concrete, pts, r.width, Y.runway, tint(T.apron, 0.8), 28);
+    else b.ribbon(B.asphalt, pts, r.width, Y.runway, T.runway, 14);
   }
 
   /* ---- 5. taxiways and taxilanes ---- */
@@ -1006,9 +1014,9 @@ export function buildAirport3d(input) {
       b.ribbon(B.terrain, t.pts, t.width + 3, Y.grass, T.grassStrip, 20);
       continue;
     }
-    if (t.concrete) b.ribbon(B.concrete, t.pts, t.width, y, tint(T.apron, 0.78), 12);
-    else b.ribbon(B.asphalt, t.pts, t.width, y, t.kind === "taxilane" ? T.taxilane : T.taxiway, 10);
-    b.ribbon(B.paint, t.pts, 0.95, markY(y), C.yellow);
+    if (t.concrete) b.ribbon(B.concrete, t.pts, t.width, y, tint(T.apron, 0.78), 24);
+    else b.ribbon(B.asphalt, t.pts, t.width, y, t.kind === "taxilane" ? T.taxilane : T.taxiway, 14);
+    b.ribbon(B.paint, t.pts, 0.7, markY(y), C.yellow);
     const edges = b.offsetEdges(t.pts, t.width / 2 + 1.3);
     const edgeGroup = t.kind === "taxilane" ? "taxiLane" : "taxiBlue";
     const edgeStep = t.kind === "taxilane" ? 88 : 68;
@@ -1245,14 +1253,20 @@ export function buildAirport3d(input) {
       if (mid[0] < ap.bb.minX - 25 || mid[0] > ap.bb.maxX + 25 || mid[1] < ap.bb.minZ - 25 || mid[1] > ap.bb.maxZ + 25) continue;
       if (pointInRing(mid[0], mid[1], ap.pts) || distToRing(mid[0], mid[1], ap.pts) < 20) { nearApron = true; break; }
     }
+    if (!nearApron) {
+      for (const tr of termRings) {
+        if (mid[0] < tr.minX - 45 || mid[0] > tr.maxX + 45 || mid[1] < tr.minZ - 45 || mid[1] > tr.maxZ + 45) continue;
+        if (pointInRing(mid[0], mid[1], tr.pts) || distToRing(mid[0], mid[1], tr.pts) < 40) { nearApron = true; break; }
+      }
+    }
     if (!nearApron) continue;
-    b.ribbon(B.paint, line, 0.7, markY(Y.apron), C.yellowWorn);
+    b.ribbon(B.paint, line, 0.45, markY(Y.apron), C.yellowWorn);
     const e = line[line.length - 1];
     if (line.length >= 2) {
       const before = line[line.length - 2];
       let dx = e[0] - before[0], dz = e[1] - before[1];
       const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-      b.strip(B.paint, [e[0] - dz * 2, e[1] + dx * 2], [e[0] + dz * 2, e[1] - dx * 2], 0.5, markY(Y.apron) + 0.004, C.yellowWorn);
+      b.strip(B.paint, [e[0] - dz * 1.8, e[1] + dx * 1.8], [e[0] + dz * 1.8, e[1] - dx * 1.8], 0.4, markY(Y.apron) + 0.004, C.yellowWorn);
     }
     leadCount++;
   }
@@ -1273,6 +1287,7 @@ export function buildAirport3d(input) {
      `parking_position` nodes out on the apron (the nose stop point). Rich
      schemas may give only gate points, already out on the stand. Handle both. */
   const AIRCRAFT = AIRCRAFT_CLASSES;
+  const hasAprons = aprons.length > 0;
   const doors = gatesLocal.filter(g => g.kind === "gate");
   const parks = gatesLocal.filter(g => g.kind === "parking_position");
   for (const d of doors) d.nearTerm = nearestOnRings(d.x, d.z, termRings, 260) || null;
@@ -1284,6 +1299,10 @@ export function buildAirport3d(input) {
     if (onWall) {
       const nx = d.nearTerm.nx, nz = d.nearTerm.nz;
       d.outN = [nx, nz];
+      // Without an explicit heading, point the nose straight into the facade.
+      // A door-to-stand vector can be skewed along a long concourse and turned
+      // every stand outline into a random diamond.
+      if (d.heading == null) d.heading = ((Math.atan2(-nx, -nz) / RAD) % 360 + 360) % 360;
       let best = null, bestScore = Infinity;
       for (let i = 0; i < parks.length; i++) {
         if (parkedClaimed.has(i)) continue;
@@ -1336,6 +1355,38 @@ export function buildAirport3d(input) {
   }
   for (const d of apronGates) d.stand = { x: d.x, z: d.z };
 
+  /* ---- 7c. apron fill around terminals ----------------------------------
+     OSM often maps the terminal footprint but not the paving around it, so
+     gates and bridges end up on grass. Wrap each terminal, its nearby stands
+     and each hangar in a concrete skirt that sits just below real aprons. */
+  const addApronSkirt = (ring, padOut, nearStands) => {
+    if (!ring || ring.length < 3) return;
+    const c = polyCentroid(ring) || [0, 0];
+    const bb = ringBBox(ring);
+    const pts = [];
+    for (const p of ring) {
+      const dx = p[0] - c[0], dz = p[1] - c[1], l = Math.hypot(dx, dz) || 1;
+      const m = Math.min(padOut, l * 0.6);
+      pts.push([p[0] + (dx / l) * m, p[1] + (dz / l) * m]);
+    }
+    if (nearStands) {
+      for (const s of standList) {
+        if (s.x < bb.minX - 150 || s.x > bb.maxX + 150 || s.z < bb.minZ - 150 || s.z > bb.maxZ + 150) continue;
+        const cls = AIRCRAFT[s.sizeClass || "narrow"] || AIRCRAFT.narrow;
+        const r = Math.hypot(cls.span / 2 + 15, cls.len / 2 + 15) * 0.82;
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          pts.push([s.x + Math.cos(a) * r, s.z + Math.sin(a) * r]);
+        }
+      }
+    }
+    const hull = convexHull(pts);
+    if (hull.length < 3) return;
+    b.fillPolygon(B.skirt, hull, Y.apron - 0.14, tint(T.apron, 0.93 + rng() * 0.05), 24);
+  };
+  for (const t of terms) addApronSkirt(t.pts, 16 + Math.min(12, t.area / 9000), true);
+  for (const hg of hangars) addApronSkirt(hg.pts, 10 + Math.min(8, hg.area / 4000), false);
+
   /* ---- 8a. stand outlines, lead-in lines, nose stop bars, pushback tugs -- */
   const standDone = [];
   const standCount = { n: 0 };
@@ -1363,7 +1414,8 @@ export function buildAirport3d(input) {
     const hdgNorm = ((hdg % 360) + 360) % 360;
     s.headingDeg = hdgNorm;
     const rel = apronInfo(ax, az);
-    if (!(rel.inside || rel.dist < 55)) return;
+    const nearTerm = termRings.length > 0 && !!nearestOnRings(ax, az, termRings, 150);
+    if (hasAprons && !(rel.inside || rel.dist < 55 || nearTerm)) return;
     if (standDone.some(p => Math.hypot(p[0] - ax, p[1] - az) < 16)) return;
     standDone.push([ax, az]);
     standCount.n++;
@@ -1378,28 +1430,28 @@ export function buildAirport3d(input) {
     const cx = noseX - fx * (cls.len / 2), cz = noseZ - fz * (cls.len / 2);
     const P = (f, r) => [cx + fx * f + rx * r, cz + fz * f + rz * r];
     const y = markY(Y.apron) + 0.004;
-    const L2 = cls.len / 2 + 1.3, W2 = cls.span / 2 + 1.5;
+    const L2 = cls.len / 2 + 0.9, W2 = cls.span / 2 + 1.1;
     if (!rel.inside) {
-      // No source apron under this stand: lay a concrete pad so the aircraft
-      // never parks on grass. It sits 3 cm below real aprons to avoid z-fight.
-      const pad = [P(-L2 - 12, W2 + 6), P(L2 + 9, W2 + 6), P(L2 + 9, -W2 - 6), P(-L2 - 12, -W2 - 6)];
-      b.fillPolygon(B.concrete, pad, Y.apron - 0.03, tint(T.apron, 0.94 + rng() * 0.06), 12);
+      // No source apron under this stand: lay a concrete pad (the terminal
+      // skirt is lower still) so the aircraft never parks on grass.
+      const pad = [P(-L2 - 14, W2 + 9), P(L2 + 10, W2 + 9), P(L2 + 10, -W2 - 9), P(-L2 - 14, -W2 - 9)];
+      b.fillPolygon(B.concrete, pad, Y.pad, tint(T.apron, 0.94 + rng() * 0.06), 24);
     }
     const c1 = P(L2, W2), c2 = P(L2, -W2), c3 = P(-L2, -W2), c4 = P(-L2, W2);
-    const lw = 0.95, col = C.yellow;
-    b.strip(B.paint, c1, c2, lw, y, col);
-    b.strip(B.paint, c2, c3, lw, y, col);
-    b.strip(B.paint, c3, c4, lw, y, col);
-    b.strip(B.paint, c4, c1, lw, y, col);
+    // Thin lines keep a dense concourse readable; only the stop bar is bold.
+    b.strip(B.paint, c1, c2, 0.4, y, C.yellowWorn);
+    b.strip(B.paint, c2, c3, 0.4, y, C.yellowWorn);
+    b.strip(B.paint, c3, c4, 0.4, y, C.yellowWorn);
+    b.strip(B.paint, c4, c1, 0.4, y, C.yellowWorn);
     // Lead-in line from behind the tail up to the nose stop bar.
-    b.strip(B.paint, P(-(cls.len / 2 + 24), 0), P(-(cls.len / 2 - 1), 0), 0.8, y, col);
+    b.strip(B.paint, P(-(cls.len / 2 + 24), 0), P(-(cls.len / 2 - 1), 0), 0.5, y, C.yellow);
     // Stop bar across the nose stop point, plus a short forward tick.
-    b.strip(B.paint, [noseX - rx * 2.6, noseZ - rz * 2.6], [noseX + rx * 2.6, noseZ + rz * 2.6], 1.0, y + 0.004, col);
-    b.strip(B.paint, [noseX, noseZ], [noseX + fx * 3.4, noseZ + fz * 3.4], 0.7, y + 0.004, col);
+    b.strip(B.paint, [noseX - rx * 2.6, noseZ - rz * 2.6], [noseX + rx * 2.6, noseZ + rz * 2.6], 0.9, y + 0.004, C.yellow);
+    b.strip(B.paint, [noseX, noseZ], [noseX + fx * 3.4, noseZ + fz * 3.4], 0.5, y + 0.004, C.yellow);
     // Pushback tug parked off the nose, right of the stop bar.
     if (tugs.length < 120) {
       const tp = [noseX + rx * (cls.span / 2 + 3.4) - fx * 2.0, noseZ + rz * (cls.span / 2 + 3.4) - fz * 2.0];
-      if (rel.inside || apronInfo(tp[0], tp[1]).dist < 20) {
+      if (rel.inside || nearTerm || apronInfo(tp[0], tp[1]).dist < 20) {
         tugs.push({ x: tp[0], z: tp[1], yaw: hr + Math.PI, baseY: Y.apron });
       }
     }
@@ -1409,14 +1461,22 @@ export function buildAirport3d(input) {
   /* ---- 8b. jet bridges: rotunda at the facade, glazed tube, cab ---------- */
   const bridgeList = [];
   for (const d of wallDoors) {
-    if (d.bridge === false) continue;
+    if (d.bridge === false || !d.nearTerm) continue;
     const t = d.stand;
-    const vx = t.x - d.x, vz = t.z - d.z;
+    // Start at the terminal wall, not at the gate node, so the rotunda never
+    // floats away from the facade when OSM puts the node a few metres out.
+    const nx = d.nearTerm.nx, nz = d.nearTerm.nz;
+    const sx0 = d.nearTerm.x + nx * 1.2, sz0 = d.nearTerm.z + nz * 1.2;
+    const vx = t.x - sx0, vz = t.z - sz0;
     const dist = Math.hypot(vx, vz);
-    const ux = dist > 0.1 ? vx / dist : d.outN[0], uz = dist > 0.1 ? vz / dist : d.outN[1];
+    if (dist < 11 || dist > 96) continue;
+    const ux = vx / dist, uz = vz / dist;
+    // A bridge that runs along the facade instead of out across the apron
+    // reads as a stray dark beam. Skip it.
+    if (ux * nx + uz * nz < 0.45) continue;
     // Cab sits at the forward aircraft door, just past the nose stop point.
-    const len = clamp(dist + 3.5, 12, 95);
-    bridgeList.push({ sx0: d.x, sz0: d.z, ux, uz, len });
+    const len = clamp(dist + 3.0, 12, 95);
+    bridgeList.push({ sx0, sz0, ux, uz, len });
   }
   for (const g of apronGates) {
     if (g.bridge === false || !g.nearTerm) continue;
@@ -1424,7 +1484,7 @@ export function buildAirport3d(input) {
     const near = g.nearTerm;
     const dx = g.x - near.x, dz = g.z - near.z;
     const dist = Math.hypot(dx, dz);
-    if (dist < 16 || dist > 230) continue;
+    if (dist < 16 || dist > 140) continue;
     bridgeList.push({ sx0: near.x, sz0: near.z, ux: dx / dist, uz: dz / dist, len: dist - 15 });
   }
   let bridgeCount = 0;
@@ -1451,8 +1511,11 @@ export function buildAirport3d(input) {
       const nx = rx * side, nz = rz * side;
       b.quadN(B.cladding, [at(side, floorY, s0), at(side, floorY, s1), at(side, glass0, s1), at(side, glass0, s0)],
         T.cladding, [[0, 0], [tubeLen / 6, 0], [tubeLen / 6, 0.8 / 6], [0, 0.8 / 6]], nx, 0, nz);
+      // Glass UVs start part-way up the map so the glazing shows the lit
+      // panes with warm windows, not the dark base of the gradient.
+      const gv = 0.45, gh = (glass1 - glass0) / 4;
       b.quadN(B.glass, [at(side, glass0, s0), at(side, glass0, s1), at(side, glass1, s1), at(side, glass1, s0)],
-        T.white, [[0, 0], [tubeLen / 7.2, 0], [tubeLen / 7.2, (glass1 - glass0) / 4], [0, (glass1 - glass0) / 4]], nx, 0, nz);
+        T.white, [[0, gv], [tubeLen / 7.2, gv], [tubeLen / 7.2, gv + gh], [0, gv + gh]], nx, 0, nz);
       b.quadN(B.cladding, [at(side, glass1, s0), at(side, glass1, s1), at(side, topY, s1), at(side, topY, s0)],
         T.cladding, [[0, 0], [tubeLen / 6, 0], [tubeLen / 6, 0.7 / 6], [0, 0.7 / 6]], nx, 0, nz);
     }
@@ -1478,19 +1541,23 @@ export function buildAirport3d(input) {
         [[a[0], y0, a[2]], [c[0], y0, c[2]], [c[0], y1, c[2]], [a[0], y1, a[2]]],
         colr, [[0, v0], [w / 6, v0], [w / 6, v1], [0, v1]], nx, 0, nz);
       wallQ(cabLow, 5.5, B.cladding, T.cladding, 0, 1 / 6);
-      wallQ(5.5, 7.4, B.glass, T.white, 0, 1.9 / 4);
+      wallQ(5.5, 7.4, B.glass, T.white, 0.42, 0.42 + 1.9 / 4);
       wallQ(7.4, cabTop, B.cladding, T.cladding, 0, 1 / 6);
     }
     const roofPts = [cP(-bx, -bz, cabTop), cP(bx, -bz, cabTop), cP(bx, bz, cabTop), cP(-bx, bz, cabTop)];
     b.quadN(B.metal, roofPts, C.metalMid, null, 0, 1, 0);
     const floorPts = [cP(-bx, -bz, 4.5), cP(-bx, bz, 4.5), cP(bx, bz, 4.5), cP(bx, -bz, 4.5)];
     b.quadN(B.metal, floorPts, C.metalDark, null, 0, -1, 0);
-    // Support column with wheels at its foot.
-    const colS = s0 + (s1 - s0) * 0.64;
-    const colX = rotX + ux * colS, colZ = rotZ + uz * colS;
-    b.addBox(B.metal, colX, 0.2, colZ, 0.85, floorY - 0.2, 0.85, 0, C.pole, { top: C.metalDark });
-    b.addBox(B.metal, colX - rx * 0.75, 0.25, colZ - rz * 0.75, 0.55, 0.95, 1.5, yaw, C.metalDark, { top: C.metalDark });
-    b.addBox(B.metal, colX + rx * 0.75, 0.25, colZ + rz * 0.75, 0.55, 0.95, 1.5, yaw, C.metalDark, { top: C.metalDark });
+    // Support column with wheels at its foot; long tubes get a second leg.
+    const legAt = (frac) => {
+      const colS = s0 + (s1 - s0) * frac;
+      const colX = rotX + ux * colS, colZ = rotZ + uz * colS;
+      b.addBox(B.metal, colX, 0.2, colZ, 0.85, floorY - 0.2, 0.85, 0, C.pole, { top: C.metalDark });
+      b.addBox(B.metal, colX - rx * 0.75, 0.25, colZ - rz * 0.75, 0.55, 0.95, 1.5, yaw, C.metalDark, { top: C.metalDark });
+      b.addBox(B.metal, colX + rx * 0.75, 0.25, colZ + rz * 0.75, 0.55, 0.95, 1.5, yaw, C.metalDark, { top: C.metalDark });
+    };
+    legAt(0.64);
+    if (len > 36) legAt(0.34);
     bridgeCount++;
   }
 
@@ -1524,7 +1591,7 @@ export function buildAirport3d(input) {
       const nx = (dz / l) * ccw, nz = (-dx / l) * ccw;
       // Outer facade in three bands: cladding, glazing (mullions per metre), cladding.
       b.wall(B.cladding, p, q, lowY, glass0, nx, nz, cl, acc / 6, (acc + l) / 6, lowY / 6, glass0 / 6);
-      b.wall(B.glass, p, q, glass0, glass1, nx, nz, T.white, acc / 7.2, (acc + l) / 7.2, 0, (glass1 - glass0) / 4);
+      b.wall(B.glass, p, q, glass0, glass1, nx, nz, T.white, acc / 7.2, (acc + l) / 7.2, 0.12, 0.12 + (glass1 - glass0) / 4);
       b.wall(B.cladding, p, q, glass1, topY, nx, nz, cl, acc / 6, (acc + l) / 6, glass1 / 6, topY / 6);
       // Parapet: inner face and top cap.
       if (inner) {
@@ -1682,7 +1749,7 @@ export function buildAirport3d(input) {
     }
     b.addLight("red", ts.x, 0.12 + tpl.beaconY, ts.z);
     // A soft floodlight near the tower base.
-    b.addPool(ts.x, ts.z, 30, Y.apron + 0.08);
+    b.addPool(ts.x, ts.z, 26, Y.pool);
   }
   function nearTerminalBlocked(x, z, rings, margin) {
     for (const r of rings) {
@@ -1755,6 +1822,12 @@ export function buildAirport3d(input) {
   const addPoleSpot = (x, z) => {
     if (poleSpots.length >= 14) return;
     for (const p of poleSpots) if (Math.hypot(p[0] - x, p[1] - z) < 80) return;
+    // Masts belong on open apron: not inside a building, on a taxiway or runway.
+    if (nearTerminalBlocked(x, z, termRings, 10)) return;
+    if (nearestOnLines(x, z, taxiLines, 12)) return;
+    for (const r of runways) {
+      if (r.paved && distPointSeg(x, z, r.pts[0], r.pts[r.pts.length - 1]).d < (r.width || 30) / 2 + 12) return;
+    }
     poleSpots.push([x, z]);
   };
   for (const ap of aprons) {
@@ -1771,7 +1844,7 @@ export function buildAirport3d(input) {
     b.addBox(B.metal, x, Y.apron - 0.05, z, 0.78, 23.5, 0.78, 0, C.pole, { top: C.metalDark });
     b.addBox(B.metal, x, Y.apron + 23.45, z, 2.6, 0.5, 0.7, 0, C.metalDark, { top: C.metalLight });
     b.addLight("lamp", x, 25.1, z);
-    b.addPool(x, z, 78, Y.apron + 0.08);
+    b.addPool(x, z, 62, Y.pool);
   }
 
   /* ---- 13. assemble merged meshes ---------------------------------------- */
@@ -1790,15 +1863,16 @@ export function buildAirport3d(input) {
     group.add(m);
     return m;
   };
-  addMesh(B.terrain, sm.terrain);
-  addMesh(B.concrete, sm.concrete);
-  addMesh(B.asphalt, sm.asphalt);
+  addMesh(B.terrain, sm.terrain, { renderOrder: -50 });
+  addMesh(B.skirt, sm.concrete, { renderOrder: -40 });
+  addMesh(B.concrete, sm.concrete, { renderOrder: -30 });
+  addMesh(B.asphalt, sm.asphalt, { renderOrder: -20 });
+  addMesh(B.paint, sm.paint, { renderOrder: -10 });
   addMesh(B.cladding, sm.cladding);
   addMesh(B.corrugated, sm.corrugated);
   addMesh(B.glass, sm.glass);
   addMesh(B.roofs, sm.roofs);
   addMesh(B.metal, sm.metal);
-  addMesh(B.paint, sm.paint);
   addMesh(B.pools, sm.pools, { renderOrder: 4 });
 
   // Runway designator atlas mesh (per-airport owned texture + material).

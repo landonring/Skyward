@@ -215,7 +215,8 @@ function pushWay(w, out) {
   const kind = featureKind(w);
   if (!kind) return;
   const widthM = parseLen(w.width != null ? w.width : (w.width_m != null ? w.width_m : w.widthM));
-  const heightM = parseLen(w.height != null ? w.height : (w.height_m != null ? w.height_m : w.heightM));
+  let heightM = parseLen(w.height != null ? w.height : (w.height_m != null ? w.height_m : w.heightM));
+  if (heightM == null && w.levels != null && isFinite(Number(w.levels))) heightM = Number(w.levels) * 4;
   const heading = parseHeading(w.heading != null ? w.heading : w.direction);
   const src = w.coords || w.geometry || w.polygon || w.coordinates || w.path || w.points;
 
@@ -350,7 +351,8 @@ function ingestRich(src, out) {
   list(src.hangars, h => {
     const ring = asPolygon(h.polygon || h.coordinates || h.footprint || h.ring || h.geometry);
     if (!ring) return;
-    const heightM = parseLen(h.height != null ? h.height : (h.height_m != null ? h.height_m : h.heightM));
+    let heightM = parseLen(h.height != null ? h.height : (h.height_m != null ? h.height_m : h.heightM));
+    if (heightM == null && h.levels != null && isFinite(Number(h.levels))) heightM = Number(h.levels) * 4;
     out.hangars.push({ name: h.name || h.ref || "", heightM, polygon: ring });
   });
 

@@ -109,7 +109,8 @@ def _query(lat, lon, radius=5000):
 def _extra_tags(tags):
     """Optional 3D-generator hints, kept only when OSM has them."""
     extra = {}
-    for src, dst in (("width", "width"), ("height", "height")):
+    for src, dst in (("width", "width"), ("height", "height"),
+                     ("building:levels", "levels"), ("levels", "levels")):
         v = tags.get(src)
         if v:
             extra[dst] = v

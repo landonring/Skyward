@@ -112,8 +112,10 @@ OURAIRPORTS_RUNWAYS = "https://davidmegginson.github.io/ourairports-data/runways
 
 # Overpass API (OSM) — detailed airport ground geometry. Mirrors, tried in order.
 OVERPASS_HOSTS = [
-    # The main instance answers big airport queries (30s+); the mirrors are
-    # kept as fallbacks because their timeouts and queues vary by the hour.
+    # The French mirror answers fast and reliably; the main instance and its
+    # siblings are kept as fallbacks because their timeouts and queues vary
+    # by the hour, and one slow host can use up the whole fetch budget.
+    "https://overpass.openstreetmap.fr/api/interpreter",
     "https://overpass-api.de/api/interpreter",
     "https://z.overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",

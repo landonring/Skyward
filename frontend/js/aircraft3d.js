@@ -367,6 +367,12 @@ export function createAircraft3dLayer(opts) {
       const rim = new THREE.DirectionalLight(0x9bc8ff, 1.55);
       rim.position.set(0.8, 0.45, -0.85);
       scene.add(rim);
+      // The rig above is tuned for a Y-up world, so roofs and north-facing
+      // walls see almost no sky fill. A soft light from straight above lifts
+      // terminal roofs, jet bridges and aprons out of near-black shade.
+      const fill = new THREE.DirectionalLight(0xd6e3f5, 0.95);
+      fill.position.set(0.15, -0.35, 1);
+      scene.add(fill);
       renderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
       renderer.autoClear = false;
       renderer.outputColorSpace = THREE.SRGBColorSpace;

@@ -1302,7 +1302,7 @@ App.mapGl = (function () {
     if (!map.getLayer("globe-apt-gate-label")) {
       map.addLayer({
         id: "globe-apt-gate-label", type: "symbol", source: "globe-apt", minzoom: 15.2,
-        filter: ["all", ["==", ["get", "kind"], "gate"], ["!=", ["get", "label"], ""]],
+        filter: ["==", ["get", "kind"], "gate-label"],
         layout: {
           "text-field": ["get", "label"],
           "text-font": labelFont(),
@@ -1570,7 +1570,7 @@ App.mapGl = (function () {
     if (!map.getLayer("globe-3d-gate-label")) {
       map.addLayer({
         id: "globe-3d-gate-label", type: "symbol", source: "globe-apt", minzoom: 14.4,
-        filter: ["all", ["==", ["get", "kind"], "gate"], ["!=", ["get", "label"], ""]],
+        filter: ["==", ["get", "kind"], "gate-label"],
         layout: {
           visibility: "none",
           "text-field": ["get", "label"],
@@ -1691,11 +1691,31 @@ App.mapGl = (function () {
         geometry: { type: "Point", coordinates: [p.lon / p.n, p.lat / p.n] },
       });
     }
+    // Dots include parking positions, but labels must not double up: give
+    // each stand ref one badge, preferring the terminal gate node and falling
+    // back to the parking position for remote stands that have no gate node.
+    const gatePts = [];
     for (const g of (layout && layout.gates) || []) {
+      if (!g || !isFinite(g.lon) || !isFinite(g.lat)) continue;
       features.push({
-        type: "Feature", properties: { kind: "gate", label: g.ref || "", apt: ident },
+        type: "Feature", properties: { kind: "gate", label: "", apt: ident },
         geometry: { type: "Point", coordinates: [g.lon, g.lat] },
       });
+      const ref = String(g.ref || "").trim();
+      if (ref) gatePts.push({ g, ref, atGate: String(g.kind || "gate") === "gate" });
+    }
+    const seenRefs = new Set();
+    for (const pass of [true, false]) {
+      for (const p of gatePts) {
+        if (p.atGate !== pass) continue;
+        const key = p.ref.toUpperCase();
+        if (seenRefs.has(key)) continue;
+        seenRefs.add(key);
+        features.push({
+          type: "Feature", properties: { kind: "gate-label", label: p.ref, apt: ident },
+          geometry: { type: "Point", coordinates: [p.g.lon, p.g.lat] },
+        });
+      }
     }
     return { type: "FeatureCollection", features };
   }
@@ -2165,7 +2185,7 @@ App.mapGl = (function () {
   // (wheels on the pavement when it is on the ground) and the camera pulls
   // back to keep it in frame. Higher pitch shows the horizon and sky.
   const TRACK3D_ZOOM = 16.65, TRACK3D_PITCH = 76, TRACK3D_VISUAL_ALT = 52;
-  const GROUND_Y_3D = 1.2;   // wheels sit on top of the 3D pavement slabs
+  const GROUND_Y_3D = 1.38;  // wheels sit just above the highest 3D pavement slab
   const HERO_BOOST_3D = 1.9; // tracked model scale at ground level; grows as the camera pulls back
   const TRAFFIC_CAP_3D = 125; // compressed ceiling for untracked traffic
   const TRACK3D_CAM_K = 2.2;  // camera distance per metre of tracked altitude
