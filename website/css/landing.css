@@ -139,7 +139,7 @@ img { max-width: 100%; }
   -webkit-backdrop-filter: blur(16px) saturate(140%);
   backdrop-filter: blur(16px) saturate(140%);
 }
-/* Editorial pages have no scroll script: keep their nav readable at all times. */
+/* Editorial pages: keep the nav dark at all times so it stays readable over long text. */
 .nav:not(.nav--home) {
   background: rgba(0, 0, 0, .74);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
@@ -160,13 +160,12 @@ body.content-page-wrap, body.blog-page { padding-top: 64px; }
 }
 .mark { display: inline-flex; }
 .mark svg { width: 15px; height: 15px; fill: var(--accent); display: block; }
-.nav-links { display: flex; align-items: center; gap: 28px; margin-left: auto; }
+.nav-links { display: flex; align-items: center; gap: 28px; margin: 0 0 0 clamp(18px, 3vw, 40px); }
 .nav-links a { color: var(--ink-2); font-size: 14px; transition: color .16s; }
 .nav-links a:hover { color: var(--ink); }
 .nav .btn { margin-left: 4px; background: var(--accent); box-shadow: none; color: #14100a; font-weight: 600; }
 .nav .btn:hover { background: var(--accent-2); }
 
-.nav--home .nav-links { margin: 0 0 0 clamp(18px, 3vw, 40px); }
 .nav-end { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .nav-toggle {
   display: none;
@@ -1098,11 +1097,11 @@ html:not(.js) .tline { opacity: 1; }
 }
 
 @media (max-width: 860px) {
-  .js .nav--home .nav-links { display: none; }
+  .js .nav .nav-links { display: none; }
   .js .nav-toggle { display: grid; }
-  .js .nav--home .nav-end .btn { display: none; }
+  .js .nav .nav-end .btn { display: none; }
   /* Without JavaScript the menu sheet cannot open, so show the links inline. */
-  html:not(.js) .nav--home {
+  html:not(.js) .nav {
     position: absolute;
     height: auto;
     flex-wrap: wrap;
@@ -1111,9 +1110,10 @@ html:not(.js) .tline { opacity: 1; }
     padding-bottom: 12px;
     background: rgba(0, 0, 0, .72);
   }
-  html:not(.js) .nav--home .nav-links { order: 3; flex-basis: 100%; flex-wrap: wrap; gap: 6px 16px; margin: 0; }
+  html:not(.js) .nav .nav-links { order: 3; flex-basis: 100%; flex-wrap: wrap; gap: 6px 16px; margin: 0; }
   html:not(.js) .nav-toggle { display: none; }
   html:not(.js) .hero { padding-top: 124px; }
+  html:not(.js) body.content-page-wrap, html:not(.js) body.blog-page { padding-top: 116px; }
   .strip-note { display: none; }
   .strip-inner { gap: 8px 16px; flex-wrap: wrap; font-size: 10px; padding-top: 13px; padding-bottom: 13px; }
   .strip-inner ul { gap: 4px 14px; }

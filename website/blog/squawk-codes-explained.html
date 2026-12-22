@@ -6,14 +6,15 @@
   <title>Squawk Codes Explained: 1200, 7500, 7600, 7700 — Skyward</title>
   <meta name="description" content="What 1200, 7500, 7600 and 7700 mean, how four-digit transponder squawk codes work, and what to listen for when one appears on a public ATC feed." />
   <meta name="robots" content="index,follow" />
-  <meta name="theme-color" content="#08090a" />
+  <meta name="theme-color" content="#000000" />
   <link rel="canonical" href="https://skyward.landonringeisen.workers.dev/blog/squawk-codes-explained" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link href="/css/landing.css?v=41" rel="stylesheet" />
-  <link href="/css/blog.css?v=1" rel="stylesheet" />
+  <link href="/css/landing.css?v=42" rel="stylesheet" />
+  <link href="/css/blog.css?v=2" rel="stylesheet" />
+  <script>document.documentElement.classList.add("js");</script>
 
   <meta property="og:type" content="article" />
   <meta property="og:site_name" content="Skyward" />
@@ -35,16 +36,27 @@
 <body class="blog-page post-page">
 <a class="skip-link" href="#main-content">Skip to content</a>
 
-<header class="nav">
+<header class="nav" id="nav">
   <a class="brand" href="/"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5L21 16z"/></svg></span> Skyward</a>
   <nav class="nav-links" aria-label="Main">
-    <a href="/#features">Features</a>
-    <a href="/blog">Blog</a>
+    <a href="/#inside">Inside the app</a>
+    <a href="/blog">Journal</a>
     <a href="/glossary">Glossary</a>
-    <a href="/#faq">FAQ</a>
+    <a href="/about">About</a>
   </nav>
-  <a class="btn btn-sm" href="/#download">Get Skyward</a>
+  <div class="nav-end">
+    <a class="btn btn-sm btn-solid" href="/#download">Get Skyward</a>
+    <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navSheet"><span></span><span></span></button>
+  </div>
 </header>
+<nav class="nav-sheet" id="navSheet" aria-label="Menu" hidden>
+  <a href="/#inside">Inside the app</a>
+  <a href="/#download">Install</a>
+  <a href="/blog">Journal</a>
+  <a href="/glossary">Glossary</a>
+  <a href="/about">About</a>
+  <a class="btn btn-solid nav-sheet-cta" href="/#download">Get Skyward</a>
+</nav>
 
 <main id="main-content">
 <article class="post">
@@ -162,5 +174,6 @@
   </div>
 </footer>
 
+<script src="/js/landing.js?v=2" defer></script>
 </body>
 </html>
