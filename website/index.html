@@ -4,28 +4,28 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Skyward — live ATC, radar and 3D flight tracking</title>
-  <meta name="description" content="A live air-traffic workstation for Mac and Windows: radar, 85,000+ airports, tower audio, on-device transcripts, 3D flight tracking, flight records and playback. Free, local-first, no account." />
+  <meta name="description" content="Skyward is a free live air-traffic scope for Mac and Windows: radar, 85,000+ airports, tower audio, on-device transcripts and 3D flight tracking. No account." />
   <meta name="theme-color" content="#000000" />
   <link rel="canonical" href="https://skyward.landonringeisen.workers.dev/" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter:wght@400;500;600&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="preload" as="image" href="/assets/photos/hero-approach.jpg" />
-  <link href="/css/landing.css?v=44" rel="stylesheet" />
+  <link href="/css/landing.css?v=45" rel="stylesheet" />
   <script>document.documentElement.classList.add("js");</script>
 
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Skyward" />
   <meta property="og:url" content="https://skyward.landonringeisen.workers.dev/" />
   <meta property="og:title" content="Skyward — live ATC, radar and 3D flight tracking" />
-  <meta property="og:description" content="Radar, 85,000+ airports, tower audio, transcripts, 3D tracking, flight records, playback and a dashboard — free and local-first." />
+  <meta property="og:description" content="Radar, 85,000+ airports, tower audio, on-device transcripts, 3D tracking, flight records and playback. Free and local-first." />
   <meta property="og:image" content="https://skyward.landonringeisen.workers.dev/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Skyward — live ATC, radar and 3D flight tracking" />
-  <meta name="twitter:description" content="Radar, 85,000+ airports, tower audio, transcripts, 3D tracking, flight records, playback and a dashboard — free and local-first." />
+  <meta name="twitter:description" content="Radar, 85,000+ airports, tower audio, on-device transcripts, 3D tracking, flight records and playback. Free and local-first." />
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"Skyward","url":"https://skyward.landonringeisen.workers.dev/","logo":{"@type":"ImageObject","url":"https://skyward.landonringeisen.workers.dev/og-image.png"}},{"@type":"WebSite","name":"Skyward","url":"https://skyward.landonringeisen.workers.dev/"}]}</script>
 </head>
 <body>
@@ -34,9 +34,9 @@
 <header class="nav nav--home" id="nav">
   <a class="brand" href="/"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5L21 16z"/></svg></span> Skyward</a>
   <nav class="nav-links" aria-label="Main">
-    <a href="#inside">Inside the app</a>
+    <a href="#features">Features</a>
+    <a href="#download">Install</a>
     <a href="/blog">Journal</a>
-    <a href="/glossary">Glossary</a>
     <a href="/about">About</a>
   </nav>
   <div class="nav-end">
@@ -45,10 +45,9 @@
   </div>
 </header>
 <nav class="nav-sheet" id="navSheet" aria-label="Menu" hidden>
-  <a href="#inside">Inside the app</a>
+  <a href="#features">Features</a>
   <a href="#download">Install</a>
   <a href="/blog">Journal</a>
-  <a href="/glossary">Glossary</a>
   <a href="/about">About</a>
   <a class="btn btn-solid nav-sheet-cta" href="#download">Get Skyward</a>
 </nav>
@@ -57,270 +56,88 @@
 
   <!-- HERO -->
   <section class="hero" aria-label="Skyward">
-    <div class="hero-photo"><img src="/assets/photos/hero-approach.jpg" width="1392" height="752" alt="An airliner on short final approach at night with landing lights on, near a control tower" fetchpriority="high" decoding="async" /></div>
+    <div class="hero-photo photo-bg"><img src="/assets/photos/hero-approach.jpg" width="1392" height="752" alt="An airliner on short final approach at night with landing lights on, near a control tower" fetchpriority="high" decoding="async" /></div>
     <div class="hero-inner">
-      <p class="hero-kicker"><span class="live-dot" aria-hidden="true"></span>Live air traffic · 3D tracking · ATC audio</p>
-      <h1 class="hero-title">The whole sky,<br /><em>one scope.</em></h1>
-      <p class="hero-lede">Radar, 85,000+ airports, tower audio and on-device transcripts, 3D flight tracking and real flight records — all on your own computer. Free, no account.</p>
+      <h1 class="hero-title">The whole sky,<br />one scope.</h1>
+      <p class="hero-lede">Radar, 85,000+ airports, tower audio and 3D flight tracking. Free on your Mac or PC.</p>
       <div class="actions">
         <a class="btn btn-solid" href="#download">Install free</a>
-        <a class="btn btn-ghost" href="#inside">See what’s inside</a>
-      </div>
-    </div>
-    <div class="hero-strip">
-      <div class="strip-inner">
-        <span class="strip-label"><span class="live-dot" aria-hidden="true"></span>Live feeds</span>
-        <ul aria-label="Data sources">
-          <li>OpenSky Network</li>
-          <li>ADSB.lol</li>
-          <li>airplanes.live</li>
-          <li>adsb.fi</li>
-          <li>LiveATC.net</li>
-        </ul>
-        <span class="strip-note">No account · No API key</span>
+        <a class="btn" href="#features">See what’s inside</a>
       </div>
     </div>
   </section>
 
   <!-- STATEMENT -->
   <section class="statement" data-reveal>
-    <div class="statement-grid">
-      <p class="label statement-num"><span>01</span> The idea</p>
-      <p class="statement-copy">The sky is never empty. It is a hundred conversations, <em>happening at once.</em></p>
+    <p class="statement-copy">The sky is never empty. It is a hundred conversations, happening at once.</p>
+  </section>
+
+  <!-- SCENE: PILOT MESSAGES -->
+  <section class="scene" id="messages" aria-label="Pilot messages">
+    <div class="scene-bg photo-bg" aria-hidden="true"><img src="/assets/photos/cockpit-dusk.jpg" width="1392" height="752" alt="" loading="lazy" decoding="async" /></div>
+    <div class="scene-copy" data-reveal>
+      <h2>Read what the crew sends, as they send it.</h2>
+      <p>ACARS data link as clean text. Optional AI turns the shorthand into one plain sentence.</p>
     </div>
   </section>
 
-  <!-- CHAPTER: PILOT MESSAGES -->
-  <section class="chapter" id="messages" aria-label="Pilot messages">
-    <div class="chapter-bg" aria-hidden="true"><img src="/assets/photos/cockpit-dusk.jpg" width="1392" height="752" alt="" loading="lazy" decoding="async" /></div>
-    <div class="chapter-inner">
-      <div class="chapter-copy" data-reveal>
-        <p class="label"><span>02</span> Pilot messages</p>
-        <h2 class="chapter-title">Read what the <em>crew sends.</em></h2>
-        <p class="chapter-body">Skyward shows ACARS messages from the aircraft you select as clean data link text, not a wall of code. With optional AI, it turns aviation shorthand into one plain sentence.</p>
-        <p class="chapter-note">Optional AI: your own provider key or a local Ollama model. Everything else in Skyward needs no AI.</p>
-      </div>
-      <div class="console" data-reveal role="group" aria-label="Example ACARS message and plain-English decode">
-        <div class="console-bar">
-          <span class="console-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="console-title">ACARS · Example</span>
-          <span class="console-tag">Data link</span>
-        </div>
-        <div class="console-body">
-          <p class="console-raw"><span class="typed">KATL OPS / WE HAVE A MEDICAL EMERGENCY ON BOARD / REQUEST PRIORITY ARRIVAL</span><span class="caret" aria-hidden="true"></span></p>
-          <div class="console-decode">
-            <p class="decode-label">In plain English</p>
-            <p class="decode-text">The crew is asking Atlanta for priority because someone on board needs urgent medical help.</p>
-          </div>
-        </div>
-        <div class="console-foot"><span>Example message for illustration</span><span>Decode uses optional AI</span></div>
-      </div>
+  <!-- SCENE: ATC RADIO -->
+  <section class="scene scene--radio" id="radio" aria-label="Live ATC audio">
+    <div class="scene-bg photo-bg" aria-hidden="true"><img src="/assets/photos/approach-silhouette.jpg" width="1392" height="752" alt="" loading="lazy" decoding="async" /></div>
+    <div class="scene-copy" data-reveal>
+      <h2>Hear the tower. Read every word.</h2>
+      <p>Tower, ground and approach audio beside the map. Transcripts run on your device and split controller from pilot.</p>
     </div>
   </section>
 
-  <!-- CHAPTER: ATC RADIO -->
-  <section class="chapter chapter--flip" id="radio" aria-label="Live ATC audio">
-    <div class="chapter-bg" aria-hidden="true"><img src="/assets/photos/approach-silhouette.jpg" width="1392" height="752" alt="" loading="lazy" decoding="async" /></div>
-    <div class="chapter-inner">
-      <div class="radio" data-reveal role="group" aria-label="Example ATC radio exchange">
-        <div class="radio-head">
-          <div>
-            <p class="radio-station">KATL Tower · 119.1</p>
-            <p class="radio-sub">LiveATC feed catalog · local transcript</p>
-          </div>
-          <span class="radio-live">Example</span>
-        </div>
-        <div class="wave" aria-hidden="true">
-          <i style="--h:26%;--i:0"></i><i style="--h:44%;--i:1"></i><i style="--h:62%;--i:2"></i><i style="--h:80%;--i:3"></i><i style="--h:58%;--i:4"></i><i style="--h:38%;--i:5"></i><i style="--h:72%;--i:6"></i><i style="--h:90%;--i:7"></i><i style="--h:64%;--i:8"></i><i style="--h:42%;--i:9"></i><i style="--h:30%;--i:10"></i><i style="--h:54%;--i:11"></i><i style="--h:76%;--i:12"></i><i style="--h:92%;--i:13"></i><i style="--h:68%;--i:14"></i><i style="--h:48%;--i:15"></i><i style="--h:32%;--i:16"></i><i style="--h:24%;--i:17"></i><i style="--h:46%;--i:18"></i><i style="--h:70%;--i:19"></i><i style="--h:88%;--i:20"></i><i style="--h:60%;--i:21"></i><i style="--h:40%;--i:22"></i><i style="--h:56%;--i:23"></i><i style="--h:82%;--i:24"></i><i style="--h:94%;--i:25"></i><i style="--h:72%;--i:26"></i><i style="--h:50%;--i:27"></i><i style="--h:34%;--i:28"></i><i style="--h:28%;--i:29"></i><i style="--h:52%;--i:30"></i><i style="--h:74%;--i:31"></i><i style="--h:86%;--i:32"></i><i style="--h:62%;--i:33"></i><i style="--h:44%;--i:34"></i><i style="--h:30%;--i:35"></i>
-        </div>
-        <ol class="transcript">
-          <li class="tline tline--atc is-active"><span class="trole">Tower</span><p>Delta 1298, runway 27L, cleared to land.</p></li>
-          <li class="tline tline--pilot"><span class="trole">Pilot</span><p>Cleared to land runway 27L, Delta 1298.</p></li>
-          <li class="tline tline--atc"><span class="trole">Tower</span><p>SkyWest 4821, continue downwind. Traffic to follow is a Boeing 737 on a three mile final.</p></li>
-          <li class="tline tline--pilot"><span class="trole">Pilot</span><p>Looking for traffic, SkyWest 4821.</p></li>
-        </ol>
-        <div class="radio-foot">Example exchange for illustration · speech-to-text runs on your machine</div>
-      </div>
-      <div class="chapter-copy" data-reveal>
-        <p class="label"><span>03</span> ATC radio</p>
-        <h2 class="chapter-title">Hear the frequency. <em>Read every word.</em></h2>
-        <p class="chapter-body">Tower, ground and approach feeds sit beside the map. Skyward transcribes them on your machine and splits the exchange into controller and pilot lines, so you never lose your place in the pattern.</p>
-        <p class="chapter-note">LiveATC feeds catalogued for major airports · transcripts stay on your device</p>
-      </div>
+  <!-- SCENE: 3D TRACKING -->
+  <section class="scene scene--tracking" id="tracking" aria-label="3D tracking">
+    <div class="scene-bg photo-bg" aria-hidden="true"><img src="/assets/photos/light-trails.jpg" width="1392" height="752" alt="" loading="lazy" decoding="async" /></div>
+    <div class="scene-copy" data-reveal>
+      <h2>Follow any flight in 3D.</h2>
+      <p>Real models for the A320 family, A350, A380, 737 and 787. Callsign, altitude and speed stay beside the plane.</p>
     </div>
   </section>
 
-  <!-- CHAPTER: EMERGENCY WATCH -->
-  <section class="chapter" id="emergency" aria-label="Emergency squawks">
-    <div class="chapter-bg" aria-hidden="true"><img src="/assets/photos/light-trails.jpg" width="1392" height="752" alt="" loading="lazy" decoding="async" /></div>
-    <div class="chapter-inner">
-      <div class="chapter-copy" data-reveal>
-        <p class="label"><span>04</span> Emergency watch</p>
-        <h2 class="chapter-title">Know the moment a flight <em>needs help.</em></h2>
-        <p class="chapter-body">Transponders can say what words cannot. Skyward’s dashboard watches emergency squawks across the globe and puts them at the top of the board.</p>
-        <p class="chapter-note">7500, 7600 and 7700 squawks · updated with live traffic</p>
-      </div>
-      <div class="squawks" data-reveal>
-        <div class="squawk">
-          <span class="squawk-code">7500</span>
-          <b>Unlawful interference</b>
-          <span>Someone is interfering with the flight.</span>
-        </div>
-        <div class="squawk">
-          <span class="squawk-code">7600</span>
-          <b>Radio failure</b>
-          <span>The crew cannot talk on the radio.</span>
-        </div>
-        <div class="squawk squawk--hot">
-          <span class="squawk-code">7700</span>
-          <b>General emergency</b>
-          <span>The crew needs priority and help, now.</span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- SHOWCASE -->
-  <section class="showcase" id="inside">
-    <header class="showcase-head" data-reveal>
-      <p class="label">Inside the app</p>
-      <h2 class="title">Everything on <em>one screen.</em></h2>
-      <p class="body">A live traffic scope, airport diagrams, tower audio, on-device transcripts, 3D tracking, flight records and playback — built for Mac and Windows, and usable in a phone browser too.</p>
+  <!-- FEATURES -->
+  <section class="features" id="features">
+    <header class="section-head" data-reveal>
+      <h2>Everything on one screen.</h2>
+      <p>A live traffic scope built for Mac and Windows, in the browser on your phone, too.</p>
     </header>
 
-    <div class="features">
+    <ul class="feature-grid">
+      <li data-reveal><b>Live radar</b><span>Sweep, range rings and 50 to 400 NM ranges. Every contact shows callsign, altitude, speed and climb.</span></li>
+      <li data-reveal><b>Airports &amp; weather</b><span>85,000+ airports with ground diagrams, runways and clear weather cards.</span></li>
+      <li data-reveal><b>Emergency watch</b><span>Emergency squawks, ground stops, TFRs and special-use airspace at the top of the dashboard.</span></li>
+      <li data-reveal><b>Airframe &amp; history</b><span>Registration, operator and links to the FAA registry, NTSB, airworthiness directives and Planespotters.</span></li>
+      <li data-reveal><b>Playback</b><span>Rewind the last hour, 12 hours, day or week. Contacts glide between frames.</span></li>
+      <li data-reveal><b>Desktop &amp; mobile</b><span>A Mac and Windows app, plus the same scope in a phone browser.</span></li>
+    </ul>
 
-      <article class="feature" data-reveal>
-        <div class="feature-head">
-          <span class="feature-num">01</span>
-          <p class="feature-label">3D tracking</p>
-        </div>
-        <div class="feature-main">
-          <h3>Follow any flight <em>in 3D.</em></h3>
-          <p>Pick a contact and the map drops into a chase view. Real aircraft models cover the A320 family, A350, A380, 737 and 787, with callsign, type, altitude, speed, heading and vertical speed beside the plane.</p>
-          <ul class="feature-tags">
-            <li>Chase view</li>
-            <li>A320 family</li>
-            <li>A350</li>
-            <li>A380</li>
-            <li>737</li>
-            <li>787</li>
-          </ul>
-        </div>
-      </article>
-
-      <article class="feature" data-reveal>
-        <div class="feature-head">
-          <span class="feature-num">02</span>
-          <p class="feature-label">Live radar</p>
-        </div>
-        <div class="feature-main">
-          <h3>A real scope, <em>not a map with pins.</em></h3>
-          <p>Sweep, range rings and 50 to 400 NM ranges. Every contact shows callsign, altitude, groundspeed, heading and climb or descent. Switch between scope and map, and keep the same selection.</p>
-          <ul class="feature-tags">
-            <li>50–400 NM</li>
-            <li>Range rings</li>
-            <li>Live labels</li>
-            <li>Scope and map</li>
-          </ul>
-        </div>
-      </article>
-
-      <article class="feature" data-reveal>
-        <div class="feature-head">
-          <span class="feature-num">03</span>
-          <p class="feature-label">Airports &amp; weather</p>
-        </div>
-        <div class="feature-main">
-          <h3>Every airport, <em>down to the gate.</em></h3>
-          <p>85,000+ airports with OpenStreetMap ground diagrams, runway details and clear weather cards: a wind compass, visibility, pressure and flight rules. Raw METAR and TAF stay one tap away.</p>
-          <ul class="feature-tags">
-            <li>85,000+ airports</li>
-            <li>OpenStreetMap diagrams</li>
-            <li>Wind compass</li>
-            <li>METAR &amp; TAF</li>
-          </ul>
-        </div>
-      </article>
-
-      <article class="feature" data-reveal>
-        <div class="feature-head">
-          <span class="feature-num">04</span>
-          <p class="feature-label">Airframe &amp; history</p>
-        </div>
-        <div class="feature-main">
-          <h3>Real records. <em>No made-up history.</em></h3>
-          <p>Skyward shows the public facts for the selected aircraft: registration, airframe, operator and ICAO24 address. Maintenance logs and repair records are private, so Skyward does not invent them. It links you straight to the official sources that hold them.</p>
-          <ul class="feature-tags">
-            <li>FAA aircraft registry</li>
-            <li>NTSB CAROL investigations</li>
-            <li>FAA and EASA airworthiness directives</li>
-            <li>Planespotters photo and history</li>
-          </ul>
-        </div>
-      </article>
-
-      <article class="feature" data-reveal>
-        <div class="feature-head">
-          <span class="feature-num">05</span>
-          <p class="feature-label">Desktop &amp; mobile</p>
-        </div>
-        <div class="feature-main">
-          <h3>The same scope <em>in your pocket.</em></h3>
-          <p>The web app adapts to small screens. Scope, airport pages, the 3D HUD and the side panel all fit a phone without sideways scrolling.</p>
-          <ul class="feature-tags">
-            <li>Mac &amp; Windows app</li>
-            <li>Phone browser</li>
-          </ul>
-        </div>
-      </article>
-
-    </div>
-
-    <div class="numbers" data-reveal role="group" aria-label="Skyward at a glance">
-      <div><b>85,000+</b><span>airports</span></div>
-      <div><b>5</b><span>live ADS-B networks</span></div>
-      <div><b>7 days</b><span>of playback</span></div>
-      <div><b>0</b><span>accounts needed</span></div>
-    </div>
-
-    <div class="more-box">
-      <header data-reveal>
-        <p class="label">And more</p>
-        <h2 class="title title--sm">More in the <em>box.</em></h2>
-      </header>
-      <ul class="more-list">
-        <li data-reveal><b>Live ATC audio</b><span>LiveATC feeds for major airports: tower, ground, approach and delivery, with a mini player.</span></li>
-        <li data-reveal><b>On-device transcripts</b><span>Local Whisper speech-to-text split into controller and pilot lines.</span></li>
-        <li data-reveal><b>Dashboard</b><span>FAA ground stops, delays, closures, TFRs, special-use airspace and emergency squawks.</span></li>
-        <li data-reveal><b>Search and filters</b><span>Find airports, flights and callsigns. Filter airliners, private, military and helicopters.</span></li>
-        <li data-reveal><b>Playback</b><span>Rewind the last hour, 12 hours, day or week. Contacts glide between frames.</span></li>
-        <li data-reveal><b>Optional AI</b><span>Ask about an airport or decode ACARS with your own key or a local Ollama model. Never required.</span></li>
-        <li data-reveal><b>Local-first</b><span>Runs on your computer. No account, no subscription, no telemetry. Keys stay in your browser.</span></li>
-        <li data-reveal><b>Open source</b><span>Free under AGPL-3.0. Models and libraries are credited in the third-party notices.</span></li>
-      </ul>
-    </div>
+    <p class="features-note" data-reveal>Free, local-first and open source under AGPL-3.0. No account. No subscription.</p>
   </section>
 
-  <!-- NIGHT STATEMENT -->
-  <section class="night" aria-label="Built for people who look up">
-    <div class="night-photo" aria-hidden="true"><img src="/assets/photos/milky-way.jpg" width="1392" height="752" alt="" loading="lazy" decoding="async" /></div>
-    <div class="night-inner" data-reveal>
-      <p class="label">The long view</p>
-      <h2 class="night-title">Built for people<br /><em>who look up.</em></h2>
-      <p class="more"><a href="/about">Why we built Skyward</a></p>
-    </div>
+  <!-- NIGHT PLATE -->
+  <section class="plate" aria-hidden="true">
+    <div class="plate-photo photo-bg"><img src="/assets/photos/milky-way.jpg" width="1392" height="752" alt="" loading="lazy" decoding="async" /></div>
+  </section>
+
+  <!-- STATEMENT -->
+  <section class="statement" data-reveal>
+    <p class="statement-copy">Built for people who look up.</p>
+    <a class="statement-link" href="/about">Why we built Skyward</a>
   </section>
 
   <!-- CTA -->
   <section class="cta" aria-label="Try Skyward">
-    <div class="cta-photo" aria-hidden="true"><img src="/assets/photos/tower-dusk.jpg" width="1392" height="752" alt="" loading="lazy" decoding="async" /></div>
+    <div class="cta-photo photo-bg" aria-hidden="true"><img src="/assets/photos/tower-dusk.jpg" width="1392" height="752" alt="" loading="lazy" decoding="async" /></div>
     <div class="cta-inner" data-reveal>
-      <h2 class="cta-title">Try <em>Skyward.</em></h2>
-      <p class="cta-sub">One command on your Mac. One download on Windows. No account, no subscription.</p>
+      <h2 class="cta-title">Try Skyward.</h2>
+      <p class="cta-sub">One command on your Mac. One download on Windows. Free, no account.</p>
       <div class="actions">
         <a class="btn btn-solid" href="#download">Install free</a>
-        <a class="btn btn-ghost" href="/downloads/Skyward-windows.zip?v=2.0.0" download>Windows build</a>
+        <a class="btn" href="/downloads/Skyward-windows.zip?v=2.0.0" download>Windows build</a>
       </div>
     </div>
   </section>
@@ -328,125 +145,26 @@
   <!-- INSTALL -->
   <section class="install" id="download">
     <header class="install-head" data-reveal>
-      <p class="label">Install</p>
-      <h2 class="title">One command. <em>Then it’s open.</em></h2>
-      <p class="body">Skyward installs itself as a real Mac app — no Python to manage, no terminal left running, no account. Paste this into Terminal and press return.</p>
+      <h2>One command. Then it’s open.</h2>
+      <p>Skyward installs as a real Mac app. No Python to manage, no account.</p>
     </header>
 
-    <div class="panel" data-reveal>
-      <div class="term">
-        <div class="term-bar">
-          <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="term-label">Terminal</span>
-          <button class="copy-btn" type="button" data-copy="curl -fsSL https://github.com/landonring/Skyward/releases/latest/download/install.sh | bash">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.2"/><path d="M15 5.5H6.5A1.5 1.5 0 0 0 5 7v8.5"/></svg>
-            <span data-copy-label>Copy</span>
-          </button>
-        </div>
-        <pre class="term-body"><code>curl -fsSL https://github.com/landonring/Skyward/releases/latest/download/install.sh | bash</code></pre>
-        <p class="term-foot">2.5 MB · checked against the release’s <code>SHA256SUMS</code> before install · goes to <code>/Applications</code>, or <code>~/Applications</code> if that isn’t writable.</p>
-      </div>
-
-      <div class="panel-body">
-        <ol class="steps">
-          <li>
-            <span class="step-n" aria-hidden="true">01</span>
-            <div>
-              <b>Fetches and verifies the build</b>
-              <p>The newest release straight from GitHub, hashed and compared with the published checksum before a single file is written.</p>
-            </div>
-          </li>
-          <li>
-            <span class="step-n" aria-hidden="true">02</span>
-            <div>
-              <b>Installs a real app</b>
-              <p>Replaces any older copy, clears the quarantine flag and drops <em>Skyward</em> into Applications — icon, name, no folder of scripts.</p>
-            </div>
-          </li>
-          <li>
-            <span class="step-n" aria-hidden="true">03</span>
-            <div>
-              <b>Opens on the map, then stays current</b>
-              <p>It launches into the radar. Later releases arrive in the app itself — it checks every few hours and updates from Settings → Updates.</p>
-            </div>
-          </li>
-        </ol>
-
-        <aside class="panel-side">
-          <div class="specs">
-            <div class="spec"><span>Version</span><b>2.0.0</b></div>
-            <div class="spec"><span>macOS</span><b>11 Big Sur or later</b></div>
-            <div class="spec"><span>Chips</span><b>Apple silicon &amp; Intel</b></div>
-            <div class="spec"><span>Download</span><b>2.5 MB</b></div>
-            <div class="spec"><span>Account</span><b>Not required</b></div>
-          </div>
-          <p class="fineprint">Unsigned, because notarizing needs a paid Apple certificate. Installing with curl sidesteps the Gatekeeper prompt a browser download raises — the checksum does the verifying instead.</p>
-          <a class="alt-card" href="https://github.com/landonring/Skyward/releases/latest">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>
-            <span><b>Release notes &amp; manual download</b><small>Zip, SHA256SUMS and source on GitHub</small></span>
-            <span class="alt-arrow" aria-hidden="true">→</span>
-          </a>
-        </aside>
-      </div>
+    <div class="command" data-reveal>
+      <pre><code>curl -fsSL https://github.com/landonring/Skyward/releases/latest/download/install.sh | bash</code></pre>
+      <button class="copy-btn" type="button" data-copy="curl -fsSL https://github.com/landonring/Skyward/releases/latest/download/install.sh | bash">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.2"/><path d="M15 5.5H6.5A1.5 1.5 0 0 0 5 7v8.5"/></svg>
+        <span data-copy-label>Copy</span>
+      </button>
     </div>
 
-    <div class="other">
-      <a class="other-card" href="/downloads/Skyward-windows.zip?v=2.0.0" download>
-        <div class="other-top">
-          <span class="other-icon" aria-hidden="true">⊞</span>
-          <h3>Windows 10 &amp; 11</h3>
-        </div>
-        <p>Unzip, double-click <em>Skyward.bat</em>, and it builds its own environment. 64-bit, with Python 3.9 or newer.</p>
-        <span class="other-cta">Download the zip <span aria-hidden="true">↓</span></span>
-      </a>
+    <p class="install-meta" data-reveal>Version 2.0.0 · macOS 11 Big Sur or later · Apple silicon &amp; Intel · 2.5 MB</p>
 
-      <div class="other-card">
-        <div class="other-top">
-          <span class="other-icon" aria-hidden="true">⌫</span>
-          <h3>Update or remove</h3>
-        </div>
-        <p>New versions install themselves from inside the app. To take Skyward off the Mac — the app only, keeping your saved data — run this:</p>
-        <button class="copy-btn wide" type="button" data-copy="curl -fsSL https://github.com/landonring/Skyward/releases/latest/download/install.sh | bash -s -- --uninstall">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.2"/><path d="M15 5.5H6.5A1.5 1.5 0 0 0 5 7v8.5"/></svg>
-          <span data-copy-label>Copy uninstall command</span>
-        </button>
-      </div>
+    <div class="install-links" data-reveal>
+      <a class="btn" href="/downloads/Skyward-windows.zip?v=2.0.0" download>Windows 10 &amp; 11 zip</a>
+      <a class="btn" href="https://github.com/landonring/Skyward/releases/latest">Release notes</a>
     </div>
-  </section>
 
-  <!-- FAQ -->
-  <section class="faq" id="faq">
-    <header class="faq-head" data-reveal>
-      <p class="label">FAQ</p>
-      <h2 class="title">Questions, <em>answered.</em></h2>
-    </header>
-    <div class="faq-list">
-      <details>
-        <summary>Does it cost anything?</summary>
-        <p>No. Radar, audio, transcripts, playback, airport diagrams, 3D tracking and flight details are free with no account. Data comes from OpenSky plus free backup networks; maps and charts come from OpenStreetMap.</p>
-      </details>
-      <details>
-        <summary>Do I need an API key?</summary>
-        <p>Not for the scope, audio, transcript, playback, 3D tracking or airport diagrams — transcription runs locally. AI explanations and airport chat are optional: use any supported provider’s key, or a local Ollama model.</p>
-      </details>
-      <details>
-        <summary>Why isn’t the app notarized?</summary>
-        <p>Notarization needs a paid Apple developer certificate, which this project doesn’t have. The curl installer avoids the “unidentified developer” prompt a browser download triggers, and verifies the release checksum instead. If you install from a zip by hand, approve it once in System Settings → Privacy &amp; Security → Open Anyway.</p>
-      </details>
-      <details>
-        <summary>How do updates work?</summary>
-        <p>Skyward checks GitHub for a newer release at launch and every few hours after that. When one exists, Settings → Updates offers it; installing swaps the app in place and reopens it. Your settings, caches and history are left alone.</p>
-      </details>
-      <details>
-        <summary>Does it work outside the United States?</summary>
-        <p>Yes. ADS-B traffic, the airport database and 3D tracking are worldwide. FAA ground programs and special-use airspace are US-only because that is the data the FAA publishes.</p>
-      </details>
-      <details>
-        <summary>Where does the aircraft history come from?</summary>
-        <p>From public sources. Skyward shows the airframe facts it can verify and links to the FAA registry, NTSB CAROL, FAA and EASA airworthiness directives, and Planespotters. Private maintenance and repair logs are not public, so Skyward never makes them up.</p>
-      </details>
-    </div>
-    <p class="faq-foot">More questions? Read the <a href="/faq">full FAQ</a> or the <a href="/data-sources">data sources</a>.</p>
+    <p class="install-fine" data-reveal>Checked against the release’s <code>SHA256SUMS</code> before install. The build is unsigned, so curl skips the Gatekeeper prompt a browser download raises. Questions? Read the <a href="/faq">FAQ</a>.</p>
   </section>
 
 </main>
@@ -455,12 +173,12 @@
   <div class="footer-grid">
     <div class="footer-brand">
       <a class="brand" href="/"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5L21 16z"/></svg></span> Skyward</a>
-      <p>Live air traffic, airports and ATC in one scope. Free, local-first and open source.</p>
+      <p>Live air traffic, airports and ATC in one scope.</p>
     </div>
     <nav aria-label="Product">
       <p class="footer-label">Product</p>
       <ul>
-        <li><a href="#inside">Inside the app</a></li>
+        <li><a href="#features">Features</a></li>
         <li><a href="#download">Install</a></li>
         <li><a href="/changelog">Changelog</a></li>
         <li><a href="/data-sources">Data sources</a></li>
@@ -486,12 +204,10 @@
     </nav>
   </div>
   <div class="footer-fine">
-    <span>© 2026 Blue Hour Studio · Skyward</span>
-    <span>Free and open source under AGPL-3.0.</span>
-    <span>Photos are illustrations. Live data: OpenSky, ADSB.lol, airplanes.live, adsb.fi, LiveATC and OpenStreetMap.</span>
+    <span>© 2026 Blue Hour Studio · Free and open source under AGPL-3.0.</span>
   </div>
 </footer>
 
-<script src="/js/landing.js?v=3" defer></script>
+<script src="/js/landing.js?v=4" defer></script>
 </body>
 </html>

@@ -1,14 +1,5 @@
 /* Skyward editorial — static blog, category hubs and supporting pages. */
 
-.skip-link {
-  position: fixed; top: 8px; left: 8px; z-index: 100;
-  transform: translateY(-140%);
-  padding: 10px 14px; border-radius: 7px;
-  background: var(--accent); color: var(--accent-ink);
-  font: 600 13px/1 var(--sans);
-}
-.skip-link:focus { transform: translateY(0); }
-
 .blog-page, .content-page-wrap { padding-top: 64px; }
 
 /* --------------------------------------------------------------- blog hero */
@@ -23,7 +14,7 @@
   content: "";
   position: absolute; z-index: -1;
   width: 720px; height: 440px; right: -240px; top: -180px;
-  background: radial-gradient(closest-side, rgba(255,176,32,.09), transparent);
+  background: radial-gradient(closest-side, rgba(255,255,255,.06), transparent);
   pointer-events: none;
 }
 .blog-hero h1, .category-hero h1 {
@@ -76,7 +67,7 @@
   font: 500 12px/1.3 var(--mono);
   letter-spacing: .03em;
 }
-.section-line > a:hover { color: var(--accent); }
+.section-line > a:hover { color: var(--ink); }
 
 .blog-grid {
   display: grid;
@@ -104,14 +95,14 @@
 .blog-card.featured {
   grid-column: span 2;
   background:
-    radial-gradient(700px 260px at 0% 0%, rgba(255,176,32,.09), transparent 70%),
-    radial-gradient(500px 260px at 100% 100%, rgba(61,220,151,.05), transparent 70%),
+    radial-gradient(700px 260px at 0% 0%, rgba(255,255,255,.07), transparent 70%),
+    radial-gradient(500px 260px at 100% 100%, rgba(255,255,255,.035), transparent 70%),
     var(--surface);
 }
 .blog-card.featured h3 { font-size: clamp(22px, 2.4vw, 30px); max-width: 18ch; }
 .card-kicker {
   margin-bottom: 12px;
-  color: var(--accent);
+  color: var(--ink-2);
   font: 600 10px/1 var(--mono);
   letter-spacing: .16em;
   text-transform: uppercase;
@@ -167,7 +158,7 @@
 .category-card p { max-width: 58ch; color: var(--muted); font-size: 13.5px; line-height: 1.65; }
 .category-card b {
   display: inline-block; margin-top: 18px;
-  color: var(--accent); font: 500 11px/1 var(--mono);
+  color: var(--ink); font: 500 11px/1 var(--mono);
 }
 .category-count {
   margin-top: 18px;
@@ -191,7 +182,7 @@
   font: 500 10.5px/1.5 var(--mono);
   letter-spacing: .025em;
 }
-.breadcrumbs a:hover { color: var(--accent); }
+.breadcrumbs a:hover { color: var(--ink); }
 .breadcrumbs span[aria-current="page"] { color: var(--muted); }
 
 .post-head { max-width: 800px; }
@@ -215,7 +206,7 @@
   font: 500 10.5px/1.5 var(--mono);
 }
 .post-meta a { color: var(--muted); border-bottom: 1px solid var(--line); }
-.post-meta a:hover { color: var(--accent); border-color: var(--accent); }
+.post-meta a:hover { color: var(--ink); border-color: rgba(255,255,255,.5); }
 
 .toc {
   margin: 38px 0 42px;
@@ -237,7 +228,7 @@
 }
 .toc li { margin: 0 0 8px; color: var(--muted-2); font-size: 12.5px; line-height: 1.45; }
 .toc a { color: var(--muted); }
-.toc a:hover { color: var(--accent); }
+.toc a:hover { color: var(--ink); }
 
 .post-body {
   max-width: 740px;
@@ -264,17 +255,17 @@
 }
 .post-body p { margin: 0 0 20px; }
 .post-body a {
-  color: #ffd27a;
-  border-bottom: 1px solid rgba(255,176,32,.35);
+  color: var(--ink);
+  border-bottom: 1px solid rgba(255,255,255,.35);
 }
-.post-body a:hover { color: var(--accent); border-color: var(--accent); }
+.post-body a:hover { color: var(--ink); border-color: var(--ink); }
 .post-body ul, .post-body ol { margin: 0 0 22px; padding-left: 24px; }
 .post-body li { margin: 0 0 9px; padding-left: 3px; }
 .post-body strong { color: var(--text); font-weight: 600; }
 .post-body blockquote {
   margin: 28px 0;
   padding: 2px 0 2px 22px;
-  border-left: 2px solid var(--accent);
+  border-left: 2px solid var(--ink-3);
   color: var(--muted);
   font-style: italic;
 }
@@ -289,7 +280,7 @@
 .post-body th { color: var(--text); font: 600 10px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
 .post-body code {
   padding: 2px 5px; border: 1px solid var(--line); border-radius: 4px;
-  background: var(--bg-soft); color: #ffd27a;
+  background: var(--bg-soft); color: #f2f2f2;
   font: 500 12.5px/1.5 var(--mono);
 }
 .post-body .note {
@@ -319,10 +310,10 @@
   display: flex; align-items: center; justify-content: space-between; gap: 28px;
   margin: 22px 0 48px;
   padding: 27px 26px;
-  border: 1px solid #3a2c12;
+  border: 1px solid var(--line);
   border-radius: 13px;
   background:
-    radial-gradient(420px 180px at 0% 0%, rgba(255,176,32,.1), transparent 75%),
+    radial-gradient(420px 180px at 0% 0%, rgba(255,255,255,.06), transparent 75%),
     var(--surface);
 }
 .post-cta h2 {
@@ -348,7 +339,7 @@
 }
 .related-card:hover { border-color: #30363c; background: var(--surface); }
 .related-card span {
-  color: var(--accent);
+  color: var(--ink-2);
   font: 600 9px/1 var(--mono);
   letter-spacing: .12em;
   text-transform: uppercase;
@@ -392,9 +383,6 @@
 .faq-page h3 { margin-top: 28px !important; }
 
 /* ---------------------------------------------------------------- footer */
-.footer-links { flex-wrap: wrap; justify-content: flex-end; row-gap: 7px; }
-.footer-inner { flex-wrap: wrap; }
-
 @media (max-width: 960px) {
   .blog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .blog-card.featured { grid-column: span 2; }
