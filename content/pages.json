@@ -93,7 +93,7 @@
     "slug": "changelog",
     "title": "Changelog",
     "kicker": "Release notes",
-    "description": "Skyward release notes: 3D flight tracking, the airframe and history panel, verified in-app updates and the earlier public radar feature set.",
+    "description": "Skyward release notes: full 3D airports and city buildings, 3D flight tracking, the airframe and history panel and the earlier public radar feature set.",
     "body": "changelog.html",
     "schema_type": "WebPage"
   }

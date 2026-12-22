@@ -10,7 +10,7 @@
 #
 #   ... | bash -s -- --uninstall [--purge]     uninstall (--purge: also data)
 #   ... | bash -s -- --prefix DIR              install somewhere else
-#   bash install.sh path/to/Skyward-2.0.0.zip   install a local build
+#   bash install.sh path/to/Skyward-2.1.0.zip   install a local build
 #
 # Environment: SKYWARD_BASE_URL (release download folder),
 #              SKYWARD_VERSION (pick a version instead of the newest).

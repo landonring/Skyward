@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Changelog — Skyward</title>
-  <meta name="description" content="Skyward release notes: 3D flight tracking, the airframe and history panel, verified in-app updates and the earlier public radar feature set." />
+  <meta name="description" content="Skyward release notes: full 3D airports and city buildings, 3D flight tracking, the airframe and history panel and the earlier public radar feature set." />
   <meta name="robots" content="index,follow" />
   <meta name="theme-color" content="#000000" />
   <link rel="canonical" href="https://skyward.landonringeisen.workers.dev/changelog" />
@@ -20,16 +20,16 @@
   <meta property="og:site_name" content="Skyward" />
   <meta property="og:url" content="https://skyward.landonringeisen.workers.dev/changelog" />
   <meta property="og:title" content="Changelog — Skyward" />
-  <meta property="og:description" content="Skyward release notes: 3D flight tracking, the airframe and history panel, verified in-app updates and the earlier public radar feature set." />
+  <meta property="og:description" content="Skyward release notes: full 3D airports and city buildings, 3D flight tracking, the airframe and history panel and the earlier public radar feature set." />
   <meta property="og:image" content="https://skyward.landonringeisen.workers.dev/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Changelog — Skyward" />
-  <meta name="twitter:description" content="Skyward release notes: 3D flight tracking, the airframe and history panel, verified in-app updates and the earlier public radar feature set." />
+  <meta name="twitter:description" content="Skyward release notes: full 3D airports and city buildings, 3D flight tracking, the airframe and history panel and the earlier public radar feature set." />
   <meta name="twitter:image" content="https://skyward.landonringeisen.workers.dev/og-image.png" />
   
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Changelog","url":"https://skyward.landonringeisen.workers.dev/changelog","description":"Skyward release notes: 3D flight tracking, the airframe and history panel, verified in-app updates and the earlier public radar feature set."},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://skyward.landonringeisen.workers.dev/"},{"@type":"ListItem","position":2,"name":"Changelog","item":"https://skyward.landonringeisen.workers.dev/changelog"}]}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Changelog","url":"https://skyward.landonringeisen.workers.dev/changelog","description":"Skyward release notes: full 3D airports and city buildings, 3D flight tracking, the airframe and history panel and the earlier public radar feature set."},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://skyward.landonringeisen.workers.dev/"},{"@type":"ListItem","position":2,"name":"Changelog","item":"https://skyward.landonringeisen.workers.dev/changelog"}]}]}</script>
 </head>
 <body class="content-page-wrap">
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -65,10 +65,23 @@
   <header class="content-head">
     <p class="eyebrow">Release notes</p>
     <h1>Changelog</h1>
-    <p class="page-dek">Skyward release notes: 3D flight tracking, the airframe and history panel, verified in-app updates and the earlier public radar feature set.</p>
+    <p class="page-dek">Skyward release notes: full 3D airports and city buildings, 3D flight tracking, the airframe and history panel and the earlier public radar feature set.</p>
   </header>
   <div class="post-body">
 <p class="note">Skyward's public downloads update in place. The app checks <code>/version.json</code> and can tell you when a newer release is available.</p>
+
+<div class="release">
+  <p class="release-date">December 22, 2026 · 2.1.0</p>
+  <h2 id="full-3d-airports-city-buildings-and-live-traffic">Full 3D airports, city buildings and live traffic</h2>
+  <ul>
+    <li>3D mode now draws major airports in WebGL: runways with markings, taxiways, terminals, jet bridges, apron floodlights and gate labels.</li>
+    <li>City buildings rise around the map as 3D blocks, with a dark dusk basemap, sky and airport labels for major fields.</li>
+    <li>The tracked aircraft, nearby traffic and airport scenes all use one WebGL layer, with navigation lights and corrected model orientation.</li>
+    <li>Opening 3D with no flight selected now eases into a busy hub airport view instead of an empty street map.</li>
+    <li>The 757, 767, 777 and 747 now use the 787 model, and 737 types use the 737 model.</li>
+    <li>Lighting and labels stay sharp on high-DPI displays.</li>
+  </ul>
+</div>
 
 <div class="release">
   <p class="release-date">December 22, 2026 · 2.0.0</p>
