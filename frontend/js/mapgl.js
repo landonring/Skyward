@@ -181,6 +181,49 @@ App.mapGl = (function () {
       },
     ],
   };
+  // Dusk sky used only while 3D mode is on. MapLibre draws the gradient and
+  // the horizon haze in WebGL; it is cleared again when 3D is left.
+  const SKY_3D = {
+    "sky-color": "#2f3338",
+    "horizon-color": "#71767c",
+    "fog-color": "#0b0d10",
+    "sky-horizon-blend": 0.5,
+    "horizon-fog-blend": 0.66,
+    "fog-ground-blend": 0.1,
+    "atmosphere-blend": 0.5,
+  };
+  // MapLibre rejects null in setSky(), so 2D clears the sky with an invisible
+  // spec instead of throwing a validation error on every 3D exit.
+  const SKY_NONE = {
+    "sky-color": "#000000",
+    "horizon-color": "#000000",
+    "fog-color": "#000000",
+    "sky-horizon-blend": 0,
+    "horizon-fog-blend": 0,
+    "fog-ground-blend": 0,
+    "atmosphere-blend": 0,
+  };
+  // Where 3D opens when no flight is selected yet: a busy hub with cached
+  // geometry so the first 3D view has terminals, lights and labels.
+  const HUB_3D = { center: [-84.4277, 33.6420], zoom: 15.15, pitch: 66, bearing: 28 };
+  // Flat 2D layers replaced by the WebGL 3D scene.
+  const HIDE_2D_IN_3D = [
+    "globe-plane", "globe-halo", "globe-label", "globe-selected",
+    "globe-base-taxi", "globe-base-runway-casing", "globe-base-runway",
+    "globe-apt-apron", "globe-apt-taxi", "globe-apt-runway-casing", "globe-apt-runway",
+    "globe-apt-runway-label", "globe-apt-gates", "globe-apt-gate-label",
+    "globe-airport-icon", "globe-airport-label",
+    "globe-camera-live", "globe-camera-icon", "globe-track-dots",
+  ];
+  // Layers that belong to 3D mode only.
+  const SHOW_3D_ONLY = [
+    "skyward-buildings-3d", "globe-3d-gate-label",
+    "globe-3d-airport-icon", "globe-3d-airport-label",
+  ];
+  const SYMBOL_HIDE_3D = [
+    "poi_stadium", "poi_park", "roadname_minor", "roadname_sec",
+    "roadname_pri", "roadname_major", "housenumber",
+  ];
   const LIB = {
     css: "https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css",
     js: "https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js",
@@ -218,6 +261,13 @@ App.mapGl = (function () {
     '<circle cx="12" cy="10.1" r="1.2" fill="#16110a"/>' +
     '<path d="M9.9 15.3 8.1 18.2l2.5-.7M14.1 15.3l1.8 2.9-2.5-.7" stroke="#ffb347" stroke-width="1.1" stroke-linecap="round" fill="none"/>' +
     '<path d="M12 17.1v2.1" stroke="#ff7a45" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  // White runway badge for the 3D airport labels, closer to a real chart tag.
+  const AIRPORT_3D_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24">' +
+    '<rect x="2" y="2" width="20" height="20" rx="6" fill="#f4f5f6"/>' +
+    '<g stroke="#15181c" stroke-width="2" stroke-linecap="round">' +
+    '<path d="M6.6 17.4 17.4 6.6"/><path d="M6.6 6.6 17.4 17.4"/></g>' +
+    '<g stroke="#f5b301" stroke-width="1.1" stroke-linecap="round">' +
+    '<path d="M6.6 17.4 17.4 6.6"/></g></svg>';
   const MARKER_LAYERS = ["globe-halo", "globe-plane"];
   const AIRPORT_LAYERS = ["globe-airport-icon", "globe-airport-label"];
   const CAMERA_LAYERS = ["globe-camera-icon"];
@@ -248,6 +298,7 @@ App.mapGl = (function () {
   // Layouts are cached per ident and fetched through a small queue so a pan
   // across a busy metro never sends a burst of Overpass queries.
   const layoutCache = new Map();   // ident -> GeoJSON FeatureCollection
+  const layoutRaw = new Map();     // ident -> raw layout (ways + gates) for 3D
   const layoutLoading = new Set();
   const layoutFailed = new Map();  // ident -> last failure (5 min cooldown)
   const layoutQueue = [];
@@ -703,6 +754,7 @@ App.mapGl = (function () {
 
   async function onStyleLoad() {
     if (!map) return;
+    clearBase3dSaved();
     map.setProjection({ type: "globe" });
     await addLayers();
     if (!map) return;
@@ -796,6 +848,22 @@ App.mapGl = (function () {
       };
       img.onerror = () => resolve(false);
       img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(AIRPORT_SVG);
+    });
+  }
+
+  function airport3dImage() {
+    if (!map || map.hasImage("globe-airport-3d")) return Promise.resolve(!!map);
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => {
+        if (!map) return resolve(false);
+        try {
+          if (!map.hasImage("globe-airport-3d")) map.addImage("globe-airport-3d", img, { pixelRatio: 2 });
+          resolve(true);
+        } catch (e) { resolve(false); }
+      };
+      img.onerror = () => resolve(false);
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(AIRPORT_3D_SVG);
     });
   }
 
@@ -910,6 +978,7 @@ App.mapGl = (function () {
     if (!map) return;
     const hasPlane = await planeImage();
     const hasAirport = await airportImage();
+    await airport3dImage();
     const hasCamera = await cameraImage();
     const hasSatellite = await satelliteImage();
     const hasLaunch = await launchImage();
@@ -1386,6 +1455,117 @@ App.mapGl = (function () {
         },
       });
     }
+    /* ---- 3D mode layers ------------------------------------------------
+       The dark basemap carries building heights in its vector tiles. A
+       fill-extrusion layer turns every footprint into a real 3D block, and
+       the 3D-only labels draw above the WebGL scene (runway tags, gate
+       badges). All of these stay hidden until 3D mode turns on. */
+    if (!map.getLayer("skyward-buildings-3d")) {
+      if (map.getSource("protomaps")) {
+        const height = ["case",
+          ["has", "height"], ["get", "height"],
+          ["has", "levels"], ["*", ["get", "levels"], 3.1],
+          ["match", ["get", "kind_detail"],
+            ["house", "detached", "garage", "garages", "shed", "hut", "roof", "greenhouse", "kiosk"], 6,
+            ["apartments", "residential", "dormitory"], 13,
+            ["commercial", "retail", "office", "hotel", "supermarket", "mall"], 12,
+            ["industrial", "warehouse", "hangar"], 11,
+            ["school", "university", "college", "hospital", "church", "cathedral"], 12,
+            8],
+        ];
+        map.addLayer({
+          id: "skyward-buildings-3d", type: "fill-extrusion", source: "protomaps",
+          "source-layer": "buildings", minzoom: 10.5,
+          layout: { visibility: "none" },
+          paint: {
+            "fill-extrusion-color": ["interpolate", ["linear"], height,
+              0, "#4b5056", 12, "#5a6067", 30, "#676d75", 70, "#7a818a", 180, "#939aa3"],
+            "fill-extrusion-height": height,
+            "fill-extrusion-base": ["coalesce", ["get", "min_height"], 0],
+            "fill-extrusion-opacity": 0.96,
+            "fill-extrusion-vertical-gradient": true,
+          },
+        });
+      } else if (map.getSource("openmaptiles")) {
+        const height = ["coalesce", ["get", "render_height"], 8];
+        map.addLayer({
+          id: "skyward-buildings-3d", type: "fill-extrusion", source: "openmaptiles",
+          "source-layer": "building", minzoom: 10.5,
+          layout: { visibility: "none" },
+          paint: {
+            "fill-extrusion-color": ["interpolate", ["linear"], height,
+              0, "#4b5056", 12, "#5a6067", 30, "#676d75", 70, "#7a818a", 180, "#939aa3"],
+            "fill-extrusion-height": height,
+            "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+            "fill-extrusion-opacity": 0.96,
+            "fill-extrusion-vertical-gradient": true,
+          },
+        });
+      }
+    }
+    if (!map.getLayer("globe-3d-gate-label")) {
+      map.addLayer({
+        id: "globe-3d-gate-label", type: "symbol", source: "globe-apt", minzoom: 14.4,
+        filter: ["all", ["==", ["get", "kind"], "gate"], ["!=", ["get", "label"], ""]],
+        layout: {
+          visibility: "none",
+          "text-field": ["get", "label"],
+          "text-font": labelFont(),
+          "text-size": ["interpolate", ["linear"], ["zoom"], 14.4, 8.8, 16, 11, 17.5, 12.5],
+          "text-padding": 5,
+          "text-optional": true,
+          "text-allow-overlap": false,
+        },
+        paint: {
+          "text-color": "#161204",
+          "text-halo-color": "#f5b301",
+          "text-halo-width": 2.5,
+          "text-halo-blur": 0,
+        },
+      });
+    }
+    if (!map.getLayer("globe-3d-airport-icon")) {
+      map.addLayer({
+        id: "globe-3d-airport-icon", type: "symbol", source: "globe-airports", minzoom: 10.5,
+        filter: ["==", ["get", "type"], "large_airport"],
+        layout: {
+          visibility: "none",
+          "icon-image": "globe-airport-3d",
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 10.5, 0.78, 15, 0.94, 17, 1.05],
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
+        },
+      });
+    }
+    if (!map.getLayer("globe-3d-airport-label")) {
+      map.addLayer({
+        id: "globe-3d-airport-label", type: "symbol", source: "globe-airports", minzoom: 10.5,
+        filter: ["==", ["get", "type"], "large_airport"],
+        layout: {
+          visibility: "none",
+          "text-field": ["format",
+            ["get", "name"], { "font-scale": 1.0 },
+            "\n", {},
+            ["case", ["!=", ["get", "iata"], ""], ["get", "iata"], ["get", "ident"]], { "font-scale": 0.92 },
+          ],
+          "text-font": labelFont(),
+          "text-size": ["interpolate", ["linear"], ["zoom"], 10.5, 10, 15, 12, 17, 13.5],
+          "text-max-width": 15,
+          "text-line-height": 1.05,
+          "text-offset": [0, 1.15],
+          "text-anchor": "top",
+          "text-optional": true,
+          "text-allow-overlap": true,
+          "text-ignore-placement": true,
+          "text-padding": 2,
+        },
+        paint: {
+          "text-color": "#f2f4f7",
+          "text-halo-color": "rgba(5,7,10,.94)",
+          "text-halo-width": 1.7,
+        },
+      });
+    }
     applyAirportLayouts();
     applyCameraSources();
     syncCameraCatalog();
@@ -1460,12 +1640,15 @@ App.mapGl = (function () {
     if (!ident) return;
     layoutCache.delete(ident);            // refresh LRU position
     layoutCache.set(ident, buildAirportLayout(layout, ident));
+    layoutRaw.set(String(ident).toUpperCase(), layout);
     while (layoutCache.size > LAYOUT_CACHE_MAX) {
       let victim = null;
       for (const key of layoutCache.keys()) {
         if (!layoutIds.includes(key) && key !== layoutSelected) { victim = key; break; }
       }
-      layoutCache.delete(victim || layoutCache.keys().next().value);
+      const drop = victim || layoutCache.keys().next().value;
+      layoutCache.delete(drop);
+      layoutRaw.delete(String(drop).toUpperCase());
     }
   }
 
@@ -1544,11 +1727,18 @@ App.mapGl = (function () {
     if (z >= LAYOUT_ZOOM) {
       const rank = { large_airport: 0, medium_airport: 1, small_airport: 2 };
       const c = map.getCenter();
-      const cap = z >= 11.5 ? 10 : (z >= 10.4 ? 7 : 5);
+      const cap = mode3d ? 8 : (z >= 11.5 ? 10 : (z >= 10.4 ? 7 : 5));
       const allowSmall = z >= 10.4;
+      // In 3D only major fields get the full geometric layout unless no major
+      // field is in view: a live Overpass query for a small field would hold
+      // up the hub the camera is actually over, so small strips are only a
+      // fallback (two nearest) when the view has nothing larger.
+      const hasMajor = viewAirports.some(r => r && (r.type === "large_airport" || r.type === "medium_airport"));
+      const wantSmall = allowSmall && (!mode3d || !hasMajor);
+      const smallCap = mode3d ? 2 : Infinity;
       const candidates = viewAirports
         .filter(r => r && r.ident && rank[r.type] != null
-          && (r.type !== "small_airport" || allowSmall))
+          && (r.type !== "small_airport" || wantSmall))
         .map(r => {
           const dx = ((r.lon - c.lng + 540) % 360) - 180;
           const dy = r.lat - c.lat;
@@ -1558,9 +1748,14 @@ App.mapGl = (function () {
         .sort((a, b) => rank[a.type] - rank[b.type] || a.d - b.d);
       // One id per field even if the nearby feed repeats a row.
       const seen = new Set();
+      let smallN = 0;
       for (const row of candidates) {
         if (ids.length >= cap) break;
         if (seen.has(row.ident)) continue;
+        if (mode3d && row.type === "small_airport") {
+          if (smallN >= smallCap) continue;
+          smallN++;
+        }
         seen.add(row.ident);
         ids.push(row.ident);
       }
@@ -1575,8 +1770,11 @@ App.mapGl = (function () {
   // Every field also gets a ground layout automatically (see syncAirportLayouts);
   // the badge is just a shortcut into that field's full page.
   function scheduleAirports() {
-    clearTimeout(apTimer);
-    apTimer = setTimeout(() => syncAirports(false), 280);
+    // Coalesce a burst of camera moves, but never starve the refresh: a
+    // follow camera that jumps every few frames must still load the fields
+    // it is flying over.
+    if (apTimer) return;
+    apTimer = setTimeout(() => { apTimer = null; syncAirports(false); }, 280);
   }
 
   async function syncAirports(force) {
@@ -1745,8 +1943,54 @@ App.mapGl = (function () {
     return MARKER_LAYERS.filter(id => map && map.getLayer(id));
   }
 
+  /* Hit-test the 3D scene: first the aircraft rendered by the WebGL layer,
+     then the airport label/runway tag drawn above each field. */
+  function pick3d(point) {
+    if (!mode3d || !map) return null;
+    const x = point.x, y = point.y;
+    if (layer3d && layer3d.pickAircraft) {
+      const icao = layer3d.pickAircraft(x, y);
+      if (icao) return { kind: "aircraft", icao };
+    }
+    let best = null, bestD = 1e9;
+    const seen = new Set();
+    const rank = { large_airport: 0, medium_airport: 1 };
+    for (const r of viewAirports) {
+      if (!r || r.lat == null || r.lon == null || rank[r.type] == null) continue;
+      const ident = String(r.ident || "").toUpperCase();
+      if (!ident || seen.has(ident)) continue;
+      seen.add(ident);
+      let p;
+      try { p = map.project([Number(r.lon), Number(r.lat)]); } catch (e) { continue; }
+      const dx = p.x - x, dy = p.y - y;
+      const big = r.type === "large_airport";
+      const hit = big
+        ? (dx > -70 && dx < 70 && dy > -22 && dy < 46)
+        : Math.hypot(dx, dy) < 28;
+      if (!hit) continue;
+      const d = Math.hypot(dx, dy);
+      if (d < bestD) { bestD = d; best = ident; }
+    }
+    return best ? { kind: "airport", ident: best } : null;
+  }
+
   function onMapClick(e) {
     if (!map) return;
+    if (mode3d) {
+      const hit = pick3d(e.point);
+      if (hit && hit.kind === "aircraft") {
+        if (App.data.select) App.data.select(hit.icao);
+        follow3d = true;
+        lastSeen3d = Date.now();
+        lastJump3d = 0;
+        update3dUi();
+        return;
+      }
+      if (hit && hit.kind === "airport") {
+        if (App.radar && App.radar.selectAirport) App.radar.selectAirport(hit.ident);
+        return;
+      }
+    }
     // Launch pads are the largest badge on the globe, so they answer first:
     // clicking one opens that mission's sheet, not the field underneath it.
     const padLayers = LAUNCH_LAYERS.filter(id => map.getLayer(id));
@@ -1817,6 +2061,10 @@ App.mapGl = (function () {
 
   function onHover(e) {
     if (!map) return;
+    if (mode3d) {
+      map.getCanvas().style.cursor = pick3d(e.point) ? "pointer" : "";
+      return;
+    }
     const layers = markerLayers().concat(
       AIRPORT_LAYERS.filter(id => map.getLayer(id)),
       CAMERA_LAYERS.filter(id => map.getLayer(id)),
@@ -1851,10 +2099,99 @@ App.mapGl = (function () {
   // Close chase camera, like the 3D view in flight-tracking apps. The model
   // sits at a fixed visual height above the map so it stays in frame at any
   // real flight level; the HUD shows the true altitude.
-  const TRACK3D_ZOOM = 16.0, TRACK3D_PITCH = 60, TRACK3D_VISUAL_ALT = 70;
+  // Higher pitch shows the horizon, the dusk sky and the city depth like a
+  // real chase camera; the aircraft sits at a visual height so the city stays
+  // readable while the HUD keeps the true altitude.
+  const TRACK3D_ZOOM = 16.65, TRACK3D_PITCH = 76, TRACK3D_VISUAL_ALT = 52;
+  const GROUND_Y_3D = 1.6;   // wheels sit on top of the 3D pavement slabs
+  const TRACK3D_MAX_TRAFFIC = 32, TRACK3D_TRAFFIC_KM = 22;
   let mode3d = false, follow3d = false, raf3d = null, bearing3d = 0;
   let lastJump3d = 0, lastSync3d = 0, lastRegion3d = 0, lastHud3d = 0, lastSeen3d = 0;
   let layer3d = null, module3d = null, layer3dLoading = null;
+  let pre3dBasemap = null, restoreTimer3d = null;
+  let traffic3dCache = null, traffic3dAt = 0;
+
+  /* ---- 3D basemap tuning ------------------------------------------------
+     While 3D mode is on, the dark Carto basemap is pushed to a neutral dusk
+     palette (near-black ground and water, charcoal roads) so the extruded
+     buildings and airport lights carry the scene. Every changed paint or
+     layout value is saved once and restored when 3D mode ends. */
+  const base3dSaved = new Map();
+  let base3dApplied = false;
+  function clearBase3dSaved() { base3dSaved.clear(); base3dApplied = false; }
+  function saveBase3d(kind, id, prop) {
+    const key = kind + "|" + id + "|" + prop;
+    if (base3dSaved.has(key) || !map || !map.getLayer(id)) return;
+    try {
+      const value = kind === "paint" ? map.getPaintProperty(id, prop) : map.getLayoutProperty(id, prop);
+      base3dSaved.set(key, { kind, id, prop, value: value == null ? null : value });
+    } catch (e) { /* style swap in progress */ }
+  }
+  function setBase3dPaint(id, prop, value) {
+    if (!map || !map.getLayer(id)) return;
+    saveBase3d("paint", id, prop);
+    try { map.setPaintProperty(id, prop, value); } catch (e) { /* ignore */ }
+  }
+  function setBase3dLayout(id, prop, value) {
+    if (!map || !map.getLayer(id)) return;
+    saveBase3d("layout", id, prop);
+    try { map.setLayoutProperty(id, prop, value); } catch (e) { /* ignore */ }
+  }
+  function restoreBase3d() {
+    if (!map) return;
+    for (const rec of base3dSaved.values()) {
+      try {
+        if (rec.kind === "paint") map.setPaintProperty(rec.id, rec.prop, rec.value);
+        else map.setLayoutProperty(rec.id, rec.prop, rec.value);
+      } catch (e) { /* layer gone with a style swap */ }
+    }
+    base3dSaved.clear();
+    base3dApplied = false;
+  }
+
+  function apply3dBasemap(on) {
+    if (!map) return;
+    try { if (map.setSky) map.setSky(on ? SKY_3D : SKY_NONE); } catch (e) { /* sky unsupported */ }
+    if (!on) { restoreBase3d(); return; }
+    if (base3dApplied) return;
+    if (basemap !== "dark") { restoreBase3d(); return; }
+    setBase3dPaint("background", "background-color", "#06080a");
+    if (map.getLayer("waterway")) setBase3dPaint("waterway", "line-color", "#141b22");
+    if (map.getLayer("boundary_county")) setBase3dPaint("boundary_county", "line-color", "#131518");
+    if (map.getLayer("boundary_state")) setBase3dPaint("boundary_state", "line-color", "#191b1f");
+    let layers = [];
+    try { layers = map.getStyle().layers || []; } catch (e) { layers = []; }
+    // Flatten every fill layer (landcover, parks, farmland, residential, water)
+    // to the same near-black dusk palette so no pale land-use patch survives.
+    for (const l of layers) {
+      if (l.type !== "fill") continue;
+      const id = l.id;
+      if (id === "building" || id === "building-top") continue;
+      const col = id === "water" || id === "water_shadow" ? "#04060a"
+        : (/residential/.test(id) ? "#090b0d" : "#080a0c");
+      setBase3dPaint(id, "fill-color", col);
+      setBase3dPaint(id, "fill-outline-color", col);
+    }
+    for (const l of layers) {
+      const id = l.id;
+      if (l.type !== "line" || !/^(road|bridge|tunnel)_/.test(id)) continue;
+      let col = "#15171a";
+      if (/case/.test(id)) col = "#0a0b0d";
+      else if (/path/.test(id)) col = "#0d0e10";
+      else if (/service/.test(id)) col = "#0f1113";
+      else if (/mot|trunk/.test(id)) col = "#2b2e33";
+      else if (/pri/.test(id)) col = "#23262a";
+      else if (/sec/.test(id)) col = "#1b1e21";
+      else if (/minor/.test(id)) col = "#16181b";
+      else col = "#101214";
+      setBase3dPaint(id, "line-color", col);
+    }
+    for (const id of SYMBOL_HIDE_3D) if (map.getLayer(id)) setBase3dLayout(id, "visibility", "none");
+    for (const id of ["building", "building-top", "aeroway-runway", "aeroway-taxiway"]) {
+      if (map.getLayer(id)) setBase3dLayout(id, "visibility", "none");
+    }
+    base3dApplied = true;
+  }
 
   function planeLngLat(a) {
     const [lat, lon] = reckon(a);
@@ -1905,9 +2242,76 @@ App.mapGl = (function () {
       icao: a.icao24,
       lat, lon,
       heading: Number.isFinite(a.true_track) ? Number(a.true_track) : bearing3d,
-      altitudeM: a.on_ground ? 0 : TRACK3D_VISUAL_ALT,
+      altitudeM: a.on_ground ? GROUND_Y_3D : TRACK3D_VISUAL_ALT,
       model: current3dKey(a),
     };
+  }
+
+  /* Nearby traffic for the 3D scene. Rebuilt about twice a second and cached
+     so a busy sky never costs a full scan on every animation frame. */
+  function current3dTraffic() {
+    if (!mode3d || !map) return [];
+    const now = Date.now();
+    if (traffic3dCache && now - traffic3dAt < 450) return traffic3dCache;
+    traffic3dAt = now;
+    const sel = String(App.data.selected || "");
+    const filterFn = App.radar && App.radar.passesFilter;
+    const c = map.getCenter();
+    const cosLat = Math.cos(c.lat * Math.PI / 180) || 1;
+    const maxD2 = Math.pow(TRACK3D_TRAFFIC_KM / 111, 2);
+    const rows = [];
+    for (const a of App.data.aircraft || []) {
+      if (!a || !a.icao24 || a.icao24 === sel) continue;
+      if (filterFn && !filterFn(a)) continue;
+      if (a.lat == null || a.lon == null) continue;
+      const [lat, lon] = reckon(a);
+      if (!isFinite(lat) || !isFinite(lon)) continue;
+      const dLat = lat - c.lat;
+      const dLon = ((lon - c.lng + 540) % 360) - 180;
+      const d2 = dLat * dLat + (dLon * cosLat) * (dLon * cosLat);
+      if (d2 > maxD2) continue;
+      rows.push({ a, lat, lon, d2 });
+    }
+    rows.sort((x, y) => x.d2 - y.d2);
+    const out = [];
+    for (const r of rows) {
+      if (out.length >= TRACK3D_MAX_TRAFFIC) break;
+      const a = r.a;
+      if (!a.icao24) continue;
+      let altM;
+      if (a.on_ground) altM = GROUND_Y_3D;
+      else {
+        const trueAlt = altitudeMeters(a);
+        altM = trueAlt == null
+          ? TRACK3D_VISUAL_ALT
+          : Math.min(TRACK3D_VISUAL_ALT * 2.4, Math.max(TRACK3D_VISUAL_ALT * 0.75, trueAlt * 0.07));
+      }
+      out.push({
+        icao: a.icao24,
+        lat: r.lat, lon: r.lon,
+        heading: Number.isFinite(a.true_track) ? Number(a.true_track) : 0,
+        altitudeM: altM,
+        model: current3dKey(a),
+        cs: (a.callsign || "").trim(),
+        onGround: !!a.on_ground,
+      });
+    }
+    traffic3dCache = out;
+    return out;
+  }
+
+  // Raw layouts of every field currently drawn (plus a pinned one) go to the
+  // WebGL airport builder. The builder caches geometry per ident.
+  function current3dAirports() {
+    if (!mode3d) return [];
+    const ids = layoutIds.slice();
+    if (layoutSelected && !ids.includes(layoutSelected)) ids.push(layoutSelected);
+    const out = [];
+    for (const id of ids) {
+      const raw = layoutRaw.get(String(id).toUpperCase());
+      if (raw) out.push(raw);
+    }
+    return out;
   }
 
   function ensure3dLayer() {
@@ -1920,28 +2324,41 @@ App.mapGl = (function () {
     }
     return layer3dLoading.then(() => {
       if (!map || !ready) return false;
-      if (!layer3d) layer3d = module3d.createAircraft3dLayer({ getAircraft: current3dAircraft });
+      if (!layer3d) {
+        layer3d = module3d.createAircraft3dLayer({
+          getAircraft: current3dAircraft,
+          getTraffic: current3dTraffic,
+          getAirports: current3dAirports,
+        });
+      }
       if (!map.getLayer("skyward-aircraft-3d")) {
-        try { map.addLayer(layer3d); } catch (e) { return false; }
+        try {
+          // Draw below the 3D labels so airport tags and gate badges sit on top.
+          const before = map.getLayer("globe-3d-gate-label") ? "globe-3d-gate-label" : undefined;
+          map.addLayer(layer3d, before);
+        } catch (e) { return false; }
       }
       return true;
     });
   }
 
-  // In 3D the model replaces the flat icon and ring of the selected contact,
-  // and callsign labels are hidden so the close-up view stays readable.
+  // In 3D every flat map layer for traffic and airports is swapped for the
+  // WebGL scene: extruded city blocks, airport geometry, 3D models and the
+  // 3D-only labels, sky and edited basemap palette.
   function apply3dSceneState() {
     if (!map || !ready) return;
-    const sel = mode3d ? String(App.data.selected || "") : "";
-    const filter = mode3d && sel
-      ? ["all", ["has", "icao"], ["!=", ["get", "icao"], sel]]
-      : ["has", "icao"];
-    try {
-      if (map.getLayer("globe-selected")) map.setLayoutProperty("globe-selected", "visibility", mode3d ? "none" : "visible");
-      if (map.getLayer("globe-label")) map.setLayoutProperty("globe-label", "visibility", mode3d ? "none" : "visible");
-      if (map.getLayer("globe-plane")) map.setFilter("globe-plane", filter);
-      if (map.getLayer("globe-halo")) map.setFilter("globe-halo", filter);
-    } catch (e) { /* style swap in progress */ }
+    for (const id of HIDE_2D_IN_3D) {
+      if (map.getLayer(id)) {
+        try { map.setLayoutProperty(id, "visibility", mode3d ? "none" : "visible"); } catch (e) { /* ignore */ }
+      }
+    }
+    for (const id of SHOW_3D_ONLY) {
+      if (map.getLayer(id)) {
+        try { map.setLayoutProperty(id, "visibility", mode3d ? "visible" : "none"); } catch (e) { /* ignore */ }
+      }
+    }
+    apply3dBasemap(mode3d);
+    try { map.triggerRepaint(); } catch (e) { /* ignore */ }
   }
 
   function update3dUi() {
@@ -1967,7 +2384,7 @@ App.mapGl = (function () {
     set("t3dSpd", kt != null ? `${kt} kt` : "—");
     set("t3dHdg", a.true_track != null && isFinite(Number(a.true_track)) ? `${Math.round(Number(a.true_track))}°` : "—");
     set("t3dVs", vs != null ? `${vs > 0 ? "+" : ""}${vs.toLocaleString()} fpm` : "—");
-    set("t3dModel", `${info ? info.name : "Aircraft"} 3D model · amvlab (CC BY 4.0)`);
+    set("t3dModel", `${info ? info.name : "Aircraft"} model · amvlab (CC BY 4.0) · © OpenStreetMap`);
     const f = q("t3dFollow");
     if (f) {
       f.textContent = follow3d ? "FOLLOWING" : "RE-CENTER";
@@ -1995,6 +2412,7 @@ App.mapGl = (function () {
         pitch: TRACK3D_PITCH,
         bearing: bearing3d,
       });
+      scheduleAirports();
       if (now - lastSync3d > 1000) { lastSync3d = now; refreshTraffic(); }
       if (now - lastRegion3d > 3000) { lastRegion3d = now; if (moveCb) moveCb(); }
     }
@@ -2017,6 +2435,11 @@ App.mapGl = (function () {
       }
       mode3d = true;
       follow3d = true;
+      traffic3dCache = null;
+      if (restoreTimer3d) { clearTimeout(restoreTimer3d); restoreTimer3d = null; }
+      // The 3D scene is authored for the dark dusk basemap. Remember the
+      // user's basemap so leaving 3D can put it back.
+      if (basemap !== "dark") { pre3dBasemap = basemap; setBasemap("dark"); }
       document.body.classList.add("map-3d");
       const a = App.data.selected ? App.data.byIcao.get(App.data.selected) : null;
       if (a && map && ready) {
@@ -2028,8 +2451,15 @@ App.mapGl = (function () {
           pitch: TRACK3D_PITCH,
           bearing: bearing3d,
         });
-      } else if (map && ready) {
-        map.easeTo({ pitch: 55, zoom: Math.max(map.getZoom(), 9.5), duration: 700 });
+      } else if (!a && map && ready) {
+        if (map.getZoom() < 12.3) {
+          // Not zoomed in on a field yet: open on a real hub so 3D starts
+          // with terminals, gate badges, lights and city blocks in view.
+          const narrow = (map.getContainer().clientWidth || 1000) < 700;
+          map.easeTo({ center: HUB_3D.center, zoom: narrow ? 14.55 : HUB_3D.zoom, pitch: HUB_3D.pitch, bearing: HUB_3D.bearing, duration: 1200 });
+        } else {
+          map.easeTo({ pitch: 64, duration: 700 });
+        }
       }
       apply3dSceneState();
       try { await ensure3dLayer(); apply3dSceneState(); } catch (e) { console.warn("Skyward 3D: layer unavailable", e); }
@@ -2048,8 +2478,23 @@ App.mapGl = (function () {
     apply3dSceneState();
     if (map) { try { map.easeTo({ pitch: 0, bearing: 0, duration: 450 }); } catch (e) { /* ignore */ } }
     document.body.classList.remove("map-3d");
+    traffic3dCache = null;
+    if (map && ready) syncFlights();
     update3dUi();
     document.dispatchEvent(new CustomEvent("globe:3d", { detail: false }));
+    const restore = pre3dBasemap;
+    if (restore && restore !== basemap) {
+      // Wait for the 2D easing to finish so the saved camera has pitch 0.
+      // Keep pre3dBasemap until the swap happens: re-entering 3D inside this
+      // window cancels the timer and still remembers the user's basemap.
+      if (restoreTimer3d) clearTimeout(restoreTimer3d);
+      restoreTimer3d = setTimeout(() => {
+        restoreTimer3d = null;
+        if (!mode3d && basemap === "dark") { pre3dBasemap = null; setBasemap(restore); }
+      }, 520);
+    } else {
+      pre3dBasemap = null;
+    }
     return false;
   }
 
@@ -2147,11 +2592,20 @@ App.mapGl = (function () {
 
   function refreshTraffic() {
     if (!map || !ready) return;
+    traffic3dCache = null;
+    traffic3dAt = 0;
+    // In 3D the WebGL scene reads live data directly; the 2D symbol source
+    // is hidden and does not need rebuilding until 3D is left.
+    if (mode3d) return;
     syncFlights();
   }
 
   App.data && App.data.onUpdate && App.data.onUpdate(kind => {
     if (!map || !ready) return;
+    if (kind === "aircraft" || kind === "active" || kind === "select") {
+      traffic3dCache = null;
+      traffic3dAt = 0;
+    }
     if (kind === "aircraft" || kind === "active") { refreshTraffic(); if (mode3d) update3dUi(); }
     if (kind === "select" || kind === "route") {
       syncTrack();

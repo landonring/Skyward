@@ -2163,12 +2163,17 @@ a { color: var(--green-d); text-decoration-color: rgba(125, 240, 188, .35); }
 }
 
 /* ---- 3D HUD ---- */
+/* The 3D scene always uses the dusk dark basemap, so the basemap chips are
+   hidden and the remaining map tools sit at the top corner. */
+body.map-3d .map-basemaps { display: none; }
+body.map-3d .map-space { top: 16px; }
+body.map-3d .radar-stage { background: #05070a; }
 .track3d-hud {
-  position: absolute; left: 16px; bottom: 82px; z-index: 1003; width: 320px; max-width: calc(100% - 32px);
-  padding: 15px 16px 14px; border-radius: 20px; pointer-events: auto;
-  background: rgba(9, 11, 14, .88); border: 1px solid rgba(255, 255, 255, .11);
+  position: absolute; left: 16px; bottom: 82px; z-index: 1003; width: 326px; max-width: calc(100% - 32px);
+  padding: 15px 16px 14px; border-radius: 22px; pointer-events: auto;
+  background: rgba(8, 10, 12, .74); border: 1px solid rgba(255, 255, 255, .1);
   border-left: 3px solid var(--amber);
-  backdrop-filter: blur(20px); box-shadow: 0 22px 56px rgba(0, 0, 0, .6);
+  backdrop-filter: blur(22px) saturate(1.15); box-shadow: 0 24px 60px rgba(0, 0, 0, .58);
   color: var(--ink);
 }
 .track3d-hud.hidden, .track3d-hint.hidden { display: none; }
@@ -2182,10 +2187,10 @@ a { color: var(--green-d); text-decoration-color: rgba(125, 240, 188, .35); }
 }
 @keyframes t3dpulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 .t3d-top { display: flex; flex-direction: column; gap: 3px; margin: 7px 0 11px; }
-.t3d-top b { font-size: 26px; font-weight: 800; letter-spacing: -.01em; line-height: 1.05; color: #fff; }
+.t3d-top b { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.02; color: #fff; }
 .t3d-top span { font-size: 9.5px; font-weight: 650; letter-spacing: .09em; color: var(--ink-3); text-transform: uppercase; }
 .t3d-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-.t3d-grid div { padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, .045); border: 1px solid rgba(255, 255, 255, .055); min-width: 0; }
+.t3d-grid div { padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .07); min-width: 0; }
 .t3d-grid span { display: block; font-size: 8px; font-weight: 750; letter-spacing: .12em; color: var(--ink-3); }
 .t3d-grid b { display: block; margin-top: 3px; font-size: 15px; font-weight: 750; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .t3d-credit { margin-top: 9px; font-size: 9px; color: var(--ink-3); line-height: 1.4; }

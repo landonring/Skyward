@@ -2,7 +2,7 @@
    Live traffic, airports search and audio always go to the network; the shell
    (HTML, CSS, JS, icons) is kept so a cold launch opens instantly and an
    offline launch still shows the interface instead of a browser error. */
-const VERSION = "skyward-shell-v42";
+const VERSION = "skyward-shell-v44";
 const SHELL = [
   "/",
   "/radar",
@@ -25,6 +25,7 @@ const SHELL = [
   "/js/radar.js",
   "/js/mapgl.js",
   "/js/aircraft3d.js",
+  "/js/airport3d.js",
   "/models/a320.glb",
   "/models/a350.glb",
   "/models/a380.glb",
